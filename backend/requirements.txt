@@ -3,4 +3,6 @@ uvicorn[standard]>=0.30
 pydantic-settings>=2.4
 sqlalchemy>=2.0
 pymysql>=1.1
-# MySQL 8 (caching_sha2_password) ku venum na: cryptography
+# Required for MySQL 8 authentication (caching_sha2_password): cryptography
+bcrypt>=4.1
+email-validator>=2.0

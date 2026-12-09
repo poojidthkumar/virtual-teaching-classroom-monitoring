@@ -3,7 +3,7 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# .env repo root la irukkum (backend/app/core -> 3 levels up)
+# The .env file lives in the repository root (backend/app/core -> three levels up).
 ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 
 
@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:5500,http://127.0.0.1:5500"
     llm_api_key: str = ""
 
-    # Database (SQLite default; MySQL ku URL mattum maathina podhum)
+    # Database: SQLite by default. For MySQL, only DATABASE_URL needs to change.
     database_url: str = "sqlite:///./dev.sqlite3"
     db_pool_size: int = 5
     db_max_overflow: int = 10

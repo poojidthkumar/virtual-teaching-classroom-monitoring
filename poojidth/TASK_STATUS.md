@@ -7,7 +7,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 
 | Status | Count |
 |---|---|
-| Completed | 2 |
+| Completed | 3 |
 | Under Review | 0 |
 | In Progress | 0 |
 | Blocked | 0 |
