@@ -7,15 +7,15 @@ from app.core.config import get_settings
 
 settings = get_settings()
 
-# .env la DATABASE_URL blank ah irundhaalum SQLite use aagum
+# Fall back to SQLite if DATABASE_URL is empty.
 DATABASE_URL = settings.database_url.strip() or "sqlite:///./dev.sqlite3"
 
 _engine_args: dict = {"echo": settings.db_echo, "pool_pre_ping": True}
 if DATABASE_URL.startswith("sqlite"):
-    # FastAPI multiple threads la odum, adhunaala idhu venum
+    # FastAPI handles requests in multiple threads, so SQLite needs this option.
     _engine_args["connect_args"] = {"check_same_thread": False}
 else:
-    # MySQL etc: connection pool
+    # MySQL and other database servers: use a connection pool.
     _engine_args.update(
         pool_size=settings.db_pool_size,
         max_overflow=settings.db_max_overflow,
@@ -27,7 +27,7 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 
 def get_db() -> Generator[Session, None, None]:
-    """FastAPI dependency: ovvoru request ku oru session, mudinja close."""
+    """FastAPI dependency: one database session per request, closed afterwards."""
     db = SessionLocal()
     try:
         yield db

@@ -1,17 +1,34 @@
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+import app.models  # noqa: F401  (registers the models on Base.metadata)
+from app.api import auth
 from app.core.config import get_settings
-from app.db.session import get_db
+from app.db.base import Base
+from app.db.session import engine, get_db
 
 settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Development: create missing tables on startup.
+    # Keep the models aligned with the team's database DDL.
+    Base.metadata.create_all(bind=engine)
+    yield
+
 
 app = FastAPI(
     title=settings.app_name,
     version="0.1.0",
     debug=settings.debug,
+    lifespan=lifespan,
 )
+
+app.include_router(auth.router)
 
 
 @app.get("/health", tags=["system"])

@@ -9,7 +9,7 @@ def _utcnow() -> datetime:
 
 
 class Base(DeclarativeBase):
-    """Ella ORM models um indha Base la irundhu inherit pannanum."""
+    """Declarative base class. Every ORM model inherits from it."""
 
 
 class TimestampMixin:
@@ -22,7 +22,7 @@ class TimestampMixin:
 
 
 class BaseModel(Base, TimestampMixin):
-    """Abstract base: id + created_at + updated_at. Tables ku idhai use pannu."""
+    """Abstract base model providing id, created_at and updated_at."""
 
     __abstract__ = True
 
