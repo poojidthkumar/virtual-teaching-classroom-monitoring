@@ -11,7 +11,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | Under Review | 0 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 46 |
+| Not Started | 45 |
 | **Total** | **48** |
 
 ## How to update (after every task)
