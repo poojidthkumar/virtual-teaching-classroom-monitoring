@@ -38,3 +38,6 @@ datasets/raw/
 media/
 *.sql.bak
 *.log
+
+# SQLite dev DB
+*.sqlite3
