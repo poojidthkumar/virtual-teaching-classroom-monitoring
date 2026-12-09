@@ -11,7 +11,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | Under Review | 0 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 46 |
+| Not Started | 45 |
 | **Total** | **48** |
 
 ## How to update (after every task)
@@ -30,7 +30,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 |---|---|---|---|---|---|---|
 | 1 | M1-P01 | 07-12 | Initialize FastAPI/Flask backend skeleton, Git repo & .env configuration | Completed | 08-12 | PR #1 (code), PR #2 (develop to main), evidence/M1-P01-docs.png, evidence/M1-P01-health.png, guide verified |
 | 2 | M1-P02 | 08-12 | Build database connection pool & base ORM models | Completed | 09-12 | evidence/M1-P02-docs.png, evidence/M1-P02-health.png, guide verified |
-| 3 | M1-P03 | 09-12 | Implement password hashing & user registration API | Completed | 09-12 | evidence/M1-P03-register-201.png, evidence/M1-P03-duplicate-409.png, evidence/M1-P03-admin-422.png |
+| 3 | M1-P03 | 09-12 | Implement password hashing & user registration API | Completed | 09-12 | evidence/M1-P03-register-201.png, evidence/M1-P03-duplicate-409.png, evidence/M1-P03-admin-422.png, guide verified |
 | 4 | M1-P04 | 10-12 | Build JWT/Session login API & role-based access control (Teacher/Student/Admin) | Not Started |  |  |
 | 5 | M1-P05 | 11-12 | Create auth middleware to protect teacher-only & student-only routes | Not Started |  |  |
 | 6 | M1-P06 | 14-12 | Build course CRUD APIs (create, list, fetch syllabus status) | Not Started |  |  |
