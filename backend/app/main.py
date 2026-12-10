@@ -5,7 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers the models on Base.metadata)
-from app.api import auth
+from app.api import auth, rbac_demo
 from app.core.config import get_settings
 from app.db.base import Base
 from app.db.session import engine, get_db
@@ -15,6 +15,8 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if settings.app_env != "development" and settings.secret_key == "change_me":
+        raise RuntimeError("SECRET_KEY must be changed outside development")
     # Development: create missing tables on startup.
     # Keep the models aligned with the team's database DDL.
     Base.metadata.create_all(bind=engine)
@@ -29,6 +31,7 @@ app = FastAPI(
 )
 
 app.include_router(auth.router)
+app.include_router(rbac_demo.router)
 
 
 @app.get("/health", tags=["system"])

@@ -6,3 +6,4 @@ pymysql>=1.1
 # Required for MySQL 8 authentication (caching_sha2_password): cryptography
 bcrypt>=4.1
 email-validator>=2.0
+pyjwt>=2.8

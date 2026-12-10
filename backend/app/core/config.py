@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:5500,http://127.0.0.1:5500"
     llm_api_key: str = ""
 
+    # JWT authentication
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 60
+
     # Database: SQLite by default. For MySQL, only DATABASE_URL needs to change.
     database_url: str = "sqlite:///./dev.sqlite3"
     db_pool_size: int = 5
