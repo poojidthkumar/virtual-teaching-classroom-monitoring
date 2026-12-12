@@ -7,19 +7,19 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 
 | Status | Count |
 |---|---|
-| Completed | 2 |
-| Under Review | 0 |
+| Completed | 1 |
+| Under Review | 1 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 47 |
+| Not Started | 46 |
 | Total | 48 |
 
 ## M1: Syllabus Analysis, AI Lesson Generation & Teacher Approval (07-12-2026 to 17-12-2026)
 
 | # | Task ID | Planned | Task | Status | Done on | Evidence |
 |---|---|---|---|---|---|---|
-| 1 | M1-G01 | 07-12 | Set up Python venv & test LLM API prompt structures | Under Review | 10-12 | PR #19, evidence/Screenshot 2026-12-11 143446.png |
-| 2 | M1-G02 | 08-12 | Design prompt templates to extract units, topics & learning objectives | Not Started |  |  |
+| 1 | M1-G01 | 07-12 | Set up Python venv & test LLM API prompt structures | Completed | 12-12 | PR #19 (merged), evidence/Screenshot 2026-12-11 143446.png |
+| 2 | M1-G02 | 08-12 | Design prompt templates to extract units, topics & learning objectives | Under Review | 12-12 | PR #21, evidence/M1-G02-template-test.png |
 | 3 | M1-G03 | 09-12 | Build GenAI lesson-plan generator (explanations & real-world examples) | Not Started |  |  |
 | 4 | M1-G04 | 10-12 | Extend GenAI pipeline to generate classroom activities & mini-quizzes | Not Started |  |  |
 | 5 | M1-G05 | 11-12 | Add JSON schema validation & fallback retry logic for LLM responses | Not Started |  |  |
