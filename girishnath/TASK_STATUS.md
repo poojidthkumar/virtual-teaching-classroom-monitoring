@@ -18,7 +18,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 
 | # | Task ID | Planned | Task | Status | Done on | Evidence |
 |---|---|---|---|---|---|---|
-| 1 | M1-G01 | 07-12 | Set up Python venv & test LLM API prompt structures | Under Review | 10-12 | PR #19, evidence/Screenshot 2026-12-11 143446.png |
+| 1 | M1-G01 | 07-12 | Set up Python venv & test LLM API prompt structures | Completed | 10-12 | PR #19, evidence/Screenshot 2026-12-11 143446.png |
 | 2 | M1-G02 | 08-12 | Design prompt templates to extract units, topics & learning objectives | Completed | 12-12 | PR #21 (merged), evidence/M1-G02-template-test.png |
 | 3 | M1-G03 | 09-12 | Build GenAI lesson-plan generator (explanations & real-world examples) | Not Started |  |  |
 | 4 | M1-G04 | 10-12 | Extend GenAI pipeline to generate classroom activities & mini-quizzes | Not Started |  |  |
