@@ -21,10 +21,10 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | 1 | M1-G01 | 07-12 | Set up Python venv & test LLM API prompt structures | Completed | 10-12 | PR #19, evidence/Screenshot 2026-12-11 143446.png |
 | 2 | M1-G02 | 08-12 | Design prompt templates to extract units, topics & learning objectives | Completed | 12-12 | PR #21 (merged), evidence/M1-G02-template-test.png |
 | 3 | M1-G03 | 09-12 | Build GenAI lesson-plan generator (explanations & real-world examples) | Completed | 12-12 | PR #26 (merged), evidence/M1-G03-test-pass.png |
-| 4 | M1-G04 | 10-12 | Extend GenAI pipeline to generate classroom activities & mini-quizzes | Not Started |  |  |
+| 4 | M1-G04 | 10-12 | Extend GenAI pipeline to generate classroom activities & mini-quizzes | Completed | 14-12 | PR #27 (merged), evidence/M1-G04-test-pass.png |
 | 5 | M1-G05 | 11-12 | Add JSON schema validation & fallback retry logic for LLM responses | Not Started |  |  |
 | 6 | M1-G06 | 14-12 | Implement single-topic regeneration endpoint (Regenerate button) | Not Started |  |  |
-| 7 | M1-G07 | 15-12 | Tune LLM token limits & formatting for spoken-ready lesson scripts | Not Started |  |  |
+| 7 | M1-G07 | 15-12 | Tune LLM token limits & formatting for spoken-ready lesson scripts | Not Started |  |  | 
 | 8 | M1-G08 | 16-12 | Test lesson generation with Python & Computer Networks syllabi | Not Started |  |  |
 | 9 | M1-G09 | 17-12 | Optimize GenAI response latency & finalize Module 1 AI scripts | Not Started |  |  |
 
