@@ -7,20 +7,20 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 
 | Status | Count |
 |---|---|
-| Completed | 0 |
+| Completed | 3 |
 | Under Review | 0 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 48 |
+| Not Started | 45 |
 | Total | 48 |
 
 ## M1: Syllabus Analysis, AI Lesson Generation & Teacher Approval (07-12-2026 to 17-12-2026)
 
 | # | Task ID | Planned | Task | Status | Done on | Evidence |
 |---|---|---|---|---|---|---|
-| 1 | M1-N01 | 07-12 | Finalize SRS architecture, folder structure & project workflow rules | Not Started |  |  |
-| 2 | M1-N02 | 08-12 | Build syllabus file upload handler (PDF/DOCX validation & storage) | Not Started |  |  |
-| 3 | M1-N03 | 09-12 | Implement PDF/DOCX text & unit-wise syllabus parser script | Not Started |  |  |
+| 1 | M1-N01 | 07-12 | Finalize SRS architecture, folder structure & project workflow rules | completed | 07-12 | [SRS_Final_Year_Project.pdf](./m1-syllabus-approval/srs-and-workflow-rules/) |
+| 2 | M1-N02 | 08-12 | Build syllabus file upload handler (PDF/DOCX validation & storage) | completed | 12-12 | [task1.py](./m1-syllabus-approval/syllabus-upload-and-parser/task1.py) \| ![Screenshot 1](./m1-syllabus-approval/evedence/task1.1.png) ![Screenshot 2](./m1-syllabus-approval/evedence/task1.2.png) |
+| 3 | M1-N03 | 09-12 | Implement PDF/DOCX text & unit-wise syllabus parser script | completed | 12-12 | [task2.1.py](./m1-syllabus-approval/syllabus-upload-and-parser/task2.py) \| ![Screenshot 3](./m1-syllabus-approval/evedence/task1.3.png) ![Screenshot 4](./m1-syllabus-approval/evedence/task1.4.png) ![Screenshot 5](./m1-syllabus-approval/evedence/task1.5.png) |
 | 4 | M1-N04 | 10-12 | Convert parsed syllabus text into structured JSON topic hierarchy | Not Started |  |  |
 | 5 | M1-N05 | 11-12 | Build API endpoint to trigger syllabus parsing & store extracted units | Not Started |  |  |
 | 6 | M1-N06 | 14-12 | Build teacher lesson review & inline content editing API (Draft state) | Not Started |  |  |

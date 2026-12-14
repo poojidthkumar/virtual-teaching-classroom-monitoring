@@ -78,6 +78,7 @@ def parse_syllabus(file_path_str: str) -> dict:
         raise FileNotFoundError(f"File not found: {file_path}")
 
     ext = file_path.suffix.lower()
+    
     if ext == ".pdf":
         raw_text = extract_text_from_pdf(file_path)
     elif ext == ".docx":
