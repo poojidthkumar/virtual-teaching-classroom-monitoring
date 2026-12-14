@@ -11,7 +11,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | Under Review | 0 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 45 |
+| Not Started | 44 |
 | Total | 48 |
 
 ## M1: Syllabus Analysis, AI Lesson Generation & Teacher Approval (07-12-2026 to 17-12-2026)
