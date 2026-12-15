@@ -5,7 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers the models on Base.metadata)
-from app.api import auth, rbac_demo
+from app.api import admin, auth, student, teacher
 from app.core.config import get_settings
 from app.db.base import Base
 from app.db.session import engine, get_db
@@ -31,7 +31,9 @@ app = FastAPI(
 )
 
 app.include_router(auth.router)
-app.include_router(rbac_demo.router)
+app.include_router(teacher.router)
+app.include_router(student.router)
+app.include_router(admin.router)
 
 
 @app.get("/health", tags=["system"])
