@@ -41,3 +41,7 @@ media/
 
 # SQLite dev DB
 *.sqlite3
+
+# Application logs
+logs/
+*.log
