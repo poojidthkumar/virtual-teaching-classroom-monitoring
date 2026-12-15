@@ -9,6 +9,12 @@ from app.models.user import User
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
+# Shared OpenAPI documentation for protected routes.
+AUTH_RESPONSES = {
+    401: {"description": "Missing, invalid or expired token"},
+    403: {"description": "Authenticated, but the role is not allowed"},
+}
+
 
 def _unauthorized(detail: str) -> HTTPException:
     return HTTPException(
