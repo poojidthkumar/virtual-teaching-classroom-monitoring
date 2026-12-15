@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
 
     # JWT authentication
+    log_level: str = "INFO"
+    log_file: str = "logs/app.log"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
 

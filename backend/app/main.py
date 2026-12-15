@@ -1,16 +1,23 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers the models on Base.metadata)
 from app.api import admin, auth, courses, student, teacher
 from app.core.config import get_settings
+from app.core.errors import register_exception_handlers
+from app.core.logging_config import setup_logging
+from app.core.middleware import REQUEST_ID_HEADER, register_request_middleware
 from app.db.base import Base
 from app.db.session import engine, get_db
 
 settings = get_settings()
+setup_logging(settings.log_level, settings.log_file)
+logger = logging.getLogger("app")
 
 
 @asynccontextmanager
@@ -20,7 +27,9 @@ async def lifespan(_: FastAPI):
     # Development: create missing tables on startup.
     # Keep the models aligned with the team's database DDL.
     Base.metadata.create_all(bind=engine)
+    logger.info("Application started (env=%s)", settings.app_env)
     yield
+    logger.info("Application stopped")
 
 
 app = FastAPI(
@@ -29,6 +38,19 @@ app = FastAPI(
     debug=settings.debug,
     lifespan=lifespan,
 )
+
+# Order matters: the request middleware is added first so that CORS wraps it
+# and CORS headers are also present on error responses.
+register_request_middleware(app)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in settings.allowed_origins.split(",") if o.strip()],
+    allow_credentials=False,  # the API uses Bearer tokens, not cookies
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", REQUEST_ID_HEADER],
+    expose_headers=[REQUEST_ID_HEADER],
+)
+register_exception_handlers(app)
 
 app.include_router(auth.router)
 app.include_router(teacher.router)
@@ -46,3 +68,11 @@ def health():
 def health_db(db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))
     return {"status": "ok", "database": db.get_bind().dialect.name}
+
+
+if settings.app_env == "development":
+
+    @app.get("/debug/error", include_in_schema=False)
+    def debug_error():
+        """Development only: raises an error to demonstrate the 500 handler."""
+        raise RuntimeError("Deliberate test error")
