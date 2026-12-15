@@ -7,11 +7,11 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 
 | Status | Count |
 |---|---|
-| Completed | 5 |
+| Completed | 6 |
 | Under Review | 0 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 43 |
+| Not Started | 42 |
 | **Total** | **48** |
 
 ## How to update (after every task)
@@ -34,7 +34,7 @@ M1: Syllabus Analysis, AI Lesson Generation & Teacher Approval (07-12-2026 to 17
 | 3 | M1-P03 | 09-12 | Implement password hashing & user registration API | Completed | 09-12 | evidence/M1-P03-register-201.png, evidence/M1-P03-duplicate-409.png, evidence/M1-P03-admin-422.png, guide verified |
 | 4 | M1-P04 | 10-12 | Build JWT/Session login API & role-based access control (Teacher/Student/Admin) | Completed | 10-12 | evidence/M1-P04-login-200.png, evidence/M1-P04-login-401.png, evidence/M1-P04-me-200.png, evidence/M1-P04-teacher-200.png, evidence/M1-P04-teacher-admin-403.png, evidence/M1-P04-admin-200.png, guide verified |
 | 5 | M1-P05 | 11-12 | Create auth middleware to protect teacher-only & student-only routes | Completed | 15-12 | evidence/M1-P05-docs.png, evidence/M1-P05-access-matrix.png, guide verified |
-| 6 | M1-P06 | 14-12 | Build course CRUD APIs (create, list, fetch syllabus status) | Not Started |  |  |
+| 6 | M1-P06 | 14-12 | Build course CRUD APIs (create, list, fetch syllabus status) | Completed | 15-12 | evidence/M1-P06-docs.png, evidence/M1-P06-crud-check.png, guide verified |
 | 7 | M1-P07 | 15-12 | Add API exception handling, logging & CORS config | Not Started |  |  |
 | 8 | M1-P08 | 16-12 | Write Postman/Pytest test cases for Login, Role Auth & Approval APIs | Not Started |  |  |
 | 9 | M1-P09 | 17-12 | Merge Module 1 backend branches & tag v1.0-M1 | Not Started |  |  |
