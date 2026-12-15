@@ -18,14 +18,11 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 
 | # | Task ID | Planned | Task | Status | Done on | Evidence |
 |---|---|---|---|---|---|---|
-<<<<<<< HEAD
-=======
-| 1 | M1-N01 | 07-12 | Finalize SRS architecture, folder structure & project workflow rules | completed |  |  |
-| 2 | M1-N02 | 08-12 | Build syllabus file upload handler (PDF/DOCX validation & storage) | completed | | 3 | M1-N03 | 09-12 | Implement PDF/DOCX text & unit-wise syllabus parser script | completed | 12-12 || 3 | M1-N03 | 09-12 | Implement PDF/DOCX text & unit-wise syllabus parser script | completed | 12-12 | [task2.py](./m1-syllabus-approval/syllabus-upload-and-parser/task2.py) \| [Evidence](./m1-syllabus-approval/evedence/) | | |  |
-| 3 | M1-N03 | 09-12 | Implement PDF/DOCX text & unit-wise syllabus parser script | completed |  | 2 | M1-N02 | 08-12 | Build syllabus file upload handler (PDF/DOCX validation & storage) | completed | 12-12 | | 2 | M1-N02 | 08-12 | Build syllabus file upload handler (PDF/DOCX validation & storage) | completed | 12-12 | [task1.py](./m1-syllabus-approval/syllabus-upload-and-parser/task1.py) \| [Evidence](./m1-syllabus-approval/evedence/) | ||  |
->>>>>>> 2290cf46d4f9cb422cbb86870b473856fa7a1fdc
-| 4 | M1-N04 | 10-12 | Convert parsed syllabus text into structured JSON topic hierarchy | completed |  |  |
-| 5 | M1-N05 | 11-12 | Build API endpoint to trigger syllabus parsing & store extracted units | completed |  |  |
+| 1 | M1-N01 | 07-12 | Finalize SRS architecture, folder structure & project workflow rules | completed | 07-12 | [README.md](./m1-syllabus-approval/srs-and-workflow-rules/README.md) |
+| 2 | M1-N02 | 08-12 | Build syllabus file upload handler (PDF/DOCX validation & storage) | completed | 12-12 | [task1.py](./m1-syllabus-approval/syllabus-upload-and-parser/task1.py) \| [Evidence](./m1-syllabus-approval/evedence/) |
+| 3 | M1-N03 | 09-12 | Implement PDF/DOCX text & unit-wise syllabus parser script | completed | 12-12 | [task2.py](./m1-syllabus-approval/syllabus-upload-and-parser/task2.py) \| [Evidence](./m1-syllabus-approval/evedence/) |
+| 4 | M1-N04 | 10-12 | Convert parsed syllabus text into structured JSON topic hierarchy | completed | 14-12 | [task4_json_builder.py](./m1-syllabus-approval/syllabus-upload-and-parser/task4_json_builder.py) \| [Evidence](./m1-syllabus-approval/evedence/) |
+| 5 | M1-N05 | 11-12 | Build API endpoint to trigger syllabus parsing & store extracted units | completed | 15-12 | [task5_parse_api.py](./m1-syllabus-approval/syllabus-upload-and-parser/task5_parse_api.py) \| [Evidence](./m1-syllabus-approval/evedence/) |
 | 6 | M1-N06 | 14-12 | Build teacher lesson review & inline content editing API (Draft state) | Not Started |  |  |
 | 7 | M1-N07 | 15-12 | Implement teacher approval & publish workflow (Draft -> Approved lock) | Not Started |  |  |
 | 8 | M1-N08 | 16-12 | Test full syllabus-to-lesson pipeline with Operating Systems sample syllabus | Not Started |  |  |
