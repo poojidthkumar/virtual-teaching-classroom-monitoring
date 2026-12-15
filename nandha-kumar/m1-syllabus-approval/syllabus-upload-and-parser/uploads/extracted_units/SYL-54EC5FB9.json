@@ -1,0 +1,28 @@
+{
+    "subject": "Operating Systems",
+    "total_units": 2,
+    "units": [
+        {
+            "unit_number": 1,
+            "unit_title": "INTRODUCTION",
+            "topics": [
+                "Concept of OS",
+                "Types of OS",
+                "System Calls"
+            ]
+        },
+        {
+            "unit_number": 2,
+            "unit_title": "PROCESS MANAGEMENT",
+            "topics": [
+                "Processes",
+                "PCB",
+                "Context Switching",
+                "Threads"
+            ]
+        }
+    ],
+    "syllabus_id": "SYL-54EC5FB9",
+    "status": "PARSED_DRAFT",
+    "created_at": "2026-12-15T13:29:46.104638"
+}
