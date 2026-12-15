@@ -25,7 +25,8 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 **Completed** only after the guide verifies the evidence (task plan rule). Until then use **Under Review**.
 
 ## 
-M1: Syllabus Analysis, AI Lesson Generation & Teacher Approval (07-12-2026 to 17-12-2026)
+
+## M1: Syllabus Analysis, AI Lesson Generation & Teacher Approval (07-12-2026 to 17-12-2026)
 
 | # | Task ID | Planned | Task | Status | Done on | Evidence |
 |---|---|---|---|---|---|---|
