@@ -7,11 +7,11 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 
 | Status | Count |
 |---|---|
-| Completed | 8 |
+| Completed | 9 |
 | Under Review | 0 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 40 |
+| Not Started | 39 |
 | **Total** | **48** |
 
 ## How to update (after every task)
@@ -37,7 +37,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | 6 | M1-P06 | 14-12 | Build course CRUD APIs (create, list, fetch syllabus status) | Completed | 15-12 | evidence/M1-P06-docs.png, evidence/M1-P06-crud-check.png, guide verified |
 | 7 | M1-P07 | 15-12 | Add API exception handling, logging & CORS config | Completed | 15-12 | evidence/M1-P07-check.png, evidence/M1-P07-log.png, guide verified |
 | 8 | M1-P08 | 16-12 | Write Postman/Pytest test cases for Login, Role Auth & Approval APIs | Completed | 16-12 | evidence/M1-P08-pytest-summary.png, evidence/M1-P08-pytest-list.png (48 passed, 1 skipped: approval API not built yet), guide verified |
-| 9 | M1-P09 | 17-12 | Merge Module 1 backend branches & tag v1.0-M1 | Not Started |  |  |
+| 9 | M1-P09 | 17-12 | Merge Module 1 backend branches & tag v1.0-M1 | Completed | 16-12 | Tag v1.0-M1, GitHub release, evidence/M1-P09-tests-on-main.png, evidence/M1-P09-release.png, guide verified |
 
 ## M2: Teacher & Student Dashboards (18-12-2026 to 31-12-2026)
 
