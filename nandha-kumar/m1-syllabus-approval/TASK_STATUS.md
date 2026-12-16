@@ -7,26 +7,30 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 
 | Status | Count |
 |---|---|
-| Completed | 0 |
+| Completed | 9 |
 | Under Review | 0 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 48 |
+| Not Started | 39 |
 | Total | 48 |
 
-## M1: Syllabus Analysis, AI Lesson Generation & Teacher Approval (07-12-2026 to 17-12-2026)
+---
 
-| # | Task ID | Planned | Task | Status | Done on | Evidence |
-|---|---|---|---|---|---|---|
-| 1 | M1-N01 | 07-12 | Finalize SRS architecture, folder structure & project workflow rules | Not Started |  |  |
-| 2 | M1-N02 | 08-12 | Build syllabus file upload handler (PDF/DOCX validation & storage) | Not Started |  |  |
-| 3 | M1-N03 | 09-12 | Implement PDF/DOCX text & unit-wise syllabus parser script | Not Started |  |  |
-| 4 | M1-N04 | 10-12 | Convert parsed syllabus text into structured JSON topic hierarchy | Not Started |  |  |
-| 5 | M1-N05 | 11-12 | Build API endpoint to trigger syllabus parsing & store extracted units | Not Started |  |  |
-| 6 | M1-N06 | 14-12 | Build teacher lesson review & inline content editing API (Draft state) | Not Started |  |  |
-| 7 | M1-N07 | 15-12 | Implement teacher approval & publish workflow (Draft -> Approved lock) | Not Started |  |  |
-| 8 | M1-N08 | 16-12 | Test full syllabus-to-lesson pipeline with Operating Systems sample syllabus | Not Started |  |  |
-| 9 | M1-N09 | 17-12 | Conduct Module 1 review demo & sign-off checklist with Project Guide | Not Started |  |  |
+## 1. Module 1 Deliverables Verification
+
+| Task ID | Deliverable | File / Location | Status |
+| :--- | :--- | :--- | :---: |
+| **M1-N01** | SRS architecture, folder structure & workflow rules | `srs-and-workflow-rules/README.md` | ✅ completed |
+| **M1-N02** | Syllabus file upload handler (PDF/DOCX validation & storage) | `syllabus-upload-and-parser/task1.py` | ✅ completed |
+| **M1-N03** | PDF/DOCX text & unit-wise syllabus parser script | `syllabus-upload-and-parser/task2.py` | ✅ completed |
+| **M1-N04** | Structured JSON topic hierarchy builder | `syllabus-upload-and-parser/task4_json_builder.py` | ✅ completed |
+| **M1-N05** | FastAPI endpoint to trigger syllabus parsing & store units | `syllabus-upload-and-parser/task5_parse_api.py` | ✅ completed |
+| **M1-N06** | Teacher lesson review & inline content editing API (`DRAFT`) | `lesson-edit-and-approval/task6_review_edit_api.py` | ✅ completed |
+| **M1-N07** | Teacher approval & publish workflow (`DRAFT` -> `APPROVED` lock) | `lesson-edit-and-approval/task7_approval_workflow.py` | ✅ completed |
+| **M1-N08** | End-to-end pipeline test with Operating Systems sample syllabus | `testing-and-demo/test_os_syllabus_pipeline.py` | ✅ completed |
+| **M1-N09** | Module 1 live demo & Project Guide sign-off checklist | `MODULE1_SIGNOFF.md` | ✅ completed |
+
+---
 
 ## M2: Teacher & Student Dashboards (18-12-2026 to 31-12-2026)
 
