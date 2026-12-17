@@ -1,0 +1,51 @@
+{
+  "lesson_id": "LES-88A234ED",
+  "syllabus_id": "SYL-C7E6AC81",
+  "unit_number": 3,
+  "unit_title": "MEMORY MANAGEMENT",
+  "status": "DRAFT",
+  "teacher_notes": "",
+  "created_at": "2026-12-17T14:27:13",
+  "topics": [
+    {
+      "topic_name": "Main Memory",
+      "explanation": "[Draft] Explain Main Memory in Operating Systems.",
+      "example": "[Draft] Add an example for Main Memory.",
+      "key_points": [
+        "[Draft] Key point of Main Memory"
+      ]
+    },
+    {
+      "topic_name": "Paging",
+      "explanation": "[Draft] Explain Paging in Operating Systems.",
+      "example": "[Draft] Add an example for Paging.",
+      "key_points": [
+        "[Draft] Key point of Paging"
+      ]
+    },
+    {
+      "topic_name": "Segmentation",
+      "explanation": "[Draft] Explain Segmentation in Operating Systems.",
+      "example": "[Draft] Add an example for Segmentation.",
+      "key_points": [
+        "[Draft] Key point of Segmentation"
+      ]
+    },
+    {
+      "topic_name": "Virtual Memory",
+      "explanation": "[Draft] Explain Virtual Memory in Operating Systems.",
+      "example": "[Draft] Add an example for Virtual Memory.",
+      "key_points": [
+        "[Draft] Key point of Virtual Memory"
+      ]
+    },
+    {
+      "topic_name": "Page Replacement",
+      "explanation": "[Draft] Explain Page Replacement in Operating Systems.",
+      "example": "[Draft] Add an example for Page Replacement.",
+      "key_points": [
+        "[Draft] Key point of Page Replacement"
+      ]
+    }
+  ]
+}

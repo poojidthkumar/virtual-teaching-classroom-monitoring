@@ -1,0 +1,42 @@
+{
+  "syllabus_id": "SYL-C7E6AC81",
+  "subject_name": "Operating Systems",
+  "course_code": "",
+  "parsed_at": "2026-12-17T14:27:13",
+  "total_units": 3,
+  "units": [
+    {
+      "unit_number": 1,
+      "unit_title": "INTRODUCTION",
+      "topics": [
+        "Computer System",
+        "Elements and organization",
+        "Operating System Overview",
+        "Objectives and Functions",
+        "System Calls"
+      ]
+    },
+    {
+      "unit_number": 2,
+      "unit_title": "PROCESS MANAGEMENT",
+      "topics": [
+        "Process Concept",
+        "Process Scheduling",
+        "Threads",
+        "CPU Scheduling Algorithms",
+        "Deadlocks"
+      ]
+    },
+    {
+      "unit_number": 3,
+      "unit_title": "MEMORY MANAGEMENT",
+      "topics": [
+        "Main Memory",
+        "Paging",
+        "Segmentation",
+        "Virtual Memory",
+        "Page Replacement"
+      ]
+    }
+  ]
+}

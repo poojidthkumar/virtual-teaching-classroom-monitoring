@@ -1,0 +1,11 @@
+CS3451 INTRODUCTION TO OPERATING SYSTEMS
+UNIT I INTRODUCTION 9
+Computer System - Elements and organization; Operating System Overview - Objectives and
+Functions; System Calls.
+UNIT II PROCESS MANAGEMENT 9
+Process Concept, Process Scheduling, Threads, CPU Scheduling Algorithms, Deadlocks.
+UNIT III MEMORY MANAGEMENT 9
+Main Memory, Paging, Segmentation, Virtual Memory, Page Replacement.
+TOTAL: 45 PERIODS
+TEXT BOOKS
+1. Silberschatz, Galvin, Operating System Concepts.
