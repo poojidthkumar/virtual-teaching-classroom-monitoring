@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     secret_key: str = "change_me"
     allowed_origins: str = "http://localhost:5500,http://127.0.0.1:5500"
     llm_api_key: str = ""
+    llm_url: str = "https://api.groq.com/openai/v1/chat/completions"
+    llm_model: str = "openai/gpt-oss-120b"
 
     # JWT authentication
     log_level: str = "INFO"

@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers the models on Base.metadata)
-from app.api import admin, auth, courses, student, teacher
+from app.api import admin, auth, courses, lessons, student, teacher
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging_config import setup_logging
@@ -54,6 +54,7 @@ register_exception_handlers(app)
 
 app.include_router(auth.router)
 app.include_router(teacher.router)
+app.include_router(lessons.router)
 app.include_router(courses.router)
 app.include_router(student.router)
 app.include_router(admin.router)
