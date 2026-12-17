@@ -7,11 +7,11 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 
 | Status | Count |
 |---|---|
-| Completed | 7 |
+| Completed | 9 |
 | Under Review | 0 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 41 |
+| Not Started | 39 |
 | Total | 48 |
 
 ## M1: Syllabus Analysis, AI Lesson Generation & Teacher Approval (07-12-2026 to 17-12-2026)
@@ -25,8 +25,8 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | 5 | M1-G05 | 11-12 | Add JSON schema validation & fallback retry logic for LLM responses | Completed | 14-12 | PR #29 (merged), evidence/M1-G05-test-pass.png |
 | 6 | M1-G06 | 14-12 | Implement single-topic regeneration endpoint (Regenerate button) | Completed | 14-12 | PR #35 (merged), evidence/M1-G06-test-pass.png |
 | 7 | M1-G07 | 15-12 | Tune LLM token limits & formatting for spoken-ready lesson scripts | Completed | 16-12 | PR #44 (merged), evidence/M1-G07-test-pass.png | 
-| 8 | M1-G08 | 16-12 | Test lesson generation with Python & Computer Networks syllabi | Completed | 16-12 | PR #XX (merged), evidence/M1-G08-test-pass.png |
-| 9 | M1-G09 | 17-12 | Optimize GenAI response latency & finalize Module 1 AI scripts | Not Started |  |  |
+| 8 | M1-G08 | 16-12 | Test lesson generation with Python & Computer Networks syllabi | Completed | 16-12 | PR #49 (merged), evidence/M1-G08-test-pass.png |
+| 9 | M1-G09 | 17-12 | Optimize GenAI response latency & finalize Module 1 AI scripts | Completed | 17-12 | PR #51 (merged), evidence/M1-G09-test-pass.png |
 
 ## M2: Teacher & Student Dashboards (18-12-2026 to 31-12-2026)
 
