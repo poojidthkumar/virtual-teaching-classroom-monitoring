@@ -18,7 +18,7 @@ def estimate_tokens(text: str) -> int:
 
 def clean_for_speech(text: str) -> str:
     text = re.sub(r"->|=>|→", " then ", text)                 # arrows first, before '>' is removed
-    text = re.sub(r"[*#_`>]", "", text)                       # markdown symbols
+    text = re.sub(r"[*#`>]", "", text)                       # markdown symbols (underscore kept for code like case _)
     text = re.sub(r"^\s*[-•]\s*", "", text, flags=re.MULTILINE)  # bullet points
     text = re.sub(r"\s+", " ", text).strip()
     return text
