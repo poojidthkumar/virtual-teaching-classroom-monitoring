@@ -45,3 +45,10 @@ media/
 # Application logs
 logs/
 *.log
+
+# Postman local workspace files
+.postman/
+/postman/
+
+# Runtime uploads (never commit)
+uploads/

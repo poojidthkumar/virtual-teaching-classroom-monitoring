@@ -36,7 +36,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | 5 | M1-P05 | 11-12 | Create auth middleware to protect teacher-only & student-only routes | Completed | 15-12 | evidence/M1-P05-docs.png, evidence/M1-P05-access-matrix.png, guide verified |
 | 6 | M1-P06 | 14-12 | Build course CRUD APIs (create, list, fetch syllabus status) | Completed | 15-12 | evidence/M1-P06-docs.png, evidence/M1-P06-crud-check.png, guide verified |
 | 7 | M1-P07 | 15-12 | Add API exception handling, logging & CORS config | Completed | 15-12 | evidence/M1-P07-check.png, evidence/M1-P07-log.png, guide verified |
-| 8 | M1-P08 | 16-12 | Write Postman/Pytest test cases for Login, Role Auth & Approval APIs | Completed | 16-12 | evidence/M1-P08-pytest-summary.png, evidence/M1-P08-pytest-list.png (48 passed, 1 skipped: approval API not built yet), guide verified |
+| 8 | M1-P08 | 16-12 | Write Postman/Pytest test cases for Login, Role Auth & Approval APIs | Completed | 16-12 | evidence/M1-P08-pytest-summary.png, evidence/M1-P08-pytest-list.png, evidence/M1-P08-postman-run.png (Postman 29/29, Pytest 48 passed, 1 skipped: approval API not built yet), guide verified |
 | 9 | M1-P09 | 17-12 | Merge Module 1 backend branches & tag v1.0-M1 | Completed | 16-12 | Tag v1.0-M1, GitHub release, evidence/M1-P09-tests-on-main.png, evidence/M1-P09-release.png, guide verified |
 
 ## M2: Teacher & Student Dashboards (18-12-2026 to 31-12-2026)
