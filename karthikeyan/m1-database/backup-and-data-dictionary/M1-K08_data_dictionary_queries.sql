@@ -1,0 +1,104 @@
+
+-- ==========================================
+-- LearnX - M1-K08
+-- DATABASE DICTIONARY DOCUMENTATION
+-- DEVELOPER: KARTHIKEYAN G
+-- ==========================================
+
+USE virtual_ai_teacher;
+
+-- Fix: every TABLE_SCHEMA filter now uses virtual_ai_teacher (was nexus_db,
+-- which returned no rows).
+
+-- 1. LIST ALL TABLES
+
+SHOW TABLES;
+
+-- 2. TABLE STRUCTURE AND COLUMN DETAILS
+
+SELECT
+    TABLE_NAME,
+    COLUMN_NAME,
+    COLUMN_TYPE,
+    IS_NULLABLE,
+    COLUMN_DEFAULT,
+    COLUMN_KEY,
+    EXTRA
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = 'virtual_ai_teacher'
+ORDER BY TABLE_NAME, ORDINAL_POSITION;
+
+-- 3. PRIMARY KEY DETAILS
+
+SELECT
+    TABLE_NAME,
+    COLUMN_NAME,
+    CONSTRAINT_NAME
+FROM information_schema.KEY_COLUMN_USAGE
+WHERE TABLE_SCHEMA = 'virtual_ai_teacher'
+AND CONSTRAINT_NAME = 'PRIMARY'
+ORDER BY TABLE_NAME;
+
+-- 4. FOREIGN KEY DETAILS
+
+SELECT
+    TABLE_NAME,
+    COLUMN_NAME,
+    CONSTRAINT_NAME,
+    REFERENCED_TABLE_NAME,
+    REFERENCED_COLUMN_NAME
+FROM information_schema.KEY_COLUMN_USAGE
+WHERE TABLE_SCHEMA = 'virtual_ai_teacher'
+AND REFERENCED_TABLE_NAME IS NOT NULL
+ORDER BY TABLE_NAME;
+
+-- 5. INDEX DETAILS
+
+SELECT
+    TABLE_NAME,
+    INDEX_NAME,
+    COLUMN_NAME,
+    NON_UNIQUE
+FROM information_schema.STATISTICS
+WHERE TABLE_SCHEMA = 'virtual_ai_teacher'
+ORDER BY TABLE_NAME, INDEX_NAME;
+
+-- 6. TABLE DETAILS
+
+SELECT
+    TABLE_NAME,
+    ENGINE,
+    TABLE_ROWS,
+    CREATE_TIME
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = 'virtual_ai_teacher';
+
+-- 7. UNIQUE CONSTRAINT DETAILS
+
+SELECT
+    TABLE_NAME,
+    CONSTRAINT_NAME,
+    COLUMN_NAME
+FROM information_schema.KEY_COLUMN_USAGE
+WHERE TABLE_SCHEMA = 'virtual_ai_teacher'
+AND CONSTRAINT_NAME <> 'PRIMARY'
+AND REFERENCED_TABLE_NAME IS NULL
+AND COLUMN_NAME IS NOT NULL
+AND CONSTRAINT_NAME IN (
+    SELECT CONSTRAINT_NAME
+    FROM information_schema.TABLE_CONSTRAINTS
+    WHERE CONSTRAINT_SCHEMA = 'virtual_ai_teacher'
+    AND CONSTRAINT_TYPE = 'UNIQUE'
+);
+
+-- 8. COMPLETE TABLE CREATE STATEMENTS
+
+SHOW CREATE TABLE users;
+SHOW CREATE TABLE courses;
+SHOW CREATE TABLE topics;
+SHOW CREATE TABLE lessons;
+SHOW CREATE TABLE approval_status;
+
+-- ==========================================
+-- M1-K08 DICTIONARY VERIFICATION COMPLETED
+-- ==========================================
