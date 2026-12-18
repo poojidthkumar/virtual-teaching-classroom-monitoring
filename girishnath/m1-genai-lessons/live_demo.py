@@ -77,18 +77,18 @@ def show(pkg):
 
 def main():
     if not LLM_KEY or LLM_KEY.startswith("your_"):
-        print("FAIL: LLM_API_KEY llm-setup-and-prompts/.env-la set aagala")
+        print("FAIL: LLM_API_KEY is not set in llm-setup-and-prompts/.env")
         return 1
 
     course = input("Course name (e.g. Python Programming): ").strip() or "Python Programming"
     unit = input("Unit (e.g. Unit 1): ").strip() or "Unit 1"
     topic = input("Topic (e.g. Loops): ").strip()
     if not topic:
-        print("Topic type pannunga")
+        print("Please enter a topic.")
         return 1
     objectives = [f"Explain {topic} with a real example"]
 
-    print("\nGenerating... (30-60 seconds aagum)\n")
+    print("\n Generating... (this takes 30-60 seconds)\n")
     start = time.perf_counter()
     latency_log = []
     last_error = None
