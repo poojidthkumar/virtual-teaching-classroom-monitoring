@@ -1,0 +1,94 @@
+# Karthikeyan G: Task Status (48 tasks)
+
+Project: LearnX, Intelligent Virtual Teaching and Classroom Monitoring System Using Generative AI, Computer Vision, and Holographic Display Technology  
+Team 01 | Dev window: 07-12-2026 to 10-02-2027
+
+## Summary
+
+| Status | Count |
+|---|---|
+| Completed | 0 |
+| Under Review | 9 |
+| In Progress | 0 |
+| Blocked | 0 |
+| Not Started | 39 |
+| **Total** | **48** |
+
+**Status values:** Not Started, In Progress, Under Review, Completed, Blocked.  
+**Completed** only after the guide verifies the evidence. Until then use **Under Review**.
+
+Fill **Done on** with the date you finished, and add evidence screenshots in `m1-database/evidence/` named `<TaskID>-<what>.png`.
+
+
+## M1: Syllabus Analysis, AI Lesson Generation & Teacher Approval (07-12-2026 to 17-12-2026)
+
+| # | Task ID | Planned | Task | Status | Done on | Evidence |
+|---|---|---|---|---|---|---|
+| 1 | M1-K01 | 07-12 | Design complete MySQL ER diagram & table relationships (users, courses, lessons) | Under Review |  | m1-database/er-diagram/ |
+| 2 | M1-K02 | 08-12 | Write SQL DDL scripts for users & courses tables with constraints | Under Review |  | ddl-scripts/M1-K02_*.sql |
+| 3 | M1-K03 | 09-12 | Write SQL DDL scripts for lessons, topics & approval_status tables | Under Review |  | ddl-scripts/M1-K03_*.sql |
+| 4 | M1-K04 | 10-12 | Create SQL seed scripts with sample teacher, student & course records | Under Review |  | seed-data/ |
+| 5 | M1-K05 | 11-12 | Verify foreign keys, indexing & query performance on MySQL DB | Under Review |  | queries-and-indexes/M1-K05_*.sql |
+| 6 | M1-K06 | 14-12 | Write SQL queries to filter Approved vs Pending lessons per course | Under Review |  | queries-and-indexes/M1-K06_*.sql |
+| 7 | M1-K07 | 15-12 | Test student lesson-fetch queries ensuring unapproved drafts stay hidden | Under Review |  | queries-and-indexes/M1-K07_*.sql |
+| 8 | M1-K08 | 16-12 | Backup MySQL schema & document database dictionary for team reference | Under Review |  | backup-and-data-dictionary/ |
+| 9 | M1-K09 | 17-12 | Fix DB/query bugs found during Module 1 integration testing | Under Review |  | integration-fixes/FIXES.md |
+
+## M2: Teacher & Student Dashboards (18-12-2026 to 31-12-2026)
+
+| # | Task ID | Planned | Task | Status | Done on | Evidence |
+|---|---|---|---|---|---|---|
+| 10 | M2-K01 | 18-12 | Build Login UI screen with Teacher/Student/Admin tabs & input validation | Not Started |  |  |
+| 11 | M2-K02 | 21-12 | Connect Login UI to backend auth API & handle token/role redirects | Not Started |  |  |
+| 12 | M2-K03 | 22-12 | Build Student Dashboard UI (Continue Learning bar & course cards grid) | Not Started |  |  |
+| 13 | M2-K04 | 23-12 | Implement course enrollment & approved-only filter on Student Dashboard | Not Started |  |  |
+| 14 | M2-K05 | 24-12 | Build Student Lesson View UI (virtual teacher preview box & playback controls) | Not Started |  |  |
+| 15 | M2-K06 | 25-12 | Build Lesson Outline sidebar & Live Transcript box on Student Lesson View | Not Started |  |  |
+| 16 | M2-K07 | 28-12 | Add Ask a Doubt trigger button & class status badges (Mic/Cam On) | Not Started |  |  |
+| 17 | M2-K08 | 29-12 | Connect Student Lesson View controls (Prev, Next, Pause, Speed) to state | Not Started |  |  |
+| 18 | M2-K09 | 30-12 | Test complete student flow (Login -> Select Course -> Open Approved Lesson) | Not Started |  |  |
+| 19 | M2-K10 | 31-12 | Document frontend setup & screen navigation guide | Not Started |  |  |
+
+## M3: AI Virtual Teacher & Hologram Display (01-01-2027 to 14-01-2027)
+
+| # | Task ID | Planned | Task | Status | Done on | Evidence |
+|---|---|---|---|---|---|---|
+| 20 | M3-K01 | 01-01 | Unbox & assemble 42-inch hologram fan stand, mounting bracket & power supply | Not Started |  |  |
+| 21 | M3-K02 | 04-01 | Test hologram fan rotation, Wi-Fi/SD card upload & safety enclosure clearance | Not Started |  |  |
+| 22 | M3-K03 | 05-01 | Run calibration test pattern video on 42-inch hologram fan & check brightness | Not Started |  |  |
+| 23 | M3-K04 | 06-01 | Set up external classroom speaker & test audio clarity near hologram fan | Not Started |  |  |
+| 24 | M3-K05 | 07-01 | Measure viewing angle & ambient lighting requirements for clear 3D projection | Not Started |  |  |
+| 25 | M3-K06 | 08-01 | Build hardware device-status ping check for Hologram Fan & Speaker | Not Started |  |  |
+| 26 | M3-K07 | 11-01 | Test continuous 15-minute playback stability on hologram hardware | Not Started |  |  |
+| 27 | M3-K08 | 12-01 | Capture photo/video evidence of virtual teacher teaching on 42-inch hologram | Not Started |  |  |
+| 28 | M3-K09 | 13-01 | Verify hologram & speaker reconnection recovery if Wi-Fi drops | Not Started |  |  |
+| 29 | M3-K10 | 14-01 | Document hologram hardware setup & safety checklist | Not Started |  |  |
+
+## M4: Classroom Monitoring (Computer Vision & Audio) (15-01-2027 to 27-01-2027)
+
+| # | Task ID | Planned | Task | Status | Done on | Evidence |
+|---|---|---|---|---|---|---|
+| 30 | M4-K01 | 15-01 | Mount classroom webcam/IP camera & microphone; verify OpenCV live feed | Not Started |  |  |
+| 31 | M4-K02 | 18-01 | Create MySQL classroom_events table (session_id, event_type, confidence, time) | Not Started |  |  |
+| 32 | M4-K03 | 19-01 | Build POST /api/events endpoint to log detected events into MySQL | Not Started |  |  |
+| 33 | M4-K04 | 20-01 | Build GET /api/events/live endpoint to stream recent alerts to dashboard | Not Started |  |  |
+| 34 | M4-K05 | 21-01 | Test real-time event insertion rate & database timestamps under live session | Not Started |  |  |
+| 35 | M4-K06 | 22-01 | Build session summary aggregator query (total hand raises, interruptions, phones) | Not Started |  |  |
+| 36 | M4-K07 | 25-01 | Verify event records appear accurately in Teacher Reports & Analytics tables | Not Started |  |  |
+| 37 | M4-K08 | 26-01 | Save screenshot snapshots of detected events as audit evidence | Not Started |  |  |
+| 38 | M4-K09 | 27-01 | Clean up test event records & verify DB indexes | Not Started |  |  |
+
+## M5: Speech Interaction, AI Doubt Solving, Integration & Testing (28-01-2027 to 10-02-2027)
+
+| # | Task ID | Planned | Task | Status | Done on | Evidence |
+|---|---|---|---|---|---|---|
+| 39 | M5-K01 | 28-01 | Design contextual LLM prompt using current lesson topic + student question | Not Started |  |  |
+| 40 | M5-K02 | 29-01 | Build /api/doubt/ask endpoint sending transcribed question to LLM | Not Started |  |  |
+| 41 | M5-K03 | 01-02 | Store every student question & AI answer in MySQL student_doubts table | Not Started |  |  |
+| 42 | M5-K04 | 02-02 | Implement follow-up doubt support (Ask Another) keeping topic context | Not Started |  |  |
+| 43 | M5-K05 | 03-02 | Display solved student doubts in Teacher Reports & Analytics screen | Not Started |  |  |
+| 44 | M5-K06 | 04-02 | Optimize LLM doubt-solving response time (< 3 seconds target) | Not Started |  |  |
+| 45 | M5-K07 | 05-02 | Perform database stress test & verify clean backup/restore procedure | Not Started |  |  |
+| 46 | M5-K08 | 08-02 | Write database schema, hardware setup & doubt-solving chapters of report | Not Started |  |  |
+| 47 | M5-K09 | 09-02 | Prepare presentation slides (PPT) & backup demo video recordings | Not Started |  |  |
+| 48 | M5-K10 | 10-02 | Final Project Submission, Guide Sign-off & Live Prototype Demonstration | Not Started |  |  |
