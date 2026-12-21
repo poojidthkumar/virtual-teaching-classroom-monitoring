@@ -8,10 +8,10 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | Status | Count |
 |---|---|
 | Completed | 0 |
-| Under Review | 9 |
+| Under Review | 11 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 39 |
+| Not Started | 37 |
 | **Total** | **48** |
 
 **Status values:** Not Started, In Progress, Under Review, Completed, Blocked.  
@@ -38,8 +38,8 @@ Fill **Done on** with the date you finished, and add evidence screenshots in `m1
 
 | # | Task ID | Planned | Task | Status | Done on | Evidence |
 |---|---|---|---|---|---|---|
-| 10 | M2-K01 | 18-12 | Build Login UI screen with Teacher/Student/Admin tabs & input validation | Not Started |  |  |
-| 11 | M2-K02 | 21-12 | Connect Login UI to backend auth API & handle token/role redirects | Not Started |  |  |
+| 10 | M2-K01 | 18-12 | Build Login UI screen with Teacher/Student/Admin tabs & input validation | Under Review | 21-12 | m2-student-frontend/login-ui/, m2-student-frontend/evidence/M2-K01-login.png, M2-K01-validation.png; implemented by Poojidth (guide approved) |
+| 11 | M2-K02 | 21-12 | Connect Login UI to backend auth API & handle token/role redirects | Under Review | 21-12 | m2-student-frontend/login-ui/login.js, evidence/M2-K02-wrong-password.png, M2-K02-role-mismatch.png, M2-K02-teacher-redirect.png; implemented by Poojidth (guide approved) |
 | 12 | M2-K03 | 22-12 | Build Student Dashboard UI (Continue Learning bar & course cards grid) | Not Started |  |  |
 | 13 | M2-K04 | 23-12 | Implement course enrollment & approved-only filter on Student Dashboard | Not Started |  |  |
 | 14 | M2-K05 | 24-12 | Build Student Lesson View UI (virtual teacher preview box & playback controls) | Not Started |  |  |
