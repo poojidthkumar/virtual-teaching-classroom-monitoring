@@ -8,7 +8,6 @@ from pydantic import BaseModel
 
 app = FastAPI(title="NEXUS Teacher Lesson Review & Inline Edit API", version="1.0")
 
-# Draft lessons சேமிக்கப்படும் ஃபோல்டர்
 LESSONS_DIR = os.path.join(os.path.dirname(__file__), "lessons_data")
 os.makedirs(LESSONS_DIR, exist_ok=True)
 
@@ -93,14 +92,14 @@ def get_lesson_for_review(lesson_id: str):
 def inline_edit_lesson(lesson_id: str, edit_payload: InlineEditRequest):
     lesson_data = load_lesson(lesson_id)
 
-    # Approved செய்யப்பட்ட பாடத்தை எடிட் செய்ய அனுமதிக்கக் கூடாது
+
     if lesson_data.get("status") == "APPROVED":
         raise HTTPException(
             status_code=403,
             detail="Lesson is already APPROVED and locked. Cannot edit published content.",
         )
 
-    # Inline edits-ஐ அப்டேட் செய்தல்
+   
     if edit_payload.unit_title is not None:
         lesson_data["unit_title"] = edit_payload.unit_title
 
