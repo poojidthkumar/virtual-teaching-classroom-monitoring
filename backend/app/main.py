@@ -14,6 +14,7 @@ from app.core.logging_config import setup_logging
 from app.core.middleware import REQUEST_ID_HEADER, register_request_middleware
 from app.db.base import Base
 from app.db.session import engine, get_db
+from app.frontend import mount_frontend
 
 settings = get_settings()
 setup_logging(settings.log_level, settings.log_file)
@@ -58,6 +59,9 @@ app.include_router(lessons.router)
 app.include_router(courses.router)
 app.include_router(student.router)
 app.include_router(admin.router)
+
+# Module 2 web UI (M2-P01): / redirects to the login page.
+mount_frontend(app)
 
 
 @app.get("/health", tags=["system"])
