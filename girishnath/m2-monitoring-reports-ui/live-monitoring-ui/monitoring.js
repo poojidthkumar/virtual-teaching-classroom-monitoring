@@ -118,6 +118,9 @@ export function updateCounters(frame) {
     if (state.previous.get(d.id) !== d.label) {
       state.totals[d.label] += 1;
       bump(d.label);
+      document.dispatchEvent(new CustomEvent("lx:event", {   // for the event log (M2-G03)
+        detail: { kind: d.label, studentId: d.id, confidence: d.confidence, timestamp: frame.timestamp },
+      }));
     }
   }
   state.previous = new Map(frame.detections.map((d) => [d.id, d.label]));
@@ -160,6 +163,7 @@ async function start() {
   }
   state.totals = { hand_raise: 0, speaking: 0, phone: 0 };
   state.previous = new Map();
+  document.dispatchEvent(new CustomEvent("lx:session-start"));
   state.startedAt = Date.now();
   state.clock = setInterval(() => { $("session-timer").textContent = formatClock(Date.now() - state.startedAt); }, 500);
   state.source = new DemoSource();

@@ -50,13 +50,18 @@
 
     <!-- Region C: live event log sidebar (M2-G03) -->
     <aside class="lx-card mon-log" aria-labelledby="log-title">
-      <div class="lx-card-title"><span id="log-title">Live event log</span></div>
-      <div class="lx-row mon-filters">
-        <span class="lx-badge">Hand raise</span>
-        <span class="lx-badge lx-badge-success">Speaking</span>
-        <span class="lx-badge lx-badge-danger">Phone</span>
+      <div class="lx-card-title">
+        <span id="log-title">Live event log</span>
+        <button class="lx-btn lx-btn-ghost lx-btn-sm" id="log-clear" type="button">Clear</button>
       </div>
-      <div class="lx-placeholder mon-log-list">Time-stamped event list, newest first<br><small class="lx-regular">Region C · filled in M2-G03</small></div>
+      <div class="lx-row mon-filters" role="group" aria-label="Show event types">
+        <button type="button" class="mon-filter lx-badge" data-kind="hand_raise" aria-pressed="true">✋ Hand raise</button>
+        <button type="button" class="mon-filter lx-badge lx-badge-success" data-kind="speaking" aria-pressed="true">🗣️ Speaking</button>
+        <button type="button" class="mon-filter lx-badge lx-badge-danger" data-kind="phone" aria-pressed="true">📱 Phone</button>
+      </div>
+      <p class="lx-muted lx-regular mon-log-empty" id="log-empty">No events yet. Start monitoring to see hand raises, speaking and phone use here.</p>
+      <ol class="mon-log-list" id="log-list" aria-live="polite"></ol>
+      <p class="lx-muted lx-regular mon-log-foot" id="log-foot"></p>
     </aside>
 
     <!-- Region B: live counters (M2-G02) -->
@@ -75,5 +80,6 @@
   </div>
 </main>
 <script type="module" src="monitoring.js"></script>
+<script type="module" src="eventlog.js"></script>
 </body>
 </html>

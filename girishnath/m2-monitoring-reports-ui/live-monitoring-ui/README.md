@@ -39,6 +39,16 @@ Below 1100 px the regions stack in the order A, B, C, D.
 | No camera / permission denied | Message under the frame; detections still shown |
 | Data source | `DemoSource` (labelled "Demo detections" on screen). Module 4 swaps in the YOLO feed with the same frame shape: `{timestamp, studentsInView, detections: [{id, label, confidence, box: [x, y, w, h]}]}` |
 
-Each frame is also sent as a `lx:frame` DOM event for the event log (M2-G03).
+Each frame is also sent as a `lx:frame` DOM event.
+
+## M2-G03: Live Event Log sidebar
+
+| Part | Behaviour |
+|---|---|
+| Event list | Newest first: time, event type, seat, confidence; colour by type; up to 100 shown |
+| Filters | Hand raise / Speaking / Phone toggle buttons |
+| Footer | Session totals per type |
+| Clear | Empties the list; a new session also starts a new list |
+| Source | `lx:event` DOM events from `monitoring.js` (one per new event). In Module 4 the same shape comes from `GET /api/events/live` |
 
 Implemented by Poojidth Kumar S (guide approved).
