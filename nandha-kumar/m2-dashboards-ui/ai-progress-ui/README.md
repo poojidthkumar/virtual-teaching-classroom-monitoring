@@ -1,12 +1,11 @@
-# ai-progress-ui
+# AI Generation Progress UI (M2-N04)
 
-**Owner:** Nandha Kumar CM  
-**Module:** M2 - Teacher & Student Dashboards  
-**Tasks:** M2-N04
+URL: `/ui/dashboards/ai-progress-ui/?job=<id>` or `?course=<id>` (latest job). Teacher only.
 
-AI Generation progress checklist UI
+Checklist from the wireframe flow Read → Topics → Explanations, with a progress bar,
+the topic being written now, and counts (topics, drafted, failed). Polls
+`GET /api/teacher/generation-jobs/{id}` (M2-P03) every 1.5 s and stops when the job is
+completed or failed. When finished: "Review lessons" (enabled once M2-N05 exists) and
+"Back to syllabus".
 
-## Checklist
-- [ ] M2-N04
-
-Commit format: `M2-N04: short message`
+Implemented by Poojidth Kumar S (guide approved).

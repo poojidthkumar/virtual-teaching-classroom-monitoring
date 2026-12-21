@@ -1,0 +1,17 @@
+/* AI Generation Progress (M2-N04). */
+.gp-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--lx-gap); align-items: start; }
+.gp-percent { font-size: 1.6rem; }
+.gp-bar { height: 12px; border-radius: 999px; background: var(--lx-indigo-50); overflow: hidden; margin-bottom: 18px; }
+.gp-bar span { display: block; height: 100%; width: 0; background: var(--lx-gradient); transition: width .5s ease; }
+.gp-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.gp-steps li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1.5px solid var(--lx-border); border-radius: var(--lx-radius-sm); }
+.gp-icon { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: .9rem; background: var(--lx-surface-2); color: var(--lx-muted); }
+.gp-steps li[data-state="done"] .gp-icon { background: var(--lx-success); color: #fff; }
+.gp-steps li[data-state="active"] { border-color: var(--lx-indigo); background: var(--lx-indigo-50); }
+.gp-steps li[data-state="active"] .gp-icon { background: #fff; }
+.gp-steps li[data-state="failed"] .gp-icon { background: var(--lx-danger); color: #fff; }
+.gp-steps li[data-state="waiting"] { color: var(--lx-muted); }
+.gp-current { margin: 14px 0 0; color: var(--lx-muted); min-height: 1.5em; }
+.gp-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.gp-actions { margin-top: 14px; }
+@media (max-width: 1000px) { .gp-layout { grid-template-columns: 1fr; } }

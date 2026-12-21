@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Generation · LearnX</title>
+  <link rel="icon" href="/ui/design/img/logo-mark.svg">
+  <link rel="stylesheet" href="/ui/design/css/learnx.css">
+  <link rel="stylesheet" href="progress.css">
+</head>
+<body>
+<main id="lx-main">
+  <div class="lx-page-head">
+    <div>
+      <h1>AI Lesson Generation</h1>
+      <p class="lx-regular" id="subtitle">Drafting lessons from the syllabus topics.</p>
+    </div>
+    <span class="lx-badge lx-badge-muted" id="job-status">Loading</span>
+  </div>
+
+  <div id="page-alert" class="lx-alert lx-alert-error" role="alert" hidden></div>
+
+  <div class="gp-layout">
+    <section class="lx-card" aria-labelledby="steps-title">
+      <div class="lx-card-title"><span id="steps-title">Progress</span><span id="percent" class="gp-percent">0%</span></div>
+      <div class="gp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><span id="bar-fill"></span></div>
+      <ol class="gp-steps" id="steps"></ol>
+      <p class="lx-regular gp-current" id="current" aria-live="polite"></p>
+    </section>
+
+    <aside class="lx-card" aria-labelledby="sum-title">
+      <div class="lx-card-title"><span id="sum-title">Summary</span></div>
+      <div class="gp-counts">
+        <div class="lx-stat"><span class="lx-stat-label">Topics</span><span class="lx-stat-value" id="c-total">&ndash;</span></div>
+        <div class="lx-stat"><span class="lx-stat-label">Lessons drafted</span><span class="lx-stat-value" id="c-done">&ndash;</span></div>
+        <div class="lx-stat"><span class="lx-stat-label">Failed</span><span class="lx-stat-value" id="c-failed">&ndash;</span></div>
+      </div>
+      <div class="lx-alert lx-alert-warning" id="job-error" hidden></div>
+      <div class="lx-row gp-actions" id="actions" hidden>
+        <a class="lx-btn lx-btn-primary" id="review-link" href="#">Review lessons</a>
+        <a class="lx-btn lx-btn-secondary" id="back-link" href="#">Back to syllabus</a>
+      </div>
+    </aside>
+  </div>
+</main>
+<script type="module" src="progress.js"></script>
+</body>
+</html>

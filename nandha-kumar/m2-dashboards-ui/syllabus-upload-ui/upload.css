@@ -1,0 +1,18 @@
+/* Syllabus Upload (M2-N03). */
+.su-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--lx-gap); align-items: start; }
+.su-drop {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  padding: 26px 16px; border: 2px dashed var(--lx-border-strong); border-radius: var(--lx-radius);
+  background: var(--lx-surface-2); cursor: pointer; transition: border-color .15s, background .15s;
+}
+.su-drop:hover, .su-drop.su-over { border-color: var(--lx-indigo); background: var(--lx-indigo-50); }
+.su-drop-icon { font-size: 2rem; }
+.su-or { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px; color: var(--lx-muted); font-size: var(--lx-fs-xs); text-transform: uppercase; letter-spacing: .08em; }
+.su-or::before, .su-or::after { content: ""; flex: 1; height: 1px; background: var(--lx-border); }
+.su-unit { border: 1.5px solid var(--lx-border); border-radius: var(--lx-radius-sm); margin-bottom: 10px; overflow: hidden; }
+.su-unit summary { cursor: pointer; padding: 10px 14px; background: var(--lx-surface-2); display: flex; justify-content: space-between; gap: 10px; }
+.su-unit ul { margin: 0; padding: 8px 16px 10px 34px; }
+.su-unit li { font-weight: 400; font-size: var(--lx-fs-sm); padding: 3px 0; }
+.su-unit li .lx-badge { margin-left: 6px; }
+.su-generate { margin-top: 14px; padding: 14px; border-radius: var(--lx-radius-sm); background: var(--lx-success-50); }
+@media (max-width: 1100px) { .su-layout { grid-template-columns: 1fr; } }

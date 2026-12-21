@@ -6,6 +6,7 @@
 import { api, ApiError } from "/ui/core/js/api.js";
 import { requireRole } from "/ui/core/js/auth.js";
 import { renderShell, escapeHtml } from "/ui/core/js/layout.js";
+import { urlFor } from "/ui/core/js/routes.js";
 
 const $ = (id) => document.getElementById(id);
 const SYLLABUS_BADGE = {
@@ -48,7 +49,7 @@ function renderCourses(courses) {
   $("courses-table").hidden = courses.length === 0;
   $("courses-body").innerHTML = courses.map((c) => `
     <tr>
-      <td><b>${escapeHtml(c.course_name)}</b></td>
+      <td><a href="${urlFor("syllabusUpload", { course: c.id })}"><b>${escapeHtml(c.course_name)}</b></a></td>
       <td>${SYLLABUS_BADGE[c.syllabus_status] || escapeHtml(c.syllabus_status)}</td>
       <td>${c.topic_count}</td>
       <td>${c.lesson_count}</td>

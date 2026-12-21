@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers the models on Base.metadata)
-from app.api import admin, auth, courses, lessons, student, teacher, teacher_dashboard
+from app.api import admin, auth, courses, generation, lessons, student, syllabus, teacher, teacher_dashboard
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging_config import setup_logging
@@ -15,6 +15,7 @@ from app.core.middleware import REQUEST_ID_HEADER, register_request_middleware
 from app.db.base import Base
 from app.db.session import engine, get_db
 from app.frontend import mount_frontend
+from app.services.lesson_generation import fail_interrupted_jobs
 
 settings = get_settings()
 setup_logging(settings.log_level, settings.log_file)
@@ -28,6 +29,9 @@ async def lifespan(_: FastAPI):
     # Development: create missing tables on startup.
     # Keep the models aligned with the team's database DDL.
     Base.metadata.create_all(bind=engine)
+    interrupted = fail_interrupted_jobs()
+    if interrupted:
+        logger.warning("Marked %s interrupted lesson generation job(s) as failed", interrupted)
     logger.info("Application started (env=%s)", settings.app_env)
     yield
     logger.info("Application stopped")
@@ -58,6 +62,8 @@ app.include_router(teacher.router)
 app.include_router(teacher_dashboard.router)
 app.include_router(lessons.router)
 app.include_router(courses.router)
+app.include_router(syllabus.router)
+app.include_router(generation.router)
 app.include_router(student.router)
 app.include_router(admin.router)
 

@@ -10,6 +10,11 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | GET/POST/PATCH/DELETE | /api/teacher/courses[/{id}] | Teacher course CRUD | M1-P06 |
 | GET | /api/teacher/dashboard/summary | Teacher Dashboard counts, courses, alerts | M2-P02 |
 | POST | /api/teacher/lessons/regenerate | Regenerate one topic | M1-G06 |
+| POST | /api/teacher/courses/{id}/syllabus | Upload PDF/DOCX/TXT or text; topics saved | M1 integration (N02-N05) |
+| GET | /api/teacher/courses/{id}/topics | Topics grouped by unit | M1 integration |
+| POST | /api/teacher/courses/{id}/generate | Start AI lesson generation job (202) | M1 integration (G03-G07) |
+| GET | /api/teacher/generation-jobs/{job_id} | Generation progress for polling | M2-P03 |
+| GET | /api/teacher/courses/{id}/generation-jobs/latest | Latest job of a course | M2-P03 |
 | POST | /api/syllabus/upload | Upload PDF/DOCX | M1-N02 |
 | POST | /api/lessons/generate | Trigger AI lesson generation | M1-G03 |
 | POST | /api/lessons/{id}/approve | Draft -> Approved | M1-N07 |

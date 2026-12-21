@@ -60,3 +60,19 @@
 .mon-count[data-kind="students"] { border-top-color: var(--lx-cyan); }
 .mon-count.mon-bump { box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25), var(--lx-shadow); }
 .mon-now { font-size: var(--lx-fs-xs); color: var(--lx-muted); }
+
+/* M2-G03: live event log sidebar */
+.mon-filter { border: 0; cursor: pointer; font: inherit; font-size: var(--lx-fs-xs); }
+.mon-filter[aria-pressed="false"] { opacity: 0.4; text-decoration: line-through; }
+.mon-log-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: 520px; display: flex; flex-direction: column; gap: 6px; }
+.mon-log-list li {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px;
+  padding: 7px 10px; border-radius: var(--lx-radius-sm); background: var(--lx-surface-2);
+  border-left: 4px solid var(--lx-indigo); font-size: var(--lx-fs-sm); animation: mon-in .25s ease;
+}
+.mon-log-list li[data-kind="speaking"] { border-left-color: var(--lx-success); }
+.mon-log-list li[data-kind="phone"] { border-left-color: var(--lx-danger); }
+.mon-log-list time { font-family: var(--lx-mono); font-weight: 400; font-size: var(--lx-fs-xs); color: var(--lx-muted); }
+.mon-log-list .mon-conf { font-weight: 400; font-size: var(--lx-fs-xs); color: var(--lx-muted); }
+.mon-log-empty, .mon-log-foot { font-size: var(--lx-fs-xs); margin: 6px 0; }
+@keyframes mon-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
