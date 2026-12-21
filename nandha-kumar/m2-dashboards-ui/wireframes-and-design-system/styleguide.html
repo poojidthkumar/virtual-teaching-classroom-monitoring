@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LearnX Design System</title>
+  <link rel="icon" href="img/logo-mark.svg">
+  <link rel="stylesheet" href="css/learnx.css">
+  <style>
+    .sg { max-width: 1180px; margin: 0 auto; padding: 32px 24px 60px; }
+    .sg-hero { background: var(--lx-gradient-soft); border-radius: var(--lx-radius-lg); padding: 26px 30px; margin-bottom: 26px; }
+    .sg-sw { height: 74px; border-radius: var(--lx-radius-sm); border: 1px solid var(--lx-border); }
+    .sg section { margin-bottom: 30px; }
+    .sg h2 { border-bottom: 3px solid var(--lx-indigo-100); padding-bottom: 4px; }
+  </style>
+</head>
+<body>
+<div class="sg">
+  <div class="sg-hero lx-row">
+    <img src="img/logo-mark.svg" width="72" height="72" alt="LearnX logo">
+    <div>
+      <h1>Learn<span class="lx-gradient-text">X</span> Design System</h1>
+      <p class="lx-muted">M2-N01 &middot; Shared CSS for all Module 2 screens &middot; <code>/ui/design/css/learnx.css</code></p>
+    </div>
+  </div>
+
+  <section>
+    <h2>Colours</h2>
+    <div class="lx-grid lx-grid-4">
+      <div><div class="sg-sw" style="background:var(--lx-indigo)"></div>Indigo <code>#6366F1</code></div>
+      <div><div class="sg-sw" style="background:var(--lx-cyan)"></div>Cyan <code>#06B6D4</code></div>
+      <div><div class="sg-sw" style="background:var(--lx-gradient)"></div>Brand gradient</div>
+      <div><div class="sg-sw" style="background:var(--lx-ink)"></div>Ink <code>#1E293B</code></div>
+      <div><div class="sg-sw" style="background:var(--lx-success)"></div>Success <code>#059669</code></div>
+      <div><div class="sg-sw" style="background:var(--lx-warning)"></div>Warning <code>#D97706</code></div>
+      <div><div class="sg-sw" style="background:var(--lx-danger)"></div>Danger <code>#DC2626</code></div>
+      <div><div class="sg-sw" style="background:var(--lx-surface-2)"></div>Surface <code>#F8FAFC</code></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Typography &middot; PT Serif</h2>
+    <h1>Heading 1 &middot; Teacher Dashboard</h1>
+    <h2>Heading 2 &middot; Lesson Review</h2>
+    <h3>Heading 3 &middot; Unit 1: Processes</h3>
+    <p>Body text is PT Serif Bold for clear reading on the classroom projector.</p>
+    <p class="lx-regular lx-muted">Secondary text uses the regular weight in a muted colour.</p>
+  </section>
+
+  <section>
+    <h2>Buttons &amp; badges</h2>
+    <div class="lx-row">
+      <button class="lx-btn lx-btn-primary">Approve &amp; Publish</button>
+      <button class="lx-btn lx-btn-secondary">Regenerate</button>
+      <button class="lx-btn lx-btn-danger">Reject</button>
+      <button class="lx-btn lx-btn-success">Start Lesson</button>
+      <button class="lx-btn lx-btn-ghost">View details</button>
+      <button class="lx-btn lx-btn-primary" disabled>Disabled</button>
+    </div>
+    <div class="lx-row" style="margin-top:14px">
+      <span class="lx-badge">Draft</span>
+      <span class="lx-badge lx-badge-warning">Pending</span>
+      <span class="lx-badge lx-badge-success">Approved</span>
+      <span class="lx-badge lx-badge-danger">Rejected</span>
+      <span class="lx-badge lx-badge-danger lx-live"><span class="lx-dot"></span>Live</span>
+      <span class="lx-badge lx-badge-muted">Soon</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Forms</h2>
+    <div class="lx-grid lx-grid-2">
+      <div class="lx-card">
+        <div class="lx-tabs" role="tablist" style="margin-bottom:16px">
+          <button class="lx-tab" role="tab" aria-selected="true">Teacher</button>
+          <button class="lx-tab" role="tab" aria-selected="false">Student</button>
+          <button class="lx-tab" role="tab" aria-selected="false">Admin</button>
+        </div>
+        <div class="lx-field"><label class="lx-label" for="sg-email">Email</label><input class="lx-input" id="sg-email" placeholder="teacher@learnx.com"></div>
+        <div class="lx-field"><label class="lx-label" for="sg-bad">Password</label><input class="lx-input" id="sg-bad" aria-invalid="true" value="123"><div class="lx-field-error">Password must be at least 8 characters.</div></div>
+      </div>
+      <div class="lx-card">
+        <div class="lx-field"><label class="lx-label" for="sg-sel">Course</label><select class="lx-select" id="sg-sel"><option>Operating Systems</option></select></div>
+        <div class="lx-field"><label class="lx-label" for="sg-ta">Paste topics</label><textarea class="lx-textarea" id="sg-ta">Unit 1: Processes and threads</textarea></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Cards, stats, alerts</h2>
+    <div class="lx-grid lx-grid-4">
+      <div class="lx-card lx-stat"><span class="lx-stat-label">Courses</span><span class="lx-stat-value">4</span></div>
+      <div class="lx-card lx-stat"><span class="lx-stat-label">Pending approvals</span><span class="lx-stat-value">7</span></div>
+      <div class="lx-card lx-stat"><span class="lx-stat-label">Students</span><span class="lx-stat-value">42</span></div>
+      <div class="lx-card lx-stat"><span class="lx-stat-label">Alerts today</span><span class="lx-stat-value">3</span></div>
+    </div>
+    <div class="lx-stack" style="margin-top:16px">
+      <div class="lx-alert">Lesson generation started for Unit 2.</div>
+      <div class="lx-alert lx-alert-success">Lesson approved and published to students.</div>
+      <div class="lx-alert lx-alert-warning">Two lessons are waiting for your review.</div>
+      <div class="lx-alert lx-alert-error">Session expired. Please log in again.</div>
+      <div class="lx-loading"><span class="lx-spinner"></span>Loading lessons...</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Table &amp; placeholder</h2>
+    <div class="lx-grid lx-grid-2">
+      <div class="lx-card lx-table-wrap">
+        <table class="lx-table">
+          <thead><tr><th>Lesson</th><th>Unit</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Introduction to Processes</td><td>1</td><td><span class="lx-badge lx-badge-success">Approved</span></td></tr>
+            <tr><td>CPU Scheduling</td><td>2</td><td><span class="lx-badge lx-badge-warning">Pending</span></td></tr>
+            <tr><td>Deadlocks</td><td>3</td><td><span class="lx-badge">Draft</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="lx-placeholder">Camera feed / hologram preview placeholder</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Screens in Module 2</h2>
+    <table class="lx-table">
+      <thead><tr><th>#</th><th>Screen</th><th>Tasks</th><th>Folder</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Login (role tabs)</td><td>M2-K01, K02</td><td><code>karthikeyan/m2-student-frontend/login-ui/</code></td></tr>
+        <tr><td>2</td><td>Teacher Dashboard</td><td>M2-N02, P02</td><td><code>nandha-kumar/m2-dashboards-ui/teacher-dashboard-ui/</code></td></tr>
+        <tr><td>3</td><td>Syllabus Upload</td><td>M2-N03</td><td><code>nandha-kumar/m2-dashboards-ui/syllabus-upload-ui/</code></td></tr>
+        <tr><td>4</td><td>AI Generation Progress</td><td>M2-N04, P03</td><td><code>nandha-kumar/m2-dashboards-ui/ai-progress-ui/</code></td></tr>
+        <tr><td>5</td><td>Lesson Review &amp; Approval</td><td>M2-N05, N06, P05</td><td><code>nandha-kumar/m2-dashboards-ui/lesson-review-approval-ui/</code></td></tr>
+        <tr><td>6</td><td>Live Classroom Monitoring</td><td>M2-G01, G02, G03</td><td><code>girishnath/m2-monitoring-reports-ui/live-monitoring-ui/</code></td></tr>
+        <tr><td>7</td><td>Reports &amp; Analytics</td><td>M2-G04, G05, G06, G08</td><td><code>girishnath/m2-monitoring-reports-ui/reports-analytics-ui/</code></td></tr>
+        <tr><td>8</td><td>Student Dashboard</td><td>M2-K03, K04, P04</td><td><code>karthikeyan/m2-student-frontend/student-dashboard/</code></td></tr>
+        <tr><td>9</td><td>Student Lesson View</td><td>M2-K05 to K08</td><td><code>karthikeyan/m2-student-frontend/student-lesson-view/</code></td></tr>
+        <tr><td>10</td><td>Admin &amp; Device Status</td><td>M2-N08, P06</td><td><code>nandha-kumar/m2-dashboards-ui/admin-device-status-ui/</code></td></tr>
+      </tbody>
+    </table>
+    <p class="lx-muted lx-regular" style="margin-top:8px">Modals: Doubt Solving (M2-N07), AI Answer bubble (M2-G07). Layout follows <code>docs/wireframes/learnx-interactive-wireframe.html</code>.</p>
+  </section>
+</div>
+</body>
+</html>

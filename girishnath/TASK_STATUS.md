@@ -8,10 +8,10 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | Status | Count |
 |---|---|
 | Completed | 9 |
-| Under Review | 0 |
+| Under Review | 1 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 39 |
+| Not Started | 38 |
 | Total | 48 |
 
 ## M1: Syllabus Analysis, AI Lesson Generation & Teacher Approval (07-12-2026 to 17-12-2026)
@@ -32,7 +32,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 
 | # | Task ID | Planned | Task | Status | Done on | Evidence |
 |---|---|---|---|---|---|---|
-| 1 | M2-G01 | 18-12 | Design layout for Teacher Live Monitoring & Analytics screens | Not Started |  |  |
+| 1 | M2-G01 | 18-12 | Design layout for Teacher Live Monitoring & Analytics screens | Under Review | 21-12 | m2-monitoring-reports-ui/live-monitoring-ui/, evidence/M2-G01-live-monitoring-layout.png, M2-G01-tablet.png; implemented by Poojidth (guide approved) |
 | 2 | M2-G02 | 21-12 | Build Live Classroom Monitoring UI (camera frame box & live counters) | Not Started |  |  |
 | 3 | M2-G03 | 22-12 | Build Live Event Log sidebar UI (hand raise, speaking & phone tags) | Not Started |  |  |
 | 4 | M2-G04 | 23-12 | Build Reports & Analytics UI (session records & student doubts log) | Not Started |  |  |

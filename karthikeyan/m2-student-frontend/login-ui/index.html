@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login · LearnX</title>
+  <link rel="icon" href="/ui/design/img/logo-mark.svg">
+  <link rel="stylesheet" href="/ui/design/css/learnx.css">
+  <link rel="stylesheet" href="login.css">
+</head>
+<body>
+<div class="lx-auth">
+  <div class="lx-blob" style="width:520px;height:520px;background:#c7d2fe;left:-160px;top:-160px"></div>
+  <div class="lx-blob" style="width:460px;height:460px;background:#a5f3fc;right:-140px;bottom:-160px"></div>
+
+  <!-- Left half: brand and project summary (wireframe: LEFT HALF) -->
+  <section class="login-brand">
+    <div class="lx-row login-logo">
+      <img src="/ui/design/img/logo-mark.svg" width="58" height="58" alt="">
+      <span>Learn<span class="lx-gradient-text">X</span></span>
+    </div>
+    <p class="login-kicker">AI + Holographic Classroom</p>
+    <h1>Intelligent Virtual Teaching &amp; Classroom Monitoring</h1>
+    <p class="lx-muted lx-regular login-lead">
+      LearnX turns a classroom into an interactive learning space: Generative AI drafts
+      teacher-approved lessons, a holographic virtual teacher delivers them, and computer
+      vision helps the teacher follow the class.
+    </p>
+    <ol class="login-features">
+      <li><b>AI Syllabus Engine</b><span>Extracts topics from PDF / DOCX and drafts lessons for teacher approval.</span></li>
+      <li><b>Hologram Delivery</b><span>A virtual teacher on the 42-inch hologram fan.</span></li>
+      <li><b>CV Live Monitoring</b><span>Detects hand raises, speaking and phone use for the teacher.</span></li>
+      <li><b>Instant Doubt AI</b><span>Voice and text questions answered and logged for analytics.</span></li>
+    </ol>
+  </section>
+
+  <!-- Right half: login panel (wireframe: RIGHT HALF) -->
+  <section class="login-panel-wrap">
+    <form class="lx-card login-panel" id="login-form" novalidate>
+      <h2>System Login</h2>
+      <p class="lx-muted lx-regular">Select your role and sign in to your workspace.</p>
+
+      <div id="login-alert" class="lx-alert lx-alert-error" role="alert" hidden></div>
+
+      <div class="lx-tabs" role="tablist" aria-label="Role">
+        <button type="button" class="lx-tab" role="tab" data-role="teacher" aria-selected="true">Teacher</button>
+        <button type="button" class="lx-tab" role="tab" data-role="student" aria-selected="false">Student</button>
+        <button type="button" class="lx-tab" role="tab" data-role="admin" aria-selected="false">Admin</button>
+      </div>
+
+      <div class="lx-field" style="margin-top:18px">
+        <label class="lx-label" for="email">Email</label>
+        <input class="lx-input" id="email" name="email" type="email" autocomplete="username" placeholder="teacher@learnx.com" aria-describedby="email-error">
+        <div class="lx-field-error" id="email-error"></div>
+      </div>
+
+      <div class="lx-field">
+        <label class="lx-label" for="password">Password</label>
+        <div class="lx-input-group">
+          <input class="lx-input" id="password" name="password" type="password" autocomplete="current-password" aria-describedby="password-error">
+          <button type="button" class="lx-btn lx-btn-ghost lx-btn-sm lx-input-addon" id="toggle-password" aria-pressed="false">Show</button>
+        </div>
+        <div class="lx-field-error" id="password-error"></div>
+      </div>
+
+      <button class="lx-btn lx-btn-primary lx-btn-block" id="login-submit" type="submit">
+        <span id="login-label">Login as Teacher</span>
+      </button>
+
+      <p class="lx-muted lx-regular login-foot">New accounts are activated by the admin.</p>
+    </form>
+  </section>
+</div>
+<script type="module" src="login.js"></script>
+</body>
+</html>

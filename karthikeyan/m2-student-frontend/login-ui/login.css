@@ -1,0 +1,59 @@
+/* Login screen layout (M2-K01). Shared styles come from learnx.css. */
+.login-brand {
+  position: relative;
+  padding: 64px 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--lx-gradient-soft);
+}
+.login-logo { font-size: 1.9rem; gap: 12px; }
+.login-kicker {
+  margin: 26px 0 6px;
+  color: var(--lx-indigo-600);
+  font-size: var(--lx-fs-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.login-brand h1 { font-size: 2.3rem; max-width: 560px; }
+.login-lead { max-width: 560px; }
+.login-features {
+  list-style: none;
+  counter-reset: feat;
+  padding: 0;
+  margin: 18px 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 620px;
+}
+.login-features li {
+  counter-increment: feat;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1.5px solid var(--lx-border);
+  border-radius: var(--lx-radius);
+  padding: 12px 14px;
+}
+.login-features li::before {
+  content: "0" counter(feat);
+  display: block;
+  font-size: var(--lx-fs-xs);
+  color: var(--lx-cyan);
+}
+.login-features b { display: block; }
+.login-features span { font-weight: 400; font-size: var(--lx-fs-sm); color: var(--lx-muted); }
+.login-panel-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+}
+.login-panel { width: 100%; max-width: 420px; padding: 30px 30px 24px; }
+.login-panel #login-alert { margin-bottom: 14px; }
+.login-foot { margin: 14px 0 0; text-align: center; font-size: var(--lx-fs-xs); }
+@media (max-width: 900px) {
+  .login-brand { padding: 36px 24px; }
+  .login-brand h1 { font-size: 1.7rem; }
+  .login-features { grid-template-columns: 1fr; }
+}
