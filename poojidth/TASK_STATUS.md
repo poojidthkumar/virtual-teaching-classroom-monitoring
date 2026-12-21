@@ -8,10 +8,10 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | Status | Count |
 |---|---|
 | Completed | 9 |
-| Under Review | 3 |
+| Under Review | 4 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 36 |
+| Not Started | 35 |
 | **Total** | **48** |
 
 ## How to update (after every task)
@@ -47,7 +47,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | 11 | M2-P02 | 21-12 | Teacher Dashboard summary API (course count, pending approvals, alerts) | Under Review | 21-12 | backend/app/api/teacher_dashboard.py, backend/tests/test_teacher_dashboard.py, m2-dashboard-apis/dashboard-apis/README.md; implemented by Poojidth (guide approved) |
 | 12 | M2-P03 | 22-12 | Real-time AI generation progress polling endpoint | Under Review | 21-12 | backend/app/api/generation.py, backend/app/services/lesson_generation.py, backend/tests/test_generation.py; implemented by Poojidth (guide approved) |
 | 13 | M2-P04 | 23-12 | Student Dashboard API (enrolled courses & completion %) | Not Started |  |  |
-| 14 | M2-P05 | 24-12 | API endpoints for fetching & updating unit-wise lesson content | Not Started |  |  |
+| 14 | M2-P05 | 24-12 | API endpoints for fetching & updating unit-wise lesson content | Under Review | 21-12 | backend/app/api/lesson_review.py, backend/tests/test_approval.py (8 tests); implemented by Poojidth (guide approved) |
 | 15 | M2-P06 | 25-12 | Admin & Device Status API (user management & device health check) | Not Started |  |  |
 | 16 | M2-P07 | 28-12 | Global frontend error banner, loading spinners & 401 session redirect | Not Started |  |  |
 | 17 | M2-P08 | 29-12 | Verify end-to-end API bindings across Teacher, Student & Admin dashboards | Not Started |  |  |
