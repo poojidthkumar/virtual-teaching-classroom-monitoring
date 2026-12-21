@@ -1,5 +1,10 @@
+import { api, ApiError } from "/ui/core/js/api.js";
+import { saveSession, getUser, clearSession, homeFor } from "/ui/core/js/auth.js";
+
 /*
- * Login screen (M2-K01): role tabs and input validation.
+ * Login screen.
+ * M2-K01: role tabs and input validation.
+ * M2-K02: POST /api/auth/login, role check, session, redirect.
  * The rules match the backend (/api/auth/login and registration):
  * a valid email and a password of 8 to 72 bytes.
  */
@@ -86,11 +91,71 @@ for (const input of [email, password]) {
   input.addEventListener("input", () => setError(input, ""));
 }
 
-form.addEventListener("submit", (event) => {
+const submitButton = document.getElementById("login-submit");
+
+function setBusy(busy) {
+  submitButton.disabled = busy;
+  submitLabel.textContent = busy ? "Signing in..." : `Login as ${ROLE_LABEL[selectedRole]}`;
+}
+
+/* Only same-site paths are allowed as ?next= targets. */
+function safeNext(user) {
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (next && next.startsWith("/ui/") && !next.startsWith("/ui/student/login-ui")) return next;
+  return homeFor(user.role);
+}
+
+function goHome(user) {
+  const target = safeNext(user);
+  if (target) {
+    window.location.replace(target);
+  } else {
+    showAlert(`Signed in as ${user.name}. The ${ROLE_LABEL[user.role]} dashboard is not built yet.`, "success");
+  }
+}
+
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
   showAlert("");
   if (!validate()) return;
-  showAlert("Input is valid. Connecting to the login API is task M2-K02.", "success");
+
+  setBusy(true);
+  try {
+    const result = await api.post(
+      "/api/auth/login",
+      { email: email.value.trim(), password: password.value },
+      { auth: false },
+    );
+    if (result.user.role !== selectedRole) {
+      showAlert(`This is a ${ROLE_LABEL[result.user.role]} account. Select the ${ROLE_LABEL[result.user.role]} tab to continue.`);
+      selectRole(result.user.role);
+      return;
+    }
+    saveSession(result);
+    goHome(result.user);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 422) {
+      showAlert("Please check the email and password format.");
+    } else if (err instanceof ApiError) {
+      showAlert(err.message);  // 401 wrong email/password, 403 disabled account, network error
+    } else {
+      showAlert("Something went wrong. Please try again.");
+    }
+  } finally {
+    setBusy(false);
+  }
 });
+
+/* Message from a redirect, for example after the session expired. */
+const notice = new URLSearchParams(window.location.search).get("msg");
+if (notice) showAlert(notice, "warning");
+
+/* Already signed in: go straight to the dashboard. */
+const current = getUser();
+if (current && !notice) {
+  goHome(current);
+} else if (notice) {
+  clearSession();
+}
 
 selectRole("teacher");

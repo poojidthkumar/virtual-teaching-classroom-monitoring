@@ -4,7 +4,7 @@
  * the user logged in. Storage access is wrapped because some browsers
  * block it (private mode).
  */
-import { ROUTES, HOME, urlFor } from "./routes.js";
+import { ROUTES, HOME, NAV, urlFor } from "./routes.js";
 
 const KEY = "learnx.session";
 
@@ -59,8 +59,11 @@ export function clearSession() {
   }
 }
 
+/* Home screen for a role; until it is built, the first ready screen in that role's menu. */
 export function homeFor(role) {
-  return urlFor(HOME[role] || "login");
+  const candidates = [HOME[role], ...(NAV[role] || [])].filter(Boolean);
+  const ready = candidates.find((name) => ROUTES[name] && ROUTES[name].ready);
+  return ready ? urlFor(ready) : null;
 }
 
 export function redirectToLogin(message) {
@@ -83,7 +86,7 @@ export function requireRole(...roles) {
     return null;
   }
   if (roles.length && !roles.includes(user.role)) {
-    window.location.replace(homeFor(user.role));
+    window.location.replace(homeFor(user.role) || urlFor("login"));
     return null;
   }
   return user;
