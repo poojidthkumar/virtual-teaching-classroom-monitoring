@@ -1,0 +1,35 @@
+/* Teacher Dashboard (M2-N02). Shared styles come from learnx.css. */
+.td-stat { border-top: 4px solid var(--lx-indigo); }
+.td-stat-warn { border-top-color: var(--lx-warning); }
+.td-stat-ok { border-top-color: var(--lx-success); }
+.td-sub { font-size: var(--lx-fs-xs); }
+.td-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--lx-gap);
+  margin-top: var(--lx-gap);
+  align-items: start;
+}
+.td-new-course {
+  padding: 14px;
+  margin-bottom: 14px;
+  border-radius: var(--lx-radius-sm);
+  background: var(--lx-indigo-50);
+}
+.td-progress {
+  display: flex;
+  height: 8px;
+  min-width: 120px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--lx-border);
+}
+.td-progress span:first-child { background: var(--lx-success); }
+.td-progress span:last-child { background: var(--lx-warning); }
+.td-progress-label { font-size: var(--lx-fs-xs); color: var(--lx-muted); margin-top: 3px; }
+.td-alerts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.td-alerts li { font-size: var(--lx-fs-sm); }
+.td-note { font-size: var(--lx-fs-xs); margin: 14px 0 0; }
+@media (max-width: 1100px) {
+  .td-layout { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · LearnX</title>
+  <link rel="icon" href="/ui/design/img/logo-mark.svg">
+  <link rel="stylesheet" href="/ui/design/css/learnx.css">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<main id="lx-main">
+  <div class="lx-page-head">
+    <div>
+      <h1 id="greeting">Welcome</h1>
+      <p class="lx-regular">Your courses, lessons waiting for review, and alerts.</p>
+    </div>
+    <button class="lx-btn lx-btn-primary" id="new-course-btn" type="button">+ New course</button>
+  </div>
+
+  <div id="page-alert" class="lx-alert lx-alert-error" role="alert" hidden></div>
+
+  <!-- Stats cards -->
+  <section class="lx-grid lx-grid-4" aria-label="Summary">
+    <div class="lx-card lx-stat td-stat"><span class="lx-stat-label">📚 Courses</span><span class="lx-stat-value" id="stat-courses">&ndash;</span><span class="lx-muted lx-regular td-sub" id="stat-courses-sub"></span></div>
+    <div class="lx-card lx-stat td-stat td-stat-warn"><span class="lx-stat-label">⏳ Pending approvals</span><span class="lx-stat-value" id="stat-pending">&ndash;</span><span class="lx-muted lx-regular td-sub">Draft or submitted lessons</span></div>
+    <div class="lx-card lx-stat td-stat td-stat-ok"><span class="lx-stat-label">✅ Approved lessons</span><span class="lx-stat-value" id="stat-approved">&ndash;</span><span class="lx-muted lx-regular td-sub">Visible to students</span></div>
+    <div class="lx-card lx-stat td-stat"><span class="lx-stat-label">🧩 Topics</span><span class="lx-stat-value" id="stat-topics">&ndash;</span><span class="lx-muted lx-regular td-sub" id="stat-lessons-sub"></span></div>
+  </section>
+
+  <div class="td-layout">
+    <!-- Course list -->
+    <section class="lx-card" aria-labelledby="courses-title">
+      <div class="lx-card-title"><span id="courses-title">My courses</span><span class="lx-badge lx-badge-muted" id="course-count">0</span></div>
+
+      <form id="new-course-form" class="td-new-course" hidden novalidate>
+        <div class="lx-field">
+          <label class="lx-label" for="course-name">Course name</label>
+          <input class="lx-input" id="course-name" maxlength="150" placeholder="Operating Systems" aria-describedby="course-name-error">
+          <div class="lx-field-error" id="course-name-error"></div>
+        </div>
+        <div class="lx-field">
+          <label class="lx-label" for="course-desc">Description (optional)</label>
+          <input class="lx-input" id="course-desc" maxlength="2000" placeholder="Semester 5, Computer Engineering">
+        </div>
+        <div class="lx-row">
+          <button class="lx-btn lx-btn-primary lx-btn-sm" type="submit" id="course-save">Create course</button>
+          <button class="lx-btn lx-btn-secondary lx-btn-sm" type="button" id="course-cancel">Cancel</button>
+        </div>
+      </form>
+
+      <div id="courses-loading" class="lx-loading"><span class="lx-spinner"></span>Loading courses...</div>
+      <div id="courses-empty" class="lx-placeholder" hidden>No courses yet. Create your first course to upload a syllabus.</div>
+      <div class="lx-table-wrap">
+        <table class="lx-table" id="courses-table" hidden>
+          <thead>
+            <tr><th>Course</th><th>Syllabus</th><th>Topics</th><th>Lessons</th><th>Review progress</th></tr>
+          </thead>
+          <tbody id="courses-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Alerts panel -->
+    <aside class="lx-card" aria-labelledby="alerts-title">
+      <div class="lx-card-title"><span id="alerts-title">Alerts</span><span class="lx-badge lx-badge-warning" id="alert-count" hidden>0</span></div>
+      <ul class="td-alerts" id="alerts-list"></ul>
+      <p class="lx-muted lx-regular td-note">Classroom camera alerts appear here from Module 4.</p>
+    </aside>
+  </div>
+</main>
+<script type="module" src="dashboard.js"></script>
+</body>
+</html>

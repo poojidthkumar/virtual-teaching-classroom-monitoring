@@ -1,5 +1,5 @@
 from sqlalchemy import ForeignKey, String, Text, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import BaseModel
 
@@ -23,3 +23,8 @@ class Course(BaseModel):
     description: Mapped[str | None] = mapped_column(Text, default=None)
     syllabus_text: Mapped[str | None] = mapped_column(Text, default=None)
     syllabus_status: Mapped[str] = mapped_column(String(20), default=SYLLABUS_PENDING)
+
+    # Module 1 integration: deleting a course removes its topics, lessons and approvals.
+    topics: Mapped[list["Topic"]] = relationship(  # noqa: F821
+        back_populates="course", cascade="all, delete-orphan", passive_deletes=True
+    )

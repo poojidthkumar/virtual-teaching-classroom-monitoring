@@ -27,8 +27,25 @@
   <div class="mon-layout">
     <!-- Region A: camera feed (M2-G02) -->
     <section class="lx-card mon-camera" aria-labelledby="cam-title">
-      <div class="lx-card-title"><span id="cam-title">Live camera</span><span class="lx-badge lx-badge-muted">00:00:00</span></div>
-      <div class="lx-placeholder mon-feed">Camera frame with detection boxes<br><small class="lx-regular">Region A · filled in M2-G02</small></div>
+      <div class="lx-card-title">
+        <span id="cam-title">Live camera</span>
+        <span class="lx-row">
+          <span class="lx-badge lx-badge-muted" id="session-timer">00:00:00</span>
+          <button class="lx-btn lx-btn-success lx-btn-sm" id="start-btn" type="button">▶ Start monitoring</button>
+          <button class="lx-btn lx-btn-secondary lx-btn-sm" id="stop-btn" type="button" hidden>■ Stop</button>
+        </span>
+      </div>
+      <div class="mon-frame" id="mon-frame">
+        <video id="mon-video" autoplay muted playsinline hidden></video>
+        <div class="mon-idle" id="mon-idle">
+          <span class="mon-idle-icon" aria-hidden="true">📹</span>
+          <b>Camera is off</b>
+          <span class="lx-regular">Press Start monitoring to open the classroom camera.</span>
+        </div>
+        <canvas id="mon-overlay" aria-hidden="true"></canvas>
+        <span class="mon-source lx-badge lx-badge-warning" id="mon-source" hidden>Demo detections · real YOLO feed in Module 4</span>
+      </div>
+      <p class="lx-muted lx-regular mon-cam-note" id="cam-note"></p>
     </section>
 
     <!-- Region C: live event log sidebar (M2-G03) -->
@@ -43,11 +60,11 @@
     </aside>
 
     <!-- Region B: live counters (M2-G02) -->
-    <section class="mon-counters lx-grid lx-grid-4" aria-label="Live counters">
-      <div class="lx-card lx-stat"><span class="lx-stat-label">✋ Hand raises</span><span class="lx-stat-value">&ndash;</span></div>
-      <div class="lx-card lx-stat"><span class="lx-stat-label">🗣️ Speaking</span><span class="lx-stat-value">&ndash;</span></div>
-      <div class="lx-card lx-stat"><span class="lx-stat-label">📱 Phone use</span><span class="lx-stat-value">&ndash;</span></div>
-      <div class="lx-card lx-stat"><span class="lx-stat-label">👥 Students in view</span><span class="lx-stat-value">&ndash;</span></div>
+    <section class="mon-counters lx-grid lx-grid-4" aria-label="Live counters" aria-live="polite">
+      <div class="lx-card lx-stat mon-count" data-kind="hand_raise"><span class="lx-stat-label">✋ Hand raises</span><span class="lx-stat-value" id="count-hand_raise">0</span><span class="mon-now lx-regular" id="now-hand_raise">now: 0</span></div>
+      <div class="lx-card lx-stat mon-count" data-kind="speaking"><span class="lx-stat-label">🗣️ Speaking</span><span class="lx-stat-value" id="count-speaking">0</span><span class="mon-now lx-regular" id="now-speaking">now: 0</span></div>
+      <div class="lx-card lx-stat mon-count" data-kind="phone"><span class="lx-stat-label">📱 Phone use</span><span class="lx-stat-value" id="count-phone">0</span><span class="mon-now lx-regular" id="now-phone">now: 0</span></div>
+      <div class="lx-card lx-stat mon-count" data-kind="students"><span class="lx-stat-label">👥 Students in view</span><span class="lx-stat-value" id="count-students">&ndash;</span><span class="mon-now lx-regular">from the latest frame</span></div>
     </section>
 
     <!-- Region D: behaviour timeline (M2-G06 with the events API) -->
@@ -57,12 +74,6 @@
     </section>
   </div>
 </main>
-<script type="module">
-  import { requireRole } from "/ui/core/js/auth.js";
-  import { renderShell } from "/ui/core/js/layout.js";
-
-  const user = requireRole("teacher", "admin");
-  if (user) renderShell({ user, active: "liveMonitoring", title: "Live Monitoring" });
-</script>
+<script type="module" src="monitoring.js"></script>
 </body>
 </html>

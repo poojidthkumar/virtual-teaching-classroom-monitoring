@@ -8,10 +8,10 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | Status | Count |
 |---|---|
 | Completed | 9 |
-| Under Review | 1 |
+| Under Review | 2 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 38 |
+| Not Started | 37 |
 | **Total** | **48** |
 
 ## How to update (after every task)
@@ -44,7 +44,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | # | Task ID | Planned | Task | Status | Done on | Evidence |
 |---|---|---|---|---|---|---|
 | 10 | M2-P01 | 18-12 | Set up frontend project structure, routing & API service helper | Under Review | 21-12 | m2-dashboard-apis/frontend-structure/, backend/app/frontend.py, backend/tests/test_frontend.py, m2-dashboard-apis/evidence/M2-P01-app-shell.png, M2-P01-session-expired.png; implemented by Poojidth (guide approved) |
-| 11 | M2-P02 | 21-12 | Teacher Dashboard summary API (course count, pending approvals, alerts) | Not Started |  |  |
+| 11 | M2-P02 | 21-12 | Teacher Dashboard summary API (course count, pending approvals, alerts) | Under Review | 21-12 | backend/app/api/teacher_dashboard.py, backend/tests/test_teacher_dashboard.py, m2-dashboard-apis/dashboard-apis/README.md; implemented by Poojidth (guide approved) |
 | 12 | M2-P03 | 22-12 | Real-time AI generation progress polling endpoint | Not Started |  |  |
 | 13 | M2-P04 | 23-12 | Student Dashboard API (enrolled courses & completion %) | Not Started |  |  |
 | 14 | M2-P05 | 24-12 | API endpoints for fetching & updating unit-wise lesson content | Not Started |  |  |

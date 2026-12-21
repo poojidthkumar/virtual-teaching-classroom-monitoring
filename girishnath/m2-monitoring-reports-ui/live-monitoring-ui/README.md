@@ -29,4 +29,16 @@ Below 1100 px the regions stack in the order A, B, C, D.
 | Doubts log | Student questions and AI answers | M2-G04 |
 | Export | PDF / CSV buttons | M2-G08 |
 
+## M2-G02: Camera frame box & live counters
+
+| Part | Behaviour |
+|---|---|
+| Start / Stop | Opens the classroom camera with `getUserMedia` (1280x720); session timer and Live badge |
+| Detection overlay | Canvas over the video draws a box per student; hand raise / speaking / phone boxes are coloured and labelled with confidence |
+| Counters | Session totals per event type (a new event is counted when a student's label changes) and how many are happening now; students in view |
+| No camera / permission denied | Message under the frame; detections still shown |
+| Data source | `DemoSource` (labelled "Demo detections" on screen). Module 4 swaps in the YOLO feed with the same frame shape: `{timestamp, studentsInView, detections: [{id, label, confidence, box: [x, y, w, h]}]}` |
+
+Each frame is also sent as a `lx:frame` DOM event for the event log (M2-G03).
+
 Implemented by Poojidth Kumar S (guide approved).
