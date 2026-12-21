@@ -270,6 +270,8 @@ pre {
 .lx-stat-label { font-size: var(--lx-fs-xs); color: var(--lx-muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .lx-placeholder {
   display: flex;
+  flex-direction: column;
+  gap: 4px;
   align-items: center;
   justify-content: center;
   min-height: 160px;
