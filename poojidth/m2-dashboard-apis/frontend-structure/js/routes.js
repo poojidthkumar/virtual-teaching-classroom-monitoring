@@ -9,7 +9,7 @@ export const ROUTES = {
   styleguide:     { path: "/ui/design/styleguide.html",                            title: "Design System",         ready: true },
 
   // Teacher (Nandha: dashboards; Girishnath: monitoring and reports)
-  teacherHome:    { path: "/ui/dashboards/teacher-dashboard-ui/",                  title: "Dashboard",             icon: "📊", ready: false },
+  teacherHome:    { path: "/ui/dashboards/teacher-dashboard-ui/",                  title: "Dashboard",             icon: "📊", ready: true },
   syllabusUpload: { path: "/ui/dashboards/syllabus-upload-ui/",                    title: "Syllabus Upload",       icon: "📄", ready: false },
   aiProgress:     { path: "/ui/dashboards/ai-progress-ui/",                        title: "AI Generation",         icon: "⚙️", ready: false },
   lessonReview:   { path: "/ui/dashboards/lesson-review-approval-ui/",             title: "Lesson Review",         icon: "🤖", ready: false },
