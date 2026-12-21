@@ -3,7 +3,6 @@ import json
 import os
 
 def roman_to_int(roman: str) -> int:
-    """ரோமன் எண்களை (I, II, III, IV, V) சாதாரண எண்களாக மாற்றும்"""
     roman_map = {
         'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5,
         'VI': 6, 'VII': 7, 'VIII': 8, 'IX': 9, 'X': 10
@@ -12,8 +11,6 @@ def roman_to_int(roman: str) -> int:
 
 def parse_text_to_hierarchy(raw_text: str, subject_name: str = "Unknown Subject") -> dict:
     """
-    Raw syllabus text-ஐ எடுத்து Unit-wise மற்றும் Topic-wise
-    Structured JSON-ஆக மாற்றும் முக்கிய Function.
     """
     structured_data = {
         "subject": subject_name,
@@ -61,8 +58,7 @@ def parse_text_to_hierarchy(raw_text: str, subject_name: str = "Unknown Subject"
 
 def extract_topics(text_block: str) -> list:
     """
-    கமா (,), செமிகோலன் (;), அல்லது புல்லட் பாயிண்ட்களால் பிரிக்கப்பட்ட
-    தலைப்புகளைச் சுத்தமான List-ஆக மாற்றும்.
+
     """
     cleaned_text = re.sub(r'[\(\[]\s*\d+\s*(?:hrs?|hours?)\s*[\)\]]', '', text_block, flags=re.IGNORECASE)
     
@@ -77,7 +73,7 @@ def extract_topics(text_block: str) -> list:
     return topics
 
 def save_syllabus_json(data: dict, output_path: str):
-    """உருவாக்கப்பட்ட JSON டேட்டாவை ஃபைலாகச் சேமிக்கும்"""
+   
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     with open(output_path, 'w', encoding='utf-8') as f:
         json.dump(data, f, indent=4, ensure_ascii=False)
