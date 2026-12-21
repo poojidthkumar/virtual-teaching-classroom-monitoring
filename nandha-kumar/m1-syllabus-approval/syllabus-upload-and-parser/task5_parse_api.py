@@ -5,12 +5,11 @@ from datetime import datetime
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-# முந்தைய டாஸ்க் (task4_json_builder.py) ஃபங்க்ஷன்களை இறக்குமதி செய்தல்
-# குறிப்பு: உங்கள் கோப்பில் உள்ள ஃபங்க்ஷன் பெயருக்கு ஏற்ப இதை மாற்றிக்கொள்ளலாம்
+
 try:
     from task4_json_builder import parse_text_to_hierarchy
 except ImportError:
-    # தனித்து இயக்கும்போது பிழை வராமல் இருக்க மாற்று ஏற்பாடு (Fallback)
+    
     import re
     def parse_text_to_hierarchy(raw_text: str, subject_name: str = "Unknown Subject") -> dict:
         unit_pattern = re.compile(r'(?i)UNIT\s*[-:]?\s*([IVX\d]+)\s*[:.-]?\s*(.+)')
@@ -33,14 +32,13 @@ except ImportError:
             units.append(current_unit)
         return {"subject": subject_name, "total_units": len(units), "units": units}
 
-# FastAPI App உருவாக்குதல்
 app = FastAPI(title="NEXUS Syllabus Parsing API", version="1.0")
 
-# Extracted JSON சேமிக்கப்படும் இடம்
+
 STORAGE_DIR = os.path.join("uploads", "extracted_units")
 os.makedirs(STORAGE_DIR, exist_ok=True)
 
-# API Request-க்கான Input வடிவம் (Schema)
+
 class ParseRequest(BaseModel):
     subject_name: str
     file_path: str | None = None
@@ -49,11 +47,11 @@ class ParseRequest(BaseModel):
 @app.post("/api/syllabus/parse")
 def trigger_syllabus_parsing(request: ParseRequest):
     """
-    Syllabus ஃபைல் அல்லது Raw Text-ஐப் பெற்று, Unit-wise JSON-ஆக மாற்றிச் சேமிக்கும் API.
+ 
     """
     text_to_process = ""
 
-    # 1. File Path கொடுக்கப்பட்டிருந்தால் அதிலிருந்து டெக்ஸ்ட் எடுத்தல்
+  
     if request.file_path:
         if not os.path.exists(request.file_path):
             raise HTTPException(status_code=404, detail=f"File not found: {request.file_path}")
@@ -79,7 +77,6 @@ def trigger_syllabus_parsing(request: ParseRequest):
         else:
             raise HTTPException(status_code=400, detail="Unsupported file format. Use .pdf, .docx, or .txt")
 
-    # 2. நேரடியாக Raw Text கொடுக்கப்பட்டிருந்தால் அதைப் பயன்படுத்துதல்
     elif request.raw_text:
         text_to_process = request.raw_text
     else:
@@ -88,13 +85,11 @@ def trigger_syllabus_parsing(request: ParseRequest):
     if not text_to_process.strip():
         raise HTTPException(status_code=422, detail="Extracted text is empty.")
 
-    # 3. Structured JSON-ஆக மாற்றுதல் (Task 4 Logic)
     structured_syllabus = parse_text_to_hierarchy(
         raw_text=text_to_process,
         subject_name=request.subject_name
     )
 
-    # 4. Metadata சேர்த்து ஃபைலாகச் சேமித்தல் (Storage)
     syllabus_id = f"SYL-{uuid.uuid4().hex[:8].upper()}"
     structured_syllabus["syllabus_id"] = syllabus_id
     structured_syllabus["status"] = "PARSED_DRAFT"
@@ -113,7 +108,7 @@ def trigger_syllabus_parsing(request: ParseRequest):
 
 @app.get("/api/syllabus/{syllabus_id}")
 def get_extracted_units(syllabus_id: str):
-    """சேமிக்கப்பட்ட Unit-களை ID மூலம் திரும்பப் பெறும் API"""
+   
     file_path = os.path.join(STORAGE_DIR, f"{syllabus_id}.json")
     if not os.path.exists(file_path):
         raise HTTPException(status_code=404, detail="Syllabus ID not found.")
