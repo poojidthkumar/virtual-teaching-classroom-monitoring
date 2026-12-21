@@ -1,0 +1,23 @@
+/* Live Monitoring layout (M2-G01). Regions: A camera, B counters, C event log, D timeline. */
+.mon-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-areas:
+    "camera log"
+    "counters log"
+    "timeline timeline";
+  gap: var(--lx-gap);
+}
+.mon-camera { grid-area: camera; }
+.mon-counters { grid-area: counters; }
+.mon-log { grid-area: log; display: flex; flex-direction: column; }
+.mon-timeline { grid-area: timeline; }
+.mon-feed { aspect-ratio: 16 / 9; min-height: 0; }
+.mon-filters { margin-bottom: 12px; }
+.mon-log-list { flex: 1; min-height: 280px; }
+@media (max-width: 1100px) {
+  .mon-layout {
+    grid-template-columns: 1fr;
+    grid-template-areas: "camera" "counters" "log" "timeline";
+  }
+}
