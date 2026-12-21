@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson Review · LearnX</title>
+  <link rel="icon" href="/ui/design/img/logo-mark.svg">
+  <link rel="stylesheet" href="/ui/design/css/learnx.css">
+  <link rel="stylesheet" href="review.css">
+</head>
+<body>
+<main id="lx-main">
+  <div class="lx-page-head">
+    <div>
+      <h1>AI-Generated Lessons Review Queue</h1>
+      <p class="lx-regular">Check each AI draft, correct it, then publish it to students.</p>
+    </div>
+    <div class="lx-row">
+      <label class="lx-label" for="course" style="margin:0">Course</label>
+      <select class="lx-select" id="course" style="width:auto"><option value="">Loading...</option></select>
+    </div>
+  </div>
+
+  <div id="page-alert" class="lx-alert lx-alert-error" role="alert" hidden></div>
+
+  <div class="rv-layout">
+    <!-- Unit sidebar -->
+    <aside class="lx-card rv-side" aria-labelledby="queue-title">
+      <div class="lx-card-title"><span id="queue-title">Lessons</span><span class="lx-badge lx-badge-muted" id="queue-count">0</span></div>
+      <div class="lx-tabs rv-filter" role="tablist" aria-label="Filter by status">
+        <button class="lx-tab" role="tab" data-filter="all" aria-selected="true">All</button>
+        <button class="lx-tab" role="tab" data-filter="draft" aria-selected="false">Draft</button>
+        <button class="lx-tab" role="tab" data-filter="rejected" aria-selected="false">Rejected</button>
+        <button class="lx-tab" role="tab" data-filter="approved" aria-selected="false">Approved</button>
+      </div>
+      <div id="queue-loading" class="lx-loading" hidden><span class="lx-spinner"></span>Loading lessons...</div>
+      <div id="queue-empty" class="lx-placeholder" hidden>No lessons yet. Generate them from the Syllabus Upload screen.</div>
+      <nav id="queue" aria-label="Lessons by unit"></nav>
+    </aside>
+
+    <!-- Editor -->
+    <section class="lx-card rv-editor" aria-labelledby="ed-title" id="editor" hidden>
+      <div class="rv-editor-head">
+        <div>
+          <div class="lx-muted lx-regular rv-path" id="ed-path"></div>
+          <label class="lx-label" for="f-title">Lesson title</label>
+          <input class="lx-input rv-title" id="f-title" maxlength="200">
+        </div>
+        <span class="lx-badge" id="ed-status"></span>
+      </div>
+      <h2 id="ed-title" class="lx-sr">Lesson editor</h2>
+
+      <div id="ed-feedback" class="lx-alert lx-alert-warning" hidden></div>
+      <div id="ed-locked" class="lx-alert lx-alert-success" hidden>Approved and published to students. This lesson is locked.</div>
+      <div id="ed-error" class="lx-alert lx-alert-error" role="alert" hidden></div>
+
+      <div class="lx-field">
+        <label class="lx-label" for="f-explanation">Explanation</label>
+        <textarea class="lx-textarea" id="f-explanation" rows="7"></textarea>
+      </div>
+      <div class="lx-grid lx-grid-2">
+        <div class="lx-field">
+          <label class="lx-label" for="f-ex1">Real-world example 1</label>
+          <textarea class="lx-textarea rv-short" id="f-ex1" rows="3"></textarea>
+        </div>
+        <div class="lx-field">
+          <label class="lx-label" for="f-ex2">Real-world example 2</label>
+          <textarea class="lx-textarea rv-short" id="f-ex2" rows="3"></textarea>
+        </div>
+      </div>
+      <div class="lx-field">
+        <label class="lx-label" for="f-activities">Classroom activities (one per line)</label>
+        <textarea class="lx-textarea rv-short" id="f-activities" rows="4"></textarea>
+      </div>
+
+      <fieldset class="rv-quiz">
+        <legend class="lx-label">Mini-quiz (choose the correct option)</legend>
+        <div id="quiz"></div>
+      </fieldset>
+
+      <details class="rv-script">
+        <summary class="lx-label">Spoken script for the virtual teacher</summary>
+        <textarea class="lx-textarea" id="f-script" rows="5"></textarea>
+      </details>
+
+      <div class="rv-actions" id="actions">
+        <button class="lx-btn lx-btn-secondary" id="save-btn" type="button">💾 Save draft</button>
+        <span class="lx-muted lx-regular rv-saved" id="saved-note" aria-live="polite"></span>
+      </div>
+    </section>
+    <section class="lx-placeholder rv-pick" id="pick-note">Choose a lesson from the list.</section>
+  </div>
+</main>
+<script type="module" src="review.js"></script>
+</body>
+</html>

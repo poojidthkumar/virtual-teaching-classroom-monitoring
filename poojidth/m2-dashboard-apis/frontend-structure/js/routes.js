@@ -12,7 +12,7 @@ export const ROUTES = {
   teacherHome:    { path: "/ui/dashboards/teacher-dashboard-ui/",                  title: "Dashboard",             icon: "📊", ready: true },
   syllabusUpload: { path: "/ui/dashboards/syllabus-upload-ui/",                    title: "Syllabus Upload",       icon: "📄", ready: true },
   aiProgress:     { path: "/ui/dashboards/ai-progress-ui/",                        title: "AI Generation",         icon: "⚙️", ready: true },
-  lessonReview:   { path: "/ui/dashboards/lesson-review-approval-ui/",             title: "Lesson Review",         icon: "🤖", ready: false },
+  lessonReview:   { path: "/ui/dashboards/lesson-review-approval-ui/",             title: "Lesson Review",         icon: "🤖", ready: true },
   liveMonitoring: { path: "/ui/monitoring/live-monitoring-ui/",                    title: "Live Monitoring",       icon: "📹", ready: true },
   reports:        { path: "/ui/monitoring/reports-analytics-ui/",                  title: "Reports & Analytics",   icon: "📈", ready: false },
 
