@@ -10,8 +10,8 @@ export const ROUTES = {
 
   // Teacher (Nandha: dashboards; Girishnath: monitoring and reports)
   teacherHome:    { path: "/ui/dashboards/teacher-dashboard-ui/",                  title: "Dashboard",             icon: "📊", ready: true },
-  syllabusUpload: { path: "/ui/dashboards/syllabus-upload-ui/",                    title: "Syllabus Upload",       icon: "📄", ready: false },
-  aiProgress:     { path: "/ui/dashboards/ai-progress-ui/",                        title: "AI Generation",         icon: "⚙️", ready: false },
+  syllabusUpload: { path: "/ui/dashboards/syllabus-upload-ui/",                    title: "Syllabus Upload",       icon: "📄", ready: true },
+  aiProgress:     { path: "/ui/dashboards/ai-progress-ui/",                        title: "AI Generation",         icon: "⚙️", ready: true },
   lessonReview:   { path: "/ui/dashboards/lesson-review-approval-ui/",             title: "Lesson Review",         icon: "🤖", ready: false },
   liveMonitoring: { path: "/ui/monitoring/live-monitoring-ui/",                    title: "Live Monitoring",       icon: "📹", ready: true },
   reports:        { path: "/ui/monitoring/reports-analytics-ui/",                  title: "Reports & Analytics",   icon: "📈", ready: false },

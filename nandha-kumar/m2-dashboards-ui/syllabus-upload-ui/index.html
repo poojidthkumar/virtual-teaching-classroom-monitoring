@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Syllabus Upload · LearnX</title>
+  <link rel="icon" href="/ui/design/img/logo-mark.svg">
+  <link rel="stylesheet" href="/ui/design/css/learnx.css">
+  <link rel="stylesheet" href="upload.css">
+</head>
+<body>
+<main id="lx-main">
+  <div class="lx-page-head">
+    <div>
+      <h1>Syllabus Upload &amp; AI Topic Extraction</h1>
+      <p class="lx-regular">Upload the syllabus or paste it. LearnX splits it into units and topics, then drafts a lesson for each topic.</p>
+    </div>
+  </div>
+
+  <div id="page-alert" class="lx-alert lx-alert-error" role="alert" hidden></div>
+
+  <div class="su-layout">
+    <section class="lx-card" aria-labelledby="src-title">
+      <div class="lx-card-title"><span id="src-title">1 · Choose course and syllabus</span></div>
+
+      <div class="lx-field">
+        <label class="lx-label" for="course">Course</label>
+        <select class="lx-select" id="course"><option value="">Loading courses...</option></select>
+      </div>
+
+      <div class="su-drop" id="drop" tabindex="0" role="button" aria-describedby="drop-help">
+        <input type="file" id="file" accept=".pdf,.docx,.txt" hidden>
+        <div class="su-drop-icon" aria-hidden="true">📄</div>
+        <b id="drop-title">Drag and drop the syllabus here</b>
+        <span class="lx-regular lx-muted" id="drop-help">or click to choose a file · PDF, DOCX or TXT · up to 5 MB</span>
+        <span class="lx-badge" id="file-chip" hidden></span>
+      </div>
+
+      <div class="su-or"><span>or paste the syllabus</span></div>
+      <div class="lx-field">
+        <label class="lx-label" for="paste">Syllabus text</label>
+        <textarea class="lx-textarea" id="paste" rows="7" placeholder="UNIT I: Introduction to Operating Systems&#10;Concept of OS, Types of OS, OS Services&#10;UNIT II: Process Management&#10;Process states, Context switching"></textarea>
+        <div class="lx-field-error" id="source-error"></div>
+      </div>
+
+      <button class="lx-btn lx-btn-primary" id="extract-btn" type="button">Upload &amp; extract topics</button>
+    </section>
+
+    <section class="lx-card" aria-labelledby="topics-title">
+      <div class="lx-card-title">
+        <span id="topics-title">2 · Extracted units &amp; topics</span>
+        <span class="lx-badge lx-badge-muted" id="topic-count">0 topics</span>
+      </div>
+      <div id="topics-loading" class="lx-loading" hidden><span class="lx-spinner"></span>Reading the syllabus...</div>
+      <div id="topics-empty" class="lx-placeholder">Units and topics appear here after extraction.</div>
+      <div id="units"></div>
+      <div class="su-generate" id="generate-box" hidden>
+        <p class="lx-regular lx-muted" id="generate-note"></p>
+        <button class="lx-btn lx-btn-success" id="generate-btn" type="button">🤖 Generate lessons with AI</button>
+      </div>
+    </section>
+  </div>
+</main>
+<script type="module" src="upload.js"></script>
+</body>
+</html>
