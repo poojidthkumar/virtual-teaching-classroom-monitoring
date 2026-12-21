@@ -1,0 +1,191 @@
+/*
+ * Live Classroom Monitoring (M2-G02): camera frame box and live counters.
+ *
+ * The page shows the classroom camera and draws detection boxes on top.
+ * Detections come from a "source" object with start(onFrame) and stop().
+ * Module 4 (YOLO + GET /api/events/live) replaces DemoSource with the real
+ * feed; until then the demo source is labelled on screen.
+ */
+import { requireRole } from "/ui/core/js/auth.js";
+import { renderShell } from "/ui/core/js/layout.js";
+
+const user = requireRole("teacher", "admin");
+if (user) renderShell({ user, active: "liveMonitoring", title: "Live Monitoring" });
+
+const $ = (id) => document.getElementById(id);
+const KINDS = ["hand_raise", "speaking", "phone"];
+const COLORS = { hand_raise: "#6366f1", speaking: "#059669", phone: "#dc2626", student: "#06b6d4" };
+const LABELS = { hand_raise: "Hand raise", speaking: "Speaking", phone: "Phone", student: "Student" };
+
+/* Demo detections in the same shape the Module 4 feed will send. */
+export class DemoSource {
+  constructor({ students = 12, intervalMs = 1000 } = {}) {
+    this.students = students;
+    this.intervalMs = intervalMs;
+    this.timer = null;
+    // Fixed seat grid: 4 columns x 3 rows, normalised 0..1 coordinates.
+    this.seats = Array.from({ length: students }, (_, i) => ({
+      x: 0.08 + (i % 4) * 0.23,
+      y: 0.18 + Math.floor(i / 4) * 0.27,
+    }));
+  }
+
+  start(onFrame) {
+    const tick = () => {
+      const detections = this.seats.map((seat, i) => {
+        const r = Math.random();
+        const label = r < 0.06 ? "hand_raise" : r < 0.12 ? "speaking" : r < 0.15 ? "phone" : "student";
+        return { id: i, label, confidence: 0.75 + Math.random() * 0.24, box: [seat.x, seat.y, 0.16, 0.22] };
+      });
+      onFrame({ timestamp: Date.now(), studentsInView: detections.length, detections });
+    };
+    tick();
+    this.timer = setInterval(tick, this.intervalMs);
+  }
+
+  stop() {
+    clearInterval(this.timer);
+    this.timer = null;
+  }
+}
+
+const state = {
+  live: false,
+  startedAt: 0,
+  totals: { hand_raise: 0, speaking: 0, phone: 0 },
+  previous: new Map(),      // detection id -> label in the last frame
+  stream: null,
+  source: null,
+  clock: null,
+};
+
+function formatClock(ms) {
+  const s = Math.floor(ms / 1000);
+  return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+function setLive(live) {
+  state.live = live;
+  const badge = $("session-state");
+  badge.className = live ? "lx-badge lx-badge-danger lx-live" : "lx-badge lx-badge-muted";
+  badge.innerHTML = `<span class="lx-dot"></span>${live ? "Live" : "Not live"}`;
+  $("start-btn").hidden = live;
+  $("stop-btn").hidden = !live;
+}
+
+function drawOverlay(frame) {
+  const canvas = $("mon-overlay");
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, rect.width, rect.height);
+  ctx.font = "bold 12px 'PT Serif', serif";
+  for (const d of frame.detections) {
+    const [x, y, w, h] = d.box;
+    const color = COLORS[d.label] || COLORS.student;
+    const px = x * rect.width, py = y * rect.height, pw = w * rect.width, ph = h * rect.height;
+    ctx.lineWidth = d.label === "student" ? 1.5 : 3;
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = d.label === "student" ? 0.55 : 1;
+    ctx.strokeRect(px, py, pw, ph);
+    if (d.label !== "student") {
+      const text = `${LABELS[d.label]} ${(d.confidence * 100).toFixed(0)}%`;
+      const tw = ctx.measureText(text).width + 10;
+      ctx.fillStyle = color;
+      ctx.fillRect(px, py - 18, tw, 18);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(text, px + 5, py - 5);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+function bump(kind) {
+  const card = document.querySelector(`.mon-count[data-kind="${kind}"]`);
+  card.classList.add("mon-bump");
+  setTimeout(() => card.classList.remove("mon-bump"), 400);
+}
+
+/* A new event is counted when a student's label changes to that kind. */
+export function updateCounters(frame) {
+  const now = { hand_raise: 0, speaking: 0, phone: 0 };
+  for (const d of frame.detections) {
+    if (!(d.label in now)) continue;
+    now[d.label] += 1;
+    if (state.previous.get(d.id) !== d.label) {
+      state.totals[d.label] += 1;
+      bump(d.label);
+    }
+  }
+  state.previous = new Map(frame.detections.map((d) => [d.id, d.label]));
+  for (const k of KINDS) {
+    $(`count-${k}`).textContent = state.totals[k];
+    $(`now-${k}`).textContent = `now: ${now[k]}`;
+  }
+  $("count-students").textContent = frame.studentsInView;
+  document.dispatchEvent(new CustomEvent("lx:frame", { detail: frame }));   // for the event log (M2-G03)
+}
+
+async function openCamera() {
+  const note = $("cam-note");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    note.textContent = "This browser cannot open a camera. Showing detections only.";
+    return null;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: false });
+    const video = $("mon-video");
+    video.srcObject = stream;
+    video.hidden = false;
+    $("mon-idle").hidden = true;
+    note.textContent = "";
+    return stream;
+  } catch (err) {
+    note.textContent = err && err.name === "NotAllowedError"
+      ? "Camera permission was denied. Showing detections only."
+      : "No camera found. Showing detections only.";
+    return null;
+  }
+}
+
+async function start() {
+  if (state.live) return;
+  $("start-btn").disabled = true;
+  state.stream = await openCamera();
+  if (!state.stream) {
+    $("mon-idle").querySelector("b").textContent = "No camera image";
+  }
+  state.totals = { hand_raise: 0, speaking: 0, phone: 0 };
+  state.previous = new Map();
+  state.startedAt = Date.now();
+  state.clock = setInterval(() => { $("session-timer").textContent = formatClock(Date.now() - state.startedAt); }, 500);
+  state.source = new DemoSource();
+  $("mon-source").hidden = false;
+  state.source.start((frame) => { drawOverlay(frame); updateCounters(frame); });
+  setLive(true);
+  $("start-btn").disabled = false;
+}
+
+function stop() {
+  if (!state.live) return;
+  state.source.stop();
+  clearInterval(state.clock);
+  if (state.stream) state.stream.getTracks().forEach((t) => t.stop());
+  state.stream = null;
+  $("mon-video").hidden = true;
+  $("mon-idle").hidden = false;
+  $("mon-idle").querySelector("b").textContent = "Camera is off";
+  $("mon-source").hidden = true;
+  const canvas = $("mon-overlay");
+  canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  setLive(false);
+}
+
+if (user) {
+  $("start-btn").addEventListener("click", start);
+  $("stop-btn").addEventListener("click", stop);
+  window.addEventListener("pagehide", stop);
+}
