@@ -1,0 +1,515 @@
+{
+    "test_name": "M1-N08 Operating Systems End-to-End Pipeline Test",
+    "executed_at": "2026-12-21T14:13:47.502196",
+    "status": "ALL_CHECKS_PASSED",
+    "syllabus_summary": {
+        "syllabus_id": "SYL-OS-B389D6",
+        "subject_name": "Operating Systems",
+        "total_units": 5,
+        "units": [
+            {
+                "unit_number": 2,
+                "unit_title": "INTRODUCTION TO OPERATING SYSTEMS",
+                "topics": [
+                    "Concept of Operating Systems",
+                    "Generations of OS",
+                    "Types of OS (Batch",
+                    "Multiprogramming",
+                    "Time-Sharing",
+                    "Real-Time)",
+                    "System Calls",
+                    "OS Structure"
+                ]
+            },
+            {
+                "unit_number": 3,
+                "unit_title": "PROCESS MANAGEMENT",
+                "topics": [
+                    "Process Concept",
+                    "Process States and PCB",
+                    "Process Scheduling",
+                    "Context Switching",
+                    "Inter-Process Communication (IPC)",
+                    "Multithreading Models"
+                ]
+            },
+            {
+                "unit_number": 4,
+                "unit_title": "PROCESS SYNCHRONIZATION AND DEADLOCKS",
+                "topics": [
+                    "Critical Section Problem",
+                    "Semaphores",
+                    "Classical Synchronization Problems",
+                    "Deadlock Characterization",
+                    "Deadlock Prevention",
+                    "Avoidance (Banker's Algorithm)",
+                    "Detection and Recovery"
+                ]
+            },
+            {
+                "unit_number": 5,
+                "unit_title": "MEMORY MANAGEMENT",
+                "topics": [
+                    "Logical vs Physical Address Space",
+                    "Swapping",
+                    "Contiguous Memory Allocation",
+                    "Paging",
+                    "Segmentation",
+                    "Virtual Memory",
+                    "Demand Paging",
+                    "Page Replacement Algorithms (FIFO",
+                    "LRU",
+                    "Optimal)"
+                ]
+            },
+            {
+                "unit_number": 6,
+                "unit_title": "STORAGE AND FILE SYSTEMS",
+                "topics": [
+                    "File Concept",
+                    "Access Methods",
+                    "Directory Structure",
+                    "File System Mounting",
+                    "Disk Structure",
+                    "Disk Scheduling Algorithms (FCFS",
+                    "SSTF",
+                    "SCAN",
+                    "C-SCAN)"
+                ]
+            }
+        ]
+    },
+    "published_lessons": [
+        {
+            "lesson_id": "LES-OS-2-0FE3",
+            "syllabus_id": "SYL-OS-B389D6",
+            "subject_name": "Operating Systems",
+            "unit_number": 2,
+            "unit_title": "INTRODUCTION TO OPERATING SYSTEMS",
+            "status": "APPROVED",
+            "is_locked": true,
+            "teacher_notes": "Added practical OS kernel examples for diploma students.",
+            "topics": [
+                {
+                    "topic_name": "Concept of Operating Systems",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Concept of Operating Systems in Operating Systems.",
+                    "example": "Updated by Teacher: Linux & Windows Kernel Scheduler example.",
+                    "key_points": [
+                        "Definition of Concept of Operating Systems",
+                        "Working mechanism of Concept of Operating Systems"
+                    ]
+                },
+                {
+                    "topic_name": "Generations of OS",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Generations of OS in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Generations of OS.",
+                    "key_points": [
+                        "Definition of Generations of OS",
+                        "Working mechanism of Generations of OS"
+                    ]
+                },
+                {
+                    "topic_name": "Types of OS (Batch",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Types of OS (Batch in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Types of OS (Batch.",
+                    "key_points": [
+                        "Definition of Types of OS (Batch",
+                        "Working mechanism of Types of OS (Batch"
+                    ]
+                },
+                {
+                    "topic_name": "Multiprogramming",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Multiprogramming in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Multiprogramming.",
+                    "key_points": [
+                        "Definition of Multiprogramming",
+                        "Working mechanism of Multiprogramming"
+                    ]
+                },
+                {
+                    "topic_name": "Time-Sharing",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Time-Sharing in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Time-Sharing.",
+                    "key_points": [
+                        "Definition of Time-Sharing",
+                        "Working mechanism of Time-Sharing"
+                    ]
+                },
+                {
+                    "topic_name": "Real-Time)",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Real-Time) in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Real-Time).",
+                    "key_points": [
+                        "Definition of Real-Time)",
+                        "Working mechanism of Real-Time)"
+                    ]
+                },
+                {
+                    "topic_name": "System Calls",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of System Calls in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating System Calls.",
+                    "key_points": [
+                        "Definition of System Calls",
+                        "Working mechanism of System Calls"
+                    ]
+                },
+                {
+                    "topic_name": "OS Structure",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of OS Structure in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating OS Structure.",
+                    "key_points": [
+                        "Definition of OS Structure",
+                        "Working mechanism of OS Structure"
+                    ]
+                }
+            ],
+            "updated_at": "2026-12-21T14:13:47.501876",
+            "approved_by": "Prof. Nandha Kumar",
+            "approved_at": "2026-12-21T14:13:47.502017"
+        },
+        {
+            "lesson_id": "LES-OS-3-786E",
+            "syllabus_id": "SYL-OS-B389D6",
+            "subject_name": "Operating Systems",
+            "unit_number": 3,
+            "unit_title": "PROCESS MANAGEMENT",
+            "status": "APPROVED",
+            "is_locked": true,
+            "teacher_notes": "",
+            "topics": [
+                {
+                    "topic_name": "Process Concept",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Process Concept in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Process Concept.",
+                    "key_points": [
+                        "Definition of Process Concept",
+                        "Working mechanism of Process Concept"
+                    ]
+                },
+                {
+                    "topic_name": "Process States and PCB",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Process States and PCB in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Process States and PCB.",
+                    "key_points": [
+                        "Definition of Process States and PCB",
+                        "Working mechanism of Process States and PCB"
+                    ]
+                },
+                {
+                    "topic_name": "Process Scheduling",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Process Scheduling in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Process Scheduling.",
+                    "key_points": [
+                        "Definition of Process Scheduling",
+                        "Working mechanism of Process Scheduling"
+                    ]
+                },
+                {
+                    "topic_name": "Context Switching",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Context Switching in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Context Switching.",
+                    "key_points": [
+                        "Definition of Context Switching",
+                        "Working mechanism of Context Switching"
+                    ]
+                },
+                {
+                    "topic_name": "Inter-Process Communication (IPC)",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Inter-Process Communication (IPC) in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Inter-Process Communication (IPC).",
+                    "key_points": [
+                        "Definition of Inter-Process Communication (IPC)",
+                        "Working mechanism of Inter-Process Communication (IPC)"
+                    ]
+                },
+                {
+                    "topic_name": "Multithreading Models",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Multithreading Models in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Multithreading Models.",
+                    "key_points": [
+                        "Definition of Multithreading Models",
+                        "Working mechanism of Multithreading Models"
+                    ]
+                }
+            ],
+            "approved_by": "Prof. Nandha Kumar",
+            "approved_at": "2026-12-21T14:13:47.502030"
+        },
+        {
+            "lesson_id": "LES-OS-4-7F2D",
+            "syllabus_id": "SYL-OS-B389D6",
+            "subject_name": "Operating Systems",
+            "unit_number": 4,
+            "unit_title": "PROCESS SYNCHRONIZATION AND DEADLOCKS",
+            "status": "APPROVED",
+            "is_locked": true,
+            "teacher_notes": "",
+            "topics": [
+                {
+                    "topic_name": "Critical Section Problem",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Critical Section Problem in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Critical Section Problem.",
+                    "key_points": [
+                        "Definition of Critical Section Problem",
+                        "Working mechanism of Critical Section Problem"
+                    ]
+                },
+                {
+                    "topic_name": "Semaphores",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Semaphores in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Semaphores.",
+                    "key_points": [
+                        "Definition of Semaphores",
+                        "Working mechanism of Semaphores"
+                    ]
+                },
+                {
+                    "topic_name": "Classical Synchronization Problems",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Classical Synchronization Problems in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Classical Synchronization Problems.",
+                    "key_points": [
+                        "Definition of Classical Synchronization Problems",
+                        "Working mechanism of Classical Synchronization Problems"
+                    ]
+                },
+                {
+                    "topic_name": "Deadlock Characterization",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Deadlock Characterization in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Deadlock Characterization.",
+                    "key_points": [
+                        "Definition of Deadlock Characterization",
+                        "Working mechanism of Deadlock Characterization"
+                    ]
+                },
+                {
+                    "topic_name": "Deadlock Prevention",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Deadlock Prevention in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Deadlock Prevention.",
+                    "key_points": [
+                        "Definition of Deadlock Prevention",
+                        "Working mechanism of Deadlock Prevention"
+                    ]
+                },
+                {
+                    "topic_name": "Avoidance (Banker's Algorithm)",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Avoidance (Banker's Algorithm) in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Avoidance (Banker's Algorithm).",
+                    "key_points": [
+                        "Definition of Avoidance (Banker's Algorithm)",
+                        "Working mechanism of Avoidance (Banker's Algorithm)"
+                    ]
+                },
+                {
+                    "topic_name": "Detection and Recovery",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Detection and Recovery in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Detection and Recovery.",
+                    "key_points": [
+                        "Definition of Detection and Recovery",
+                        "Working mechanism of Detection and Recovery"
+                    ]
+                }
+            ],
+            "approved_by": "Prof. Nandha Kumar",
+            "approved_at": "2026-12-21T14:13:47.502038"
+        },
+        {
+            "lesson_id": "LES-OS-5-0A39",
+            "syllabus_id": "SYL-OS-B389D6",
+            "subject_name": "Operating Systems",
+            "unit_number": 5,
+            "unit_title": "MEMORY MANAGEMENT",
+            "status": "APPROVED",
+            "is_locked": true,
+            "teacher_notes": "",
+            "topics": [
+                {
+                    "topic_name": "Logical vs Physical Address Space",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Logical vs Physical Address Space in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Logical vs Physical Address Space.",
+                    "key_points": [
+                        "Definition of Logical vs Physical Address Space",
+                        "Working mechanism of Logical vs Physical Address Space"
+                    ]
+                },
+                {
+                    "topic_name": "Swapping",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Swapping in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Swapping.",
+                    "key_points": [
+                        "Definition of Swapping",
+                        "Working mechanism of Swapping"
+                    ]
+                },
+                {
+                    "topic_name": "Contiguous Memory Allocation",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Contiguous Memory Allocation in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Contiguous Memory Allocation.",
+                    "key_points": [
+                        "Definition of Contiguous Memory Allocation",
+                        "Working mechanism of Contiguous Memory Allocation"
+                    ]
+                },
+                {
+                    "topic_name": "Paging",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Paging in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Paging.",
+                    "key_points": [
+                        "Definition of Paging",
+                        "Working mechanism of Paging"
+                    ]
+                },
+                {
+                    "topic_name": "Segmentation",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Segmentation in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Segmentation.",
+                    "key_points": [
+                        "Definition of Segmentation",
+                        "Working mechanism of Segmentation"
+                    ]
+                },
+                {
+                    "topic_name": "Virtual Memory",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Virtual Memory in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Virtual Memory.",
+                    "key_points": [
+                        "Definition of Virtual Memory",
+                        "Working mechanism of Virtual Memory"
+                    ]
+                },
+                {
+                    "topic_name": "Demand Paging",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Demand Paging in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Demand Paging.",
+                    "key_points": [
+                        "Definition of Demand Paging",
+                        "Working mechanism of Demand Paging"
+                    ]
+                },
+                {
+                    "topic_name": "Page Replacement Algorithms (FIFO",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Page Replacement Algorithms (FIFO in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Page Replacement Algorithms (FIFO.",
+                    "key_points": [
+                        "Definition of Page Replacement Algorithms (FIFO",
+                        "Working mechanism of Page Replacement Algorithms (FIFO"
+                    ]
+                },
+                {
+                    "topic_name": "LRU",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of LRU in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating LRU.",
+                    "key_points": [
+                        "Definition of LRU",
+                        "Working mechanism of LRU"
+                    ]
+                },
+                {
+                    "topic_name": "Optimal)",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Optimal) in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Optimal).",
+                    "key_points": [
+                        "Definition of Optimal)",
+                        "Working mechanism of Optimal)"
+                    ]
+                }
+            ],
+            "approved_by": "Prof. Nandha Kumar",
+            "approved_at": "2026-12-21T14:13:47.502047"
+        },
+        {
+            "lesson_id": "LES-OS-6-9E0B",
+            "syllabus_id": "SYL-OS-B389D6",
+            "subject_name": "Operating Systems",
+            "unit_number": 6,
+            "unit_title": "STORAGE AND FILE SYSTEMS",
+            "status": "APPROVED",
+            "is_locked": true,
+            "teacher_notes": "",
+            "topics": [
+                {
+                    "topic_name": "File Concept",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of File Concept in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating File Concept.",
+                    "key_points": [
+                        "Definition of File Concept",
+                        "Working mechanism of File Concept"
+                    ]
+                },
+                {
+                    "topic_name": "Access Methods",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Access Methods in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Access Methods.",
+                    "key_points": [
+                        "Definition of Access Methods",
+                        "Working mechanism of Access Methods"
+                    ]
+                },
+                {
+                    "topic_name": "Directory Structure",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Directory Structure in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Directory Structure.",
+                    "key_points": [
+                        "Definition of Directory Structure",
+                        "Working mechanism of Directory Structure"
+                    ]
+                },
+                {
+                    "topic_name": "File System Mounting",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of File System Mounting in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating File System Mounting.",
+                    "key_points": [
+                        "Definition of File System Mounting",
+                        "Working mechanism of File System Mounting"
+                    ]
+                },
+                {
+                    "topic_name": "Disk Structure",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Disk Structure in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Disk Structure.",
+                    "key_points": [
+                        "Definition of Disk Structure",
+                        "Working mechanism of Disk Structure"
+                    ]
+                },
+                {
+                    "topic_name": "Disk Scheduling Algorithms (FCFS",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of Disk Scheduling Algorithms (FCFS in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating Disk Scheduling Algorithms (FCFS.",
+                    "key_points": [
+                        "Definition of Disk Scheduling Algorithms (FCFS",
+                        "Working mechanism of Disk Scheduling Algorithms (FCFS"
+                    ]
+                },
+                {
+                    "topic_name": "SSTF",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of SSTF in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating SSTF.",
+                    "key_points": [
+                        "Definition of SSTF",
+                        "Working mechanism of SSTF"
+                    ]
+                },
+                {
+                    "topic_name": "SCAN",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of SCAN in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating SCAN.",
+                    "key_points": [
+                        "Definition of SCAN",
+                        "Working mechanism of SCAN"
+                    ]
+                },
+                {
+                    "topic_name": "C-SCAN)",
+                    "explanation": "Detailed AI-generated explanation covering core concepts of C-SCAN) in Operating Systems.",
+                    "example": "Real-world OS kernel scenario illustrating C-SCAN).",
+                    "key_points": [
+                        "Definition of C-SCAN)",
+                        "Working mechanism of C-SCAN)"
+                    ]
+                }
+            ],
+            "approved_by": "Prof. Nandha Kumar",
+            "approved_at": "2026-12-21T14:13:47.502052"
+        }
+    ]
+}
