@@ -38,3 +38,5 @@
   .rv-side { position: static; max-height: none; }
   .rv-q-opts { grid-template-columns: 1fr; }
 }
+.rv-reject { flex-basis: 100%; margin-top: 10px; padding: 12px; border-radius: var(--lx-radius-sm); background: var(--lx-danger-50); }
+.rv-editor { scroll-margin-top: calc(var(--lx-topbar-h) + 16px); }

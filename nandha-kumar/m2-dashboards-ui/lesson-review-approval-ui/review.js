@@ -20,7 +20,7 @@ export const state = { courseId: null, lessons: [], filter: "all", current: null
 export function showError(box, err) {
   if (!err) { $(box).hidden = true; return; }
   $(box).textContent = err instanceof ApiError
-    ? (Array.isArray(err.detail) ? err.detail.map((d) => d.msg).join(" · ") : err.message)
+    ? (Array.isArray(err.detail) ? err.detail.map((d) => d.msg.replace(/^Value error, /, "")).join(" · ") : err.message)
     : String(err);
   $(box).hidden = false;
 }

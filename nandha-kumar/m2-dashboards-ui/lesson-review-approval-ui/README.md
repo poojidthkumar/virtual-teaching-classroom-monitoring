@@ -14,4 +14,14 @@ URL: `/ui/dashboards/lesson-review-approval-ui/?course=<id>&lesson=<id>` (Teache
 
 The URL keeps `?course=&lesson=` so a refresh reopens the same lesson.
 
+## M2-N06: Approve & Publish, Regenerate, Reject (`actions.js`)
+
+| Button | API | Result |
+|---|---|---|
+| Approve & Publish | `POST /api/teacher/lessons/{id}/approve` | Saves unsaved edits first, then publishes; the lesson becomes read-only |
+| Regenerate | `POST /api/teacher/lessons/{id}/regenerate` | AI rewrites the lesson as a new draft (asks to click again if there are unsaved edits) |
+| Reject | `POST /api/teacher/lessons/{id}/reject` | Inline box for the reason (5+ characters); the lesson shows the feedback |
+
+Buttons hide on approved lessons. API errors (for example "AI not configured") appear above the form.
+
 Implemented by Poojidth Kumar S (guide approved).
