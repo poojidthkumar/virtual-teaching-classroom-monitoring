@@ -32,7 +32,7 @@ def topics_without_lessons(db, course_id: int) -> list[Topic]:
     ))
 
 
-def _generate_one(llm_call, course_name: str, topic: Topic) -> dict:
+def generate_topic_package(llm_call, course_name: str, topic: Topic) -> dict:
     objectives = [o.strip() for o in (topic.learning_objectives or "").split("\n") if o.strip()]
     if not objectives:
         objectives = [f"Explain {topic.topic_name} with a real-world example"]
@@ -65,7 +65,7 @@ def run_generation_job(job_id: int, llm_call) -> None:
             job.current_topic = topic.topic_name[:200]
             db.commit()
             try:
-                package = _generate_one(llm_call, course.course_name, topic)
+                package = generate_topic_package(llm_call, course.course_name, topic)
             except Exception as exc:  # one bad topic must not stop the job
                 logger.warning("Lesson generation failed for topic %s: %s", topic.id, exc)
                 job.failed_topics += 1

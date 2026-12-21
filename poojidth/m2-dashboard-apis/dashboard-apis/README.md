@@ -33,3 +33,17 @@ when the server stops are marked failed at the next start.
 
 Code: `backend/app/api/generation.py`, `backend/app/services/lesson_generation.py`, `backend/app/models/generation.py`
 Tests: `backend/tests/test_generation.py` (fake LLM, no API key needed)
+
+## M2-P05: Unit-wise lesson content (fetch and update)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/teacher/courses/{id}/lessons` | Lessons grouped by unit with status, and counts per status (review sidebar) |
+| `GET /api/teacher/lessons/{id}` | Full lesson: title, explanation, examples, activities, quiz, spoken script, status, feedback, `locked` |
+| `PATCH /api/teacher/lessons/{id}` | Edit any part; allowed for draft and rejected lessons (rejected becomes draft); quiz needs 4 options and an answer 0 to 3 |
+| `POST /api/teacher/lessons/{id}/approve` | Publishes to students and locks the lesson (409 if already approved, 422 if no explanation) |
+| `POST /api/teacher/lessons/{id}/reject` | Needs feedback (5+ characters) |
+| `POST /api/teacher/lessons/{id}/regenerate` | AI rebuilds the content; back to draft (503 without `LLM_API_KEY`, 502 if the AI output is invalid) |
+
+Lock rules follow Nandha's M1-N07 approval workflow. Code: `backend/app/api/lesson_review.py`.
+Tests: `backend/tests/test_approval.py` (replaces the placeholder that was skipped until these routes existed).
