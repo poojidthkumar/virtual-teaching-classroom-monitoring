@@ -1,6 +1,6 @@
 # LearnX Database Dictionary (M1-K08)
 
-Database: `virtual_ai_teacher` (MySQL 8, InnoDB, utf8mb4). Generated from the live schema after running the Module 1 scripts in order.
+Database: `virtual_ai_teacher` (MySQL 8, InnoDB, utf8mb4). Checked against the live schema after running the Module 1 scripts in order. On MySQL 8 integer columns show as `int`; some MariaDB versions show `int(11)`, which means the same.
 
 ## users
 
@@ -72,6 +72,24 @@ Teacher review state of one lesson. Students see only APPROVED lessons.
 | `approved_at` | timestamp | YES | NULL | - | - |
 | `created_at` | timestamp | YES | CURRENT_TIMESTAMP | - | - |
 | `updated_at` | timestamp | YES | CURRENT_TIMESTAMP | - | on update CURRENT_TIMESTAMP |
+
+## Unique constraints
+
+| Table | Constraint | Columns | Meaning |
+|---|---|---|---|
+| `users` | `email` | `email` | One account per email |
+| `courses` | `course_code` | `course_code` | Course codes cannot repeat |
+| `topics` | `uq_course_topic` | `course_id`, `topic_name` | A topic name cannot repeat inside one course |
+| `approval_status` | `uq_lesson_approval` | `lesson_id` | One approval record per lesson |
+
+## Indexes added in M1-K05
+
+| Table | Index | Column | Used for |
+|---|---|---|---|
+| `users` | `idx_users_role` | `role` | Searching users by role |
+| `approval_status` | `idx_approval_status_status` | `status` | Searching lessons by approval status |
+
+Primary keys, unique columns and foreign keys are indexed automatically by MySQL.
 
 ## Relationships
 
