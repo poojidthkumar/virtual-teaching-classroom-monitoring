@@ -27,7 +27,12 @@ function courseId() {
 
 function setFile(file) {
   $("source-error").textContent = "";
-  if (!file) { chosenFile = null; $("file-chip").hidden = true; return; }
+  if (!file) {
+    chosenFile = null;
+    $("file-chip").hidden = true;
+    $("file").value = "";            // the same file can be chosen again
+    return;
+  }
   const name = file.name.toLowerCase();
   if (!ALLOWED.some((ext) => name.endsWith(ext))) {
     $("source-error").textContent = "Only PDF, DOCX and TXT files are supported.";
@@ -38,8 +43,9 @@ function setFile(file) {
     return;
   }
   chosenFile = file;
+  $("paste").value = "";             // a file replaces any pasted text
   const size = file.size < 1024 ? `${file.size} bytes` : `${(file.size / 1024).toFixed(0)} KB`;
-  $("file-chip").textContent = `${file.name} · ${size}`;
+  $("file-chip").textContent = `${file.name} · ${size} · click the box to change`;
   $("file-chip").hidden = false;
 }
 
@@ -154,6 +160,8 @@ if (user) {
   renderShell({ user, active: "syllabusUpload", title: "Syllabus Upload" });
   setupDrop();
   $("course").addEventListener("change", () => { pageError(null); loadTopics(); });
+  // Typing or pasting text replaces a previously chosen file, so the text is what gets sent.
+  $("paste").addEventListener("input", () => { if ($("paste").value.trim() && chosenFile) setFile(null); });
   $("extract-btn").addEventListener("click", extract);
   $("generate-btn").addEventListener("click", generate);
   loadCourses();
