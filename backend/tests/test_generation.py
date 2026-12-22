@@ -108,3 +108,24 @@ def test_interrupted_jobs_are_failed_at_startup(client, tokens):
     assert fail_interrupted_jobs() == 1
     with SessionLocal() as db:
         assert db.query(GenerationJob).one().status == "failed"
+
+
+def test_rejected_api_key_stops_the_job_at_once(client, tokens):
+    from app.services.llm_client import LLMAuthError
+    calls = []
+
+    def bad_key_llm(messages):
+        calls.append(1)
+        raise LLMAuthError("LLM error 401: the API key was rejected. Check LLM_API_KEY in .env and restart the server")
+
+    app.dependency_overrides[get_llm_call] = lambda: bad_key_llm
+    try:
+        h = auth_header(tokens["teacher"])
+        cid = course_with_topics(client, tokens["teacher"])
+        job_id = client.post(f"/api/teacher/courses/{cid}/generate", headers=h).json()["id"]
+        p = client.get(f"/api/teacher/generation-jobs/{job_id}", headers=h).json()
+        assert p["status"] == "failed" and p["failed_topics"] == 4 and p["done_topics"] == 0
+        assert "LLM_API_KEY" in p["error"]
+        assert len(calls) == 1          # stopped after the first call
+    finally:
+        app.dependency_overrides.pop(get_llm_call, None)

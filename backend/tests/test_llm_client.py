@@ -39,6 +39,12 @@ def test_gives_up_after_max_retries(monkeypatch, key):
 def test_other_errors_are_not_retried(monkeypatch, key):
     calls = []
     monkeypatch.setattr(llm_client.requests, "post", lambda *a, **k: calls.append(1) or FakeResponse(401))
-    with pytest.raises(RuntimeError, match="LLM error 401"):
+    with pytest.raises(RuntimeError, match="LLM error 401"):  # LLMAuthError is a RuntimeError
         llm_client.call_llm([{"role": "user", "content": "x"}], sleep=lambda s: None)
     assert len(calls) == 1
+
+
+def test_rejected_key_gives_a_clear_error(monkeypatch, key):
+    monkeypatch.setattr(llm_client.requests, "post", lambda *a, **k: FakeResponse(401))
+    with pytest.raises(llm_client.LLMAuthError, match="Check LLM_API_KEY in .env"):
+        llm_client.call_llm([{"role": "user", "content": "x"}], sleep=lambda s: None)
