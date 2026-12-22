@@ -1,0 +1,26 @@
+/* Student Dashboard (M2-K03, M2-K04). */
+.sd-continue {
+  display: flex; align-items: center; gap: 18px; margin-bottom: var(--lx-gap);
+  padding: 18px 22px; border-radius: var(--lx-radius-lg); background: var(--lx-gradient-soft);
+  border: 1.5px solid var(--lx-indigo-100); box-shadow: var(--lx-shadow);
+}
+.sd-continue-icon { font-size: 2.2rem; }
+.sd-continue-body { flex: 1; min-width: 0; }
+.sd-kicker { font-size: var(--lx-fs-xs); color: var(--lx-indigo-600); text-transform: uppercase; letter-spacing: .1em; }
+.sd-continue-lesson { font-size: 1.3rem; }
+.sd-continue-meta { font-size: var(--lx-fs-sm); margin-bottom: 8px; }
+.sd-bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,.8); overflow: hidden; max-width: 520px; }
+.sd-bar span { display: block; height: 100%; width: 0; background: var(--lx-gradient); transition: width .5s; }
+.sd-stats { margin-bottom: 26px; }
+.sd-section-head { justify-content: space-between; margin-bottom: 12px; }
+.sd-section-head h2 { margin: 0; }
+.sd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: var(--lx-gap); }
+.sd-card { display: flex; flex-direction: column; gap: 10px; border-top: 5px solid var(--lx-indigo); }
+.sd-card:nth-child(3n+2) { border-top-color: var(--lx-cyan); }
+.sd-card:nth-child(3n) { border-top-color: #a855f7; }
+.sd-card h3 { margin: 0; }
+.sd-card-meta { font-size: var(--lx-fs-sm); color: var(--lx-muted); font-weight: 400; }
+.sd-card-progress { display: flex; align-items: center; gap: 10px; }
+.sd-card-progress .sd-bar { flex: 1; background: var(--lx-indigo-50); }
+.sd-card-foot { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+@media (max-width: 700px) { .sd-continue { flex-direction: column; align-items: flex-start; } }

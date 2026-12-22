@@ -1,13 +1,15 @@
-# student-dashboard
+# Student Dashboard UI (M2-K03, M2-K04)
 
-**Owner:** Karthikeyan G  
-**Module:** M2 - Teacher & Student Dashboards  
-**Tasks:** M2-K03, M2-K04
+URL: `/ui/student/student-dashboard/` (Student only; the student's home screen after login)
 
-Student dashboard UI, enrollment, approved-only filter
+## M2-K03: Continue Learning bar & course cards grid
 
-## Checklist
-- [ ] M2-K03
-- [ ] M2-K04
+| Part | Data (M2-P04) |
+|---|---|
+| Continue Learning bar: next unfinished lesson, course, unit, course progress, Continue button | `GET /api/student/dashboard` → `continue_learning` |
+| Stats: enrolled courses, lessons available, completed, overall % | `counts` |
+| Course cards: teacher, approved lesson count, progress bar and % | `courses` |
 
-Commit format: `M2-K03: short message`
+The Continue / Open course buttons link to the Lesson View (M2-K05) once it is ready.
+
+Implemented by Poojidth Kumar S (guide approved).

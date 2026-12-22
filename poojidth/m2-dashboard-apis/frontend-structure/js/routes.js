@@ -17,7 +17,7 @@ export const ROUTES = {
   reports:        { path: "/ui/monitoring/reports-analytics-ui/",                  title: "Reports & Analytics",   icon: "📈", ready: false },
 
   // Student (Karthikeyan)
-  studentHome:    { path: "/ui/student/student-dashboard/",                        title: "My Dashboard",          icon: "📚", ready: false },
+  studentHome:    { path: "/ui/student/student-dashboard/",                        title: "My Dashboard",          icon: "📚", ready: true },
   lessonView:     { path: "/ui/student/student-lesson-view/",                      title: "Lesson View",           icon: "🎓", ready: false },
 
   // Admin (Nandha)

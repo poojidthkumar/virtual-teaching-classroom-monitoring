@@ -1,0 +1,84 @@
+/*
+ * Student Dashboard (M2-K03): Continue Learning bar, progress stats and
+ * the course cards grid. Data: GET /api/student/dashboard (M2-P04).
+ */
+import { api, ApiError } from "/ui/core/js/api.js";
+import { requireRole } from "/ui/core/js/auth.js";
+import { renderShell, escapeHtml } from "/ui/core/js/layout.js";
+import { ROUTES, urlFor } from "/ui/core/js/routes.js";
+
+const $ = (id) => document.getElementById(id);
+
+export function lessonLink(courseId, lessonId) {
+  if (!ROUTES.lessonView.ready) return null;
+  return urlFor("lessonView", lessonId ? { course: courseId, lesson: lessonId } : { course: courseId });
+}
+
+export function showError(err) {
+  $("page-alert").textContent = err instanceof ApiError ? err.message : String(err);
+  $("page-alert").hidden = false;
+}
+
+function setBar(el, percent) {
+  el.querySelector("span").style.width = `${percent}%`;
+  el.setAttribute("aria-valuenow", String(percent));
+}
+
+function renderContinue(c) {
+  $("continue").hidden = !c;
+  if (!c) return;
+  $("continue-lesson").textContent = c.lesson_title;
+  $("continue-meta").textContent = `${c.course_name} · ${c.unit_name} · ${c.percent}% of the course done`;
+  setBar($("continue-bar"), c.percent);
+  const href = lessonLink(c.course_id, c.lesson_id);
+  const btn = $("continue-btn");
+  if (href) { btn.href = href; btn.removeAttribute("aria-disabled"); btn.title = ""; }
+  else { btn.removeAttribute("href"); btn.setAttribute("aria-disabled", "true"); btn.title = "The Lesson View screen arrives in M2-K05"; }
+}
+
+export function courseCard(c) {
+  const href = c.enrolled ? lessonLink(c.id) : null;
+  return `
+    <article class="lx-card sd-card" data-course="${c.id}">
+      <h3>${escapeHtml(c.course_name)}</h3>
+      <div class="sd-card-meta">👩‍🏫 ${escapeHtml(c.teacher_name)} · ${c.approved_lessons} approved lesson${c.approved_lessons === 1 ? "" : "s"}</div>
+      ${c.description ? `<p class="lx-regular lx-muted" style="margin:0">${escapeHtml(c.description)}</p>` : ""}
+      ${c.enrolled ? `
+        <div class="sd-card-progress">
+          <div class="sd-bar" role="progressbar" aria-valuenow="${c.percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${c.percent}%"></span></div>
+          <b>${c.percent}%</b>
+        </div>
+        <div class="sd-card-meta">${c.completed_lessons} of ${c.approved_lessons} completed</div>` : ""}
+      <div class="sd-card-foot" data-actions>
+        ${c.enrolled ? (href ? `<a class="lx-btn lx-btn-primary lx-btn-sm" href="${href}">Open course</a>`
+                             : '<span class="lx-badge lx-badge-muted" title="Arrives in M2-K05">Lesson view soon</span>') : ""}
+      </div>
+    </article>`;
+}
+
+export async function loadDashboard() {
+  try {
+    const d = await api.get("/api/student/dashboard");
+    $("courses-loading").hidden = true;
+    $("st-courses").textContent = d.counts.enrolled_courses;
+    $("st-lessons").textContent = d.counts.available_lessons;
+    $("st-done").textContent = d.counts.completed_lessons;
+    $("st-percent").textContent = `${d.counts.overall_percent}%`;
+    renderContinue(d.continue_learning);
+    $("courses-empty").hidden = d.courses.length > 0;
+    $("courses").innerHTML = d.courses.map(courseCard).join("");
+    document.dispatchEvent(new CustomEvent("lx:student-dashboard", { detail: d }));
+    return d;
+  } catch (err) {
+    $("courses-loading").hidden = true;
+    showError(err);
+    return null;
+  }
+}
+
+const user = requireRole("student");
+if (user) {
+  renderShell({ user, active: "studentHome", title: "My Dashboard" });
+  $("greeting").textContent = `Welcome, ${user.name.split(" ")[0]}`;
+  loadDashboard();
+}
