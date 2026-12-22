@@ -19,6 +19,10 @@ def extract_json_text(raw: str) -> str:
     return text
 
 
+class LLMAuthError(RuntimeError):
+    """The LLM rejected the API key: every further call would fail too."""
+
+
 # Free LLM plans limit requests per minute. On HTTP 429 (or a temporary 5xx)
 # wait as the server asks (Retry-After) and try again, a few times.
 RETRY_STATUSES = (429, 500, 502, 503)
@@ -55,6 +59,10 @@ def call_llm(messages: list[dict], sleep=time.sleep) -> str:
             sleep(_retry_wait(response, attempt))
             continue
         break
+    if response.status_code in (401, 403):
+        raise LLMAuthError(
+            f"LLM error {response.status_code}: the API key was rejected. Check LLM_API_KEY in .env and restart the server"
+        )
     if response.status_code != 200:
         raise RuntimeError(f"LLM error {response.status_code}")
 
