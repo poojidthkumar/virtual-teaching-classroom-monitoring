@@ -65,16 +65,24 @@ WHERE t.course_id = @db AND t.topic_name = 'SQL Introduction'
 
 -- 3. APPROVAL STATUS (one approved, one pending, one draft)
 -- Unique key: lesson_id. An existing approval record is kept as it is.
+-- Each lesson is looked up by course and topic, so lessons with the same
+-- title left by older seed runs cannot make the subquery return more than one row.
 INSERT INTO approval_status
 (lesson_id, teacher_id, status, feedback, approved_at)
 VALUES
-((SELECT lesson_id FROM lessons WHERE lesson_title = 'Introduction to Python'),
+((SELECT MIN(l.lesson_id) FROM lessons l JOIN topics t ON t.topic_id = l.topic_id
+  WHERE t.course_id = @py AND t.topic_name = 'Python Introduction'
+    AND l.lesson_title = 'Introduction to Python'),
  @arun, 'APPROVED', 'Lesson approved', NOW()),
 
-((SELECT lesson_id FROM lessons WHERE lesson_title = 'Variables in Python'),
+((SELECT MIN(l.lesson_id) FROM lessons l JOIN topics t ON t.topic_id = l.topic_id
+  WHERE t.course_id = @py AND t.topic_name = 'Python Variables'
+    AND l.lesson_title = 'Variables in Python'),
  @arun, 'PENDING', 'Waiting for teacher review', NULL),
 
-((SELECT lesson_id FROM lessons WHERE lesson_title = 'Introduction to SQL'),
+((SELECT MIN(l.lesson_id) FROM lessons l JOIN topics t ON t.topic_id = l.topic_id
+  WHERE t.course_id = @db AND t.topic_name = 'SQL Introduction'
+    AND l.lesson_title = 'Introduction to SQL'),
  @priya, 'DRAFT', 'Generated, not yet submitted', NULL)
 ON DUPLICATE KEY UPDATE approval_id = approval_id;
 
