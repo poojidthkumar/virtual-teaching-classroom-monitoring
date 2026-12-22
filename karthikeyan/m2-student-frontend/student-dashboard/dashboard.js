@@ -45,7 +45,7 @@ export function courseCard(c) {
       ${c.description ? `<p class="lx-regular lx-muted" style="margin:0">${escapeHtml(c.description)}</p>` : ""}
       ${c.enrolled ? `
         <div class="sd-card-progress">
-          <div class="sd-bar" role="progressbar" aria-valuenow="${c.percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${c.percent}%"></span></div>
+          <div class="sd-bar" role="progressbar" aria-label="${escapeHtml(c.course_name)} progress" aria-valuenow="${c.percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${c.percent}%"></span></div>
           <b>${c.percent}%</b>
         </div>
         <div class="sd-card-meta">${c.completed_lessons} of ${c.approved_lessons} completed</div>` : ""}
