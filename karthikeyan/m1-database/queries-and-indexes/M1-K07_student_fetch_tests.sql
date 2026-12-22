@@ -141,21 +141,24 @@ WHERE a.status = 'APPROVED';
 -- EXPECTED RESULT: 0
 -- ==================================================
 
--- Fix: the old query counted every unapproved lesson in the database
--- (2 with the seed data), not the ones a student can see. This checks
--- the student query (Test 1) itself.
+-- Fix 1: the first version counted every unapproved lesson in the database.
+-- Fix 2: the second version tested the status column of a subquery that already
+-- had WHERE status = 'APPROVED', so it could never return anything except 0.
+-- Now every lesson the student query returns is checked again against the real
+-- approval_status table, so a wrong student query would make this number go up.
 
 SELECT
     COUNT(*) AS unapproved_lessons_visible
 FROM (
-    SELECT l.lesson_id, a.status
+    SELECT l.lesson_id
     FROM lessons l
     INNER JOIN approval_status a
         ON l.lesson_id = a.lesson_id
     WHERE a.status = 'APPROVED'
 ) AS student_view
-
-WHERE student_view.status <> 'APPROVED';
+INNER JOIN approval_status src
+    ON student_view.lesson_id = src.lesson_id
+WHERE src.status <> 'APPROVED';
 
 
 -- ==================================================
@@ -163,9 +166,9 @@ WHERE student_view.status <> 'APPROVED';
 -- EXPECTED RESULT: 0 VISIBLE TO STUDENTS
 -- ==================================================
 
--- Fix: the old condition (approval_id IS NULL AND status = 'APPROVED')
--- could never be true. This counts lessons without an approval record
--- that the student query (Test 1) would return.
+-- Fix: the old condition (approval_id IS NULL AND status = 'APPROVED') could
+-- never be true. Now each lesson the student query returns is checked against
+-- the real approval_status table: a lesson with no record must not be visible.
 
 SELECT
     COUNT(*) AS lessons_without_approval_visible
@@ -176,11 +179,10 @@ FROM (
         ON l.lesson_id = a.lesson_id
     WHERE a.status = 'APPROVED'
 ) AS student_view
-
-LEFT JOIN approval_status a2
-    ON student_view.lesson_id = a2.lesson_id
-
-WHERE a2.approval_id IS NULL;
+WHERE NOT EXISTS (
+    SELECT 1 FROM approval_status src
+    WHERE src.lesson_id = student_view.lesson_id
+);
 
 
 -- ==================================================

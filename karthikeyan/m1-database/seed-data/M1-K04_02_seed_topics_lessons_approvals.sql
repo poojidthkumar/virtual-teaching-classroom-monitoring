@@ -3,6 +3,8 @@
 -- SAMPLE TOPICS, LESSONS & APPROVAL STATUS
 -- DEVELOPER: KARTHIKEYAN G
 -- ==========================================
+-- Safe to run many times: topics and approvals use ON DUPLICATE KEY (no-op),
+-- lessons use INSERT ... SELECT ... WHERE NOT EXISTS, so nothing is duplicated.
 -- Moved from TASK-03. Fix: ids are looked up by course_code and email
 -- instead of hard-coded numbers, so the file works on any fresh database.
 
@@ -13,7 +15,7 @@ SET @db  = (SELECT course_id FROM courses WHERE course_code = 'LX-DB01');
 SET @arun  = (SELECT user_id FROM users WHERE email = 'arun@learnx.com');
 SET @priya = (SELECT user_id FROM users WHERE email = 'priya@learnx.com');
 
--- 1. TOPICS
+-- 1. TOPICS (unique key: course_id + topic_name)
 INSERT INTO topics
 (course_id, unit_name, topic_name, description, learning_objectives)
 VALUES
@@ -27,28 +29,42 @@ VALUES
 
 (@db, 'Unit 1', 'SQL Introduction',
  'Introduction to database management',
- 'Understand SQL commands and databases');
+ 'Understand SQL commands and databases')
+ON DUPLICATE KEY UPDATE topic_id = topic_id;
 
--- 2. LESSONS
+-- 2. LESSONS (lessons has no unique key, so check with NOT EXISTS)
 INSERT INTO lessons
 (topic_id, lesson_title, lesson_content, learning_objectives, generated_by)
-VALUES
-((SELECT topic_id FROM topics WHERE course_id = @py AND topic_name = 'Python Introduction'),
- 'Introduction to Python',
+SELECT t.topic_id, 'Introduction to Python',
  'Python is a high-level programming language.',
- 'Learn Python fundamentals', @arun),
+ 'Learn Python fundamentals', @arun
+FROM topics t
+WHERE t.course_id = @py AND t.topic_name = 'Python Introduction'
+  AND NOT EXISTS (SELECT 1 FROM lessons l
+                  WHERE l.topic_id = t.topic_id AND l.lesson_title = 'Introduction to Python');
 
-((SELECT topic_id FROM topics WHERE course_id = @py AND topic_name = 'Python Variables'),
- 'Variables in Python',
+INSERT INTO lessons
+(topic_id, lesson_title, lesson_content, learning_objectives, generated_by)
+SELECT t.topic_id, 'Variables in Python',
  'A variable stores a value that the program can change.',
- 'Declare and use variables', @arun),
+ 'Declare and use variables', @arun
+FROM topics t
+WHERE t.course_id = @py AND t.topic_name = 'Python Variables'
+  AND NOT EXISTS (SELECT 1 FROM lessons l
+                  WHERE l.topic_id = t.topic_id AND l.lesson_title = 'Variables in Python');
 
-((SELECT topic_id FROM topics WHERE course_id = @db AND topic_name = 'SQL Introduction'),
- 'Introduction to SQL',
+INSERT INTO lessons
+(topic_id, lesson_title, lesson_content, learning_objectives, generated_by)
+SELECT t.topic_id, 'Introduction to SQL',
  'SQL is used to manage relational databases.',
- 'Learn SQL fundamentals', @priya);
+ 'Learn SQL fundamentals', @priya
+FROM topics t
+WHERE t.course_id = @db AND t.topic_name = 'SQL Introduction'
+  AND NOT EXISTS (SELECT 1 FROM lessons l
+                  WHERE l.topic_id = t.topic_id AND l.lesson_title = 'Introduction to SQL');
 
 -- 3. APPROVAL STATUS (one approved, one pending, one draft)
+-- Unique key: lesson_id. An existing approval record is kept as it is.
 INSERT INTO approval_status
 (lesson_id, teacher_id, status, feedback, approved_at)
 VALUES
@@ -59,7 +75,8 @@ VALUES
  @arun, 'PENDING', 'Waiting for teacher review', NULL),
 
 ((SELECT lesson_id FROM lessons WHERE lesson_title = 'Introduction to SQL'),
- @priya, 'DRAFT', 'Generated, not yet submitted', NULL);
+ @priya, 'DRAFT', 'Generated, not yet submitted', NULL)
+ON DUPLICATE KEY UPDATE approval_id = approval_id;
 
 -- 4. VERIFY
 SELECT

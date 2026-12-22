@@ -6,6 +6,9 @@
 
 USE virtual_ai_teacher;
 
+-- Safe to run many times: every INSERT ends with ON DUPLICATE KEY UPDATE <key> = <key>,
+-- which does nothing when the row already exists (email / course_code are UNIQUE).
+-- Existing rows are never overwritten or duplicated.
 -- Fix: real bcrypt hash so seed users can log in.
 -- Demo password for every seed user: LearnX@123
 SET @demo_hash = '$2b$12$Y2u.HYhyZ7T2yC6Xtqr9UuPXXyVDIS4Q7cA4Q9zRf2cf8RmQVYbRW';
@@ -18,7 +21,8 @@ INSERT INTO users
 (full_name, email, password_hash, role, is_active)
 VALUES
 ('LearnX Admin', 'admin@learnx.com',
- @demo_hash, 'ADMIN', TRUE);
+ @demo_hash, 'ADMIN', TRUE)
+ON DUPLICATE KEY UPDATE user_id = user_id;
 
 -- ==========================================
 -- 2. INSERT TEACHERS
@@ -34,7 +38,8 @@ VALUES
  @demo_hash, 'TEACHER', TRUE),
 
 ('Ramesh Kumar', 'ramesh@learnx.com',
- @demo_hash, 'TEACHER', TRUE);
+ @demo_hash, 'TEACHER', TRUE)
+ON DUPLICATE KEY UPDATE user_id = user_id;
 
 -- ==========================================
 -- 3. INSERT STUDENTS
@@ -56,7 +61,8 @@ VALUES
  @demo_hash, 'STUDENT', TRUE),
 
 ('Student Five', 'student5@learnx.com',
- @demo_hash, 'STUDENT', TRUE);
+ @demo_hash, 'STUDENT', TRUE)
+ON DUPLICATE KEY UPDATE user_id = user_id;
 
 -- ==========================================
 -- 4. INSERT COURSES
@@ -103,7 +109,8 @@ VALUES
  'Learn networking fundamentals',
  (SELECT user_id FROM users
   WHERE email = 'priya@learnx.com')
-);
+)
+ON DUPLICATE KEY UPDATE course_id = course_id;
 
 -- ==========================================
 -- 5. VERIFY USERS
