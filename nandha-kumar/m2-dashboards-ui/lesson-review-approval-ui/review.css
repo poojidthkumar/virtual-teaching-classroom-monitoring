@@ -34,9 +34,10 @@
 .rv-pick { min-height: 300px; }
 .lx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 1000px) {
-  .rv-layout { grid-template-columns: 1fr; }
+  .rv-layout { grid-template-columns: minmax(0, 1fr); }
   .rv-side { position: static; max-height: none; }
   .rv-q-opts { grid-template-columns: 1fr; }
 }
 .rv-reject { flex-basis: 100%; margin-top: 10px; padding: 12px; border-radius: var(--lx-radius-sm); background: var(--lx-danger-50); }
 .rv-editor { scroll-margin-top: calc(var(--lx-topbar-h) + 16px); }
+@media (max-width: 560px) { .rv-script summary { padding: 8px 0; } }
