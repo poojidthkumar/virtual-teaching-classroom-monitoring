@@ -1,0 +1,209 @@
+"""Student Dashboard, enrollment and approved-only lessons (M2-P04).
+
+Students only ever receive lessons whose approval status is APPROVED, and
+only for courses they are enrolled in.
+"""
+from collections import OrderedDict
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.core.deps import AUTH_RESPONSES, get_current_user, require_roles
+from app.core.roles import ROLE_STUDENT
+from app.db.session import get_db
+from app.models.course import Course
+from app.models.enrollment import Enrollment, LessonProgress
+from app.models.lesson import LESSON_APPROVED, Lesson, LessonApproval, Topic
+from app.models.user import User
+from app.schemas.student import (
+    ContinueLearning,
+    StudentCounts,
+    StudentCourse,
+    StudentCourseLessons,
+    StudentDashboard,
+    StudentLesson,
+    StudentUnit,
+)
+
+router = APIRouter(
+    prefix="/api/student",
+    tags=["student learning"],
+    dependencies=[Depends(require_roles(ROLE_STUDENT))],
+    responses=AUTH_RESPONSES,
+)
+
+
+def approved_lessons_query():
+    """Lessons a student may see: approval status APPROVED."""
+    return (
+        select(Lesson, Topic)
+        .join(Topic, Topic.id == Lesson.topic_id)
+        .join(LessonApproval, LessonApproval.lesson_id == Lesson.id)
+        .where(LessonApproval.status == LESSON_APPROVED)
+    )
+
+
+def _approved_counts(db: Session) -> dict[int, int]:
+    rows = db.execute(
+        select(Topic.course_id, func.count(Lesson.id))
+        .join(Lesson, Lesson.topic_id == Topic.id)
+        .join(LessonApproval, LessonApproval.lesson_id == Lesson.id)
+        .where(LessonApproval.status == LESSON_APPROVED)
+        .group_by(Topic.course_id)
+    ).all()
+    return dict(rows)
+
+
+def _completed_counts(db: Session, student_id: int) -> dict[int, int]:
+    rows = db.execute(
+        select(Topic.course_id, func.count(LessonProgress.id))
+        .join(Lesson, Lesson.id == LessonProgress.lesson_id)
+        .join(Topic, Topic.id == Lesson.topic_id)
+        .join(LessonApproval, LessonApproval.lesson_id == Lesson.id)
+        .where(LessonProgress.student_id == student_id,
+               LessonProgress.completed_at.is_not(None),
+               LessonApproval.status == LESSON_APPROVED)
+        .group_by(Topic.course_id)
+    ).all()
+    return dict(rows)
+
+
+def _percent(done: int, total: int) -> int:
+    return round(done * 100 / total) if total else 0
+
+
+def _course_card(course: Course, teacher: User, approved: dict, completed: dict, enrollment) -> StudentCourse:
+    total = approved.get(course.id, 0)
+    done = completed.get(course.id, 0)
+    return StudentCourse(
+        id=course.id, course_name=course.course_name, description=course.description,
+        teacher_name=teacher.name, approved_lessons=total, completed_lessons=done,
+        percent=_percent(done, total), enrolled=enrollment is not None,
+        enrolled_at=enrollment.created_at if enrollment is not None else None,
+    )
+
+
+def _enrollment(db: Session, course_id: int, student_id: int) -> Enrollment | None:
+    return db.scalar(select(Enrollment).where(Enrollment.course_id == course_id, Enrollment.student_id == student_id))
+
+
+def _continue_learning(db: Session, student: User, cards: list[StudentCourse]) -> ContinueLearning | None:
+    """The most recently opened unfinished lesson, else the first unfinished one."""
+    enrolled_ids = [c.id for c in cards]
+    if not enrolled_ids:
+        return None
+    done_ids = select(LessonProgress.lesson_id).where(
+        LessonProgress.student_id == student.id, LessonProgress.completed_at.is_not(None))
+    base = approved_lessons_query().where(Topic.course_id.in_(enrolled_ids), Lesson.id.not_in(done_ids))
+    row = db.execute(
+        base.join(LessonProgress, (LessonProgress.lesson_id == Lesson.id) & (LessonProgress.student_id == student.id))
+        .order_by(LessonProgress.last_opened_at.desc()).limit(1)
+    ).first() or db.execute(base.order_by(Topic.course_id, Topic.id, Lesson.id).limit(1)).first()
+    if row is None:
+        return None
+    lesson, topic = row
+    card = next(c for c in cards if c.id == topic.course_id)
+    return ContinueLearning(course_id=card.id, course_name=card.course_name, lesson_id=lesson.id,
+                            lesson_title=lesson.lesson_title, unit_name=topic.unit_name, percent=card.percent)
+
+
+@router.get("/dashboard", response_model=StudentDashboard)
+def student_dashboard(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.execute(
+        select(Course, User, Enrollment)
+        .join(Enrollment, Enrollment.course_id == Course.id)
+        .join(User, User.id == Course.teacher_id)
+        .where(Enrollment.student_id == current_user.id)
+        .order_by(Enrollment.created_at.desc(), Course.id)
+    ).all()
+    approved, completed = _approved_counts(db), _completed_counts(db, current_user.id)
+    cards = [_course_card(c, t, approved, completed, e) for c, t, e in rows]
+    total = sum(c.approved_lessons for c in cards)
+    done = sum(c.completed_lessons for c in cards)
+    return StudentDashboard(
+        counts=StudentCounts(enrolled_courses=len(cards), available_lessons=total,
+                             completed_lessons=done, overall_percent=_percent(done, total)),
+        continue_learning=_continue_learning(db, current_user, cards),
+        courses=cards,
+    )
+
+
+@router.get("/courses/catalog", response_model=list[StudentCourse])
+def course_catalog(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Courses with at least one approved lesson (M2-K04 enrollment list)."""
+    approved, completed = _approved_counts(db), _completed_counts(db, current_user.id)
+    enrollments = {e.course_id: e for e in db.scalars(select(Enrollment).where(Enrollment.student_id == current_user.id))}
+    rows = db.execute(
+        select(Course, User).join(User, User.id == Course.teacher_id)
+        .where(Course.id.in_(list(approved))).order_by(Course.course_name)
+    ).all()
+    return [_course_card(c, t, approved, completed, enrollments.get(c.id)) for c, t in rows]
+
+
+@router.post("/courses/{course_id}/enroll", response_model=StudentCourse, status_code=status.HTTP_201_CREATED,
+             responses={404: {"description": "Course not found"}, 409: {"description": "Already enrolled"}})
+def enroll(course_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    course = db.get(Course, course_id)
+    if course is None:
+        raise HTTPException(404, "Course not found")
+    if _enrollment(db, course_id, current_user.id):
+        raise HTTPException(409, "You are already enrolled in this course")
+    enrollment = Enrollment(course_id=course_id, student_id=current_user.id)
+    db.add(enrollment)
+    db.commit()
+    db.refresh(enrollment)
+    return _course_card(course, db.get(User, course.teacher_id), _approved_counts(db),
+                        _completed_counts(db, current_user.id), enrollment)
+
+
+@router.delete("/courses/{course_id}/enroll", status_code=status.HTTP_204_NO_CONTENT,
+               responses={404: {"description": "Not enrolled"}})
+def unenroll(course_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    enrollment = _enrollment(db, course_id, current_user.id)
+    if enrollment is None:
+        raise HTTPException(404, "You are not enrolled in this course")
+    db.delete(enrollment)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/courses/{course_id}/lessons", response_model=StudentCourseLessons,
+            responses={404: {"description": "Not enrolled in this course"}})
+def course_lessons(course_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Approved lessons only, grouped by unit, with the student's completion."""
+    course = db.get(Course, course_id)
+    if course is None or _enrollment(db, course_id, current_user.id) is None:
+        raise HTTPException(404, "Enroll in this course to see its lessons")
+    done = set(db.scalars(select(LessonProgress.lesson_id).where(
+        LessonProgress.student_id == current_user.id, LessonProgress.completed_at.is_not(None))))
+    units: "OrderedDict[str, list[StudentLesson]]" = OrderedDict()
+    for lesson, topic in db.execute(approved_lessons_query().where(Topic.course_id == course_id)
+                                    .order_by(Topic.id, Lesson.id)).all():
+        units.setdefault(topic.unit_name, []).append(StudentLesson(
+            id=lesson.id, lesson_title=lesson.lesson_title, topic_name=topic.topic_name, completed=lesson.id in done))
+    lessons = [l for items in units.values() for l in items]
+    return StudentCourseLessons(
+        course_id=course.id, course_name=course.course_name,
+        percent=_percent(sum(l.completed for l in lessons), len(lessons)),
+        units=[StudentUnit(unit_name=n, lessons=items) for n, items in units.items()],
+    )
+
+
+@router.post("/lessons/{lesson_id}/complete", status_code=status.HTTP_204_NO_CONTENT,
+             responses={404: {"description": "Lesson not available"}})
+def complete_lesson(lesson_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Mark an approved lesson of an enrolled course as completed (idempotent)."""
+    row = db.execute(approved_lessons_query().where(Lesson.id == lesson_id)).first()
+    if row is None or _enrollment(db, row[1].course_id, current_user.id) is None:
+        raise HTTPException(404, "Lesson not found")
+    progress = db.scalar(select(LessonProgress).where(
+        LessonProgress.lesson_id == lesson_id, LessonProgress.student_id == current_user.id))
+    now = datetime.now(timezone.utc)
+    if progress is None:
+        progress = LessonProgress(lesson_id=lesson_id, student_id=current_user.id, last_opened_at=now)
+        db.add(progress)
+    progress.completed_at = progress.completed_at or now
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -20,6 +20,11 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | POST | /api/teacher/lessons/{id}/approve | Draft -> Approved (published, locked) | M2-P05 (M1-N07 rules) |
 | POST | /api/teacher/lessons/{id}/reject | -> Rejected with feedback | M2-P05 (M1-N07 rules) |
 | POST | /api/teacher/lessons/{id}/regenerate | Rebuild content with the AI -> Draft | M2-P05 |
+| GET | /api/student/dashboard | Enrolled courses, completion %, continue learning | M2-P04 |
+| GET | /api/student/courses/catalog | Courses with approved lessons, enrolled flag | M2-P04 / K04 |
+| POST / DELETE | /api/student/courses/{id}/enroll | Enroll / leave a course | M2-P04 / K04 |
+| GET | /api/student/courses/{id}/lessons | APPROVED lessons only, by unit, with completion | M2-P04 |
+| POST | /api/student/lessons/{id}/complete | Mark an approved lesson completed | M2-P04 |
 | POST | /api/syllabus/upload | Upload PDF/DOCX | M1-N02 |
 | POST | /api/lessons/generate | Trigger AI lesson generation | M1-G03 |
 | POST | /api/events | Log classroom event | M4-K03 |

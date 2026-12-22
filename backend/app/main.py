@@ -15,6 +15,7 @@ from app.api import (
     lesson_review,
     lessons,
     student,
+    student_learning,
     syllabus,
     teacher,
     teacher_dashboard,
@@ -77,6 +78,7 @@ app.include_router(syllabus.router)
 app.include_router(generation.router)
 app.include_router(lesson_review.router)
 app.include_router(student.router)
+app.include_router(student_learning.router)
 app.include_router(admin.router)
 
 # Module 2 web UI (M2-P01): / redirects to the login page.

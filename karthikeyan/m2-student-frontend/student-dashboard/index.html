@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Dashboard · LearnX</title>
+  <link rel="icon" href="/ui/design/img/logo-mark.svg">
+  <link rel="stylesheet" href="/ui/design/css/learnx.css">
+  <link rel="stylesheet" href="student.css">
+</head>
+<body>
+<main id="lx-main">
+  <div class="lx-page-head">
+    <div>
+      <h1 id="greeting">Welcome</h1>
+      <p class="lx-regular">Pick up where you left off, or open a course.</p>
+    </div>
+  </div>
+
+  <div id="page-alert" class="lx-alert lx-alert-error" role="alert" hidden></div>
+
+  <!-- Continue Learning bar -->
+  <section class="sd-continue" id="continue" aria-labelledby="continue-title" hidden>
+    <div class="sd-continue-icon" aria-hidden="true">🎓</div>
+    <div class="sd-continue-body">
+      <div class="sd-kicker" id="continue-title">Continue learning</div>
+      <div class="sd-continue-lesson" id="continue-lesson"></div>
+      <div class="lx-muted lx-regular sd-continue-meta" id="continue-meta"></div>
+      <div class="sd-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="continue-bar"><span></span></div>
+    </div>
+    <a class="lx-btn lx-btn-primary" id="continue-btn">Continue ▶</a>
+  </section>
+
+  <!-- Stats -->
+  <section class="lx-grid lx-grid-4 sd-stats" aria-label="My progress">
+    <div class="lx-card lx-stat"><span class="lx-stat-label">📚 Enrolled courses</span><span class="lx-stat-value" id="st-courses">&ndash;</span></div>
+    <div class="lx-card lx-stat"><span class="lx-stat-label">📖 Lessons available</span><span class="lx-stat-value" id="st-lessons">&ndash;</span></div>
+    <div class="lx-card lx-stat"><span class="lx-stat-label">✅ Completed</span><span class="lx-stat-value" id="st-done">&ndash;</span></div>
+    <div class="lx-card lx-stat"><span class="lx-stat-label">📈 Overall progress</span><span class="lx-stat-value" id="st-percent">&ndash;</span></div>
+  </section>
+
+  <!-- Course cards grid -->
+  <section aria-labelledby="courses-title">
+    <div class="lx-row sd-section-head"><h2 id="courses-title">My courses</h2></div>
+    <div id="courses-loading" class="lx-loading"><span class="lx-spinner"></span>Loading your courses...</div>
+    <div id="courses-empty" class="lx-placeholder" hidden>You are not enrolled in any course yet.</div>
+    <div class="sd-grid" id="courses"></div>
+  </section>
+
+  <!-- Browse and enroll (M2-K04) -->
+  <section aria-labelledby="catalog-title" class="sd-catalog">
+    <div class="lx-row sd-section-head">
+      <h2 id="catalog-title">Browse courses</h2>
+      <span class="lx-muted lx-regular">Only courses with teacher-approved lessons are listed.</span>
+    </div>
+    <div id="catalog-empty" class="lx-placeholder" hidden>No other courses are available right now.</div>
+    <div class="sd-grid" id="catalog"></div>
+  </section>
+</main>
+<script type="module" src="dashboard.js"></script>
+<script type="module" src="enroll.js"></script>
+</body>
+</html>

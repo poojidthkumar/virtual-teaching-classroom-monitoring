@@ -47,3 +47,17 @@ Tests: `backend/tests/test_generation.py` (fake LLM, no API key needed)
 
 Lock rules follow Nandha's M1-N07 approval workflow. Code: `backend/app/api/lesson_review.py`.
 Tests: `backend/tests/test_approval.py` (replaces the placeholder that was skipped until these routes existed).
+
+## M2-P04: Student Dashboard (enrolled courses and completion %)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/student/dashboard` | Counts (enrolled courses, available lessons, completed, overall %), the "Continue learning" lesson, and one card per enrolled course with completion % |
+| `GET /api/student/courses/catalog` | Courses that have at least one approved lesson, with `enrolled` flag (enrollment list) |
+| `POST /api/student/courses/{id}/enroll` / `DELETE ...` | Enroll (201, 409 if already) / leave (204) |
+| `GET /api/student/courses/{id}/lessons` | **Approved lessons only**, by unit, with `completed`; 404 unless enrolled |
+| `POST /api/student/lessons/{id}/complete` | Marks an approved lesson of an enrolled course completed (idempotent) |
+
+Completion % = completed approved lessons ÷ approved lessons. Draft, pending and rejected lessons
+never reach a student (Karthikeyan's M1-K07 rule, now enforced by the API).
+New tables: `enrollments`, `lesson_progress`. Tests: `backend/tests/test_student_learning.py`.
