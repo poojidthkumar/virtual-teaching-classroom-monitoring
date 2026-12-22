@@ -15,9 +15,13 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | POST | /api/teacher/courses/{id}/generate | Start AI lesson generation job (202) | M1 integration (G03-G07) |
 | GET | /api/teacher/generation-jobs/{job_id} | Generation progress for polling | M2-P03 |
 | GET | /api/teacher/courses/{id}/generation-jobs/latest | Latest job of a course | M2-P03 |
+| GET | /api/teacher/courses/{id}/lessons | Lessons grouped by unit, with status counts | M2-P05 |
+| GET / PATCH | /api/teacher/lessons/{id} | Read / edit lesson content (draft or rejected only) | M2-P05 |
+| POST | /api/teacher/lessons/{id}/approve | Draft -> Approved (published, locked) | M2-P05 (M1-N07 rules) |
+| POST | /api/teacher/lessons/{id}/reject | -> Rejected with feedback | M2-P05 (M1-N07 rules) |
+| POST | /api/teacher/lessons/{id}/regenerate | Rebuild content with the AI -> Draft | M2-P05 |
 | POST | /api/syllabus/upload | Upload PDF/DOCX | M1-N02 |
 | POST | /api/lessons/generate | Trigger AI lesson generation | M1-G03 |
-| POST | /api/lessons/{id}/approve | Draft -> Approved | M1-N07 |
 | POST | /api/events | Log classroom event | M4-K03 |
 | GET | /api/events/live | Live event stream | M4-K04 |
 | POST | /api/doubt/ask | Student doubt to LLM | M5-K02 |
