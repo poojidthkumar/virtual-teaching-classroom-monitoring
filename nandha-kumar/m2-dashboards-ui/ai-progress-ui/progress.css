@@ -14,4 +14,4 @@
 .gp-current { margin: 14px 0 0; color: var(--lx-muted); min-height: 1.5em; }
 .gp-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
 .gp-actions { margin-top: 14px; }
-@media (max-width: 1000px) { .gp-layout { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .gp-layout { grid-template-columns: minmax(0, 1fr); } }

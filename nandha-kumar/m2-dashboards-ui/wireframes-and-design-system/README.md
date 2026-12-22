@@ -48,4 +48,20 @@ and five screens failed the colour-contrast check.
 
 Evidence: `../evidence/M2-N01-ui-upgrade-*.png`.
 
+## UI upgrade, phase 2: phones and keyboard (22-12-2026)
+
+- Up to 900 px wide the sidebar is a drawer opened by the menu button. It closes with
+  Escape, a tap outside or the button, and the page behind it cannot take focus.
+- No screen scrolls sideways at 360 px (the teacher screens were 811 px wide before).
+  Wide tables scroll inside their own card.
+- Phones get two stat cards per row and touch targets of at least 32 px; the login form
+  comes right after a short brand strip.
+- "Skip to content" is the first Tab stop, and arrow keys move between the review filters.
+
+Checked in headless Chrome: 360 px overflow on all screens; login, filter, open and approve
+a lesson with the keyboard only; Lighthouse 99-100 in all three categories on every screen.
+
+Evidence: `../evidence/M2-N01-ui-upgrade-mobile-before-after.png` (top row before) and
+`../evidence/M2-N01-ui-upgrade-drawer.png`.
+
 Implemented by Poojidth Kumar S (guide approved).

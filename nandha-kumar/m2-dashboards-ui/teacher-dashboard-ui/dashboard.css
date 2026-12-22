@@ -31,5 +31,5 @@
 .td-alerts li { font-size: var(--lx-fs-sm); }
 .td-note { font-size: var(--lx-fs-xs); margin: 14px 0 0; }
 @media (max-width: 1100px) {
-  .td-layout { grid-template-columns: 1fr; }
+  .td-layout { grid-template-columns: minmax(0, 1fr); }
 }

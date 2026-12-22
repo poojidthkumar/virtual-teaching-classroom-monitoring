@@ -188,13 +188,21 @@ if (user) {
     $("pick-note").hidden = false;
     await loadQueue();
   });
-  for (const tab of document.querySelectorAll(".rv-filter .lx-tab")) {
+  const filterTabs = [...document.querySelectorAll(".rv-filter .lx-tab")];
+  filterTabs.forEach((tab, i) => {
     tab.addEventListener("click", () => {
       state.filter = tab.dataset.filter;
-      for (const t of document.querySelectorAll(".rv-filter .lx-tab")) t.setAttribute("aria-selected", String(t === tab));
+      for (const t of filterTabs) t.setAttribute("aria-selected", String(t === tab));
       loadQueue();
     });
-  }
+    // Left and right arrow keys move between the filters, as on the login role tabs.
+    tab.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const next = filterTabs[(i + (e.key === "ArrowRight" ? 1 : filterTabs.length - 1)) % filterTabs.length];
+      next.focus();
+      next.click();
+    });
+  });
   $("queue").addEventListener("click", (e) => {
     const item = e.target.closest(".rv-item");
     if (item) openLesson(Number(item.dataset.id));

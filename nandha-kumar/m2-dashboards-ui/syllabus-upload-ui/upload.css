@@ -15,4 +15,4 @@
 .su-unit li { font-weight: 400; font-size: var(--lx-fs-sm); padding: 3px 0; }
 .su-unit li .lx-badge { margin-left: 6px; }
 .su-generate { margin-top: 14px; padding: 14px; border-radius: var(--lx-radius-sm); background: var(--lx-success-50); }
-@media (max-width: 1100px) { .su-layout { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .su-layout { grid-template-columns: minmax(0, 1fr); } }
