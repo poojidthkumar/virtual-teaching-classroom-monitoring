@@ -28,6 +28,7 @@ LOGIN_PAGE = "/ui/student/login-ui/"
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("image/svg+xml", ".svg")
+mimetypes.add_type("font/woff2", ".woff2")
 
 
 def mount_frontend(app: FastAPI) -> list[str]:
