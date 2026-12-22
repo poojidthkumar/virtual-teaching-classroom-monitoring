@@ -23,6 +23,34 @@ function navItem(name, active) {
   return `<a href="${route.path}"${current}>${label}</a>`;
 }
 
+/* On small screens the sidebar is a drawer opened by the menu button. */
+function setupDrawer(app, main) {
+  const button = app.querySelector("#lx-menu");
+  const sidebar = app.querySelector("#lx-sidebar");
+  const scrim = app.querySelector(".lx-scrim");
+  const isOpen = () => app.classList.contains("lx-menu-open");
+
+  function setOpen(open) {
+    app.classList.toggle("lx-menu-open", open);
+    button.setAttribute("aria-expanded", String(open));
+    button.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    scrim.hidden = !open;
+    // Keep keyboard focus out of the page behind the open drawer.
+    if (main) main.inert = open;
+    if (open) (sidebar.querySelector('[aria-current="page"]') || sidebar.querySelector("a"))?.focus();
+  }
+
+  button.addEventListener("click", () => setOpen(!isOpen()));
+  scrim.addEventListener("click", () => setOpen(false));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && isOpen()) { setOpen(false); button.focus(); }
+  });
+  // Leaving the small-screen layout must not leave the page inert.
+  window.matchMedia("(min-width: 901px)").addEventListener("change", (e) => { if (e.matches) setOpen(false); });
+  // A page restored with the Back button starts with the drawer closed.
+  window.addEventListener("pageshow", (e) => { if (e.persisted) setOpen(false); });
+}
+
 export function renderShell({ user, active, title }) {
   const role = user ? user.role : "guest";
   const items = (NAV[role] || []).map((name) => navItem(name, active)).join("");
@@ -32,7 +60,11 @@ export function renderShell({ user, active, title }) {
   const app = document.createElement("div");
   app.className = "lx-app";
   app.innerHTML = `
+    <a class="lx-skip" href="#lx-main">Skip to content</a>
     <header class="lx-topbar">
+      <button class="lx-menu-btn" id="lx-menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="lx-sidebar">
+        <span class="lx-menu-icon" aria-hidden="true"></span>
+      </button>
       <a class="lx-brand" href="${active && ROUTES[active] ? ROUTES[active].path : "#"}">
         <img src="/ui/design/img/logo-mark.svg" alt="">
         <span>Learn<span class="lx-gradient-text">X</span></span>
@@ -44,7 +76,8 @@ export function renderShell({ user, active, title }) {
         <button class="lx-btn lx-btn-secondary lx-btn-sm" id="lx-logout" type="button">Logout</button>
       </div>
     </header>
-    <aside class="lx-sidebar">
+    <div class="lx-scrim" hidden></div>
+    <aside class="lx-sidebar" id="lx-sidebar">
       <nav class="lx-nav" aria-label="Main">
         <div class="lx-nav-title">${escapeHtml(role)} menu</div>
         ${items}
@@ -53,10 +86,12 @@ export function renderShell({ user, active, title }) {
   document.body.prepend(app);
   if (main) {
     main.classList.add("lx-main");
+    main.tabIndex = -1; // target of the skip link
     app.appendChild(main);
   }
   if (title) document.title = `${title} · LearnX`;
   app.querySelector("#lx-logout").addEventListener("click", logout);
+  setupDrawer(app, main);
   return app;
 }
 
