@@ -1,13 +1,14 @@
 /*
- * Animated pictures for the lesson video. Instead of text, the board beside the
- * teacher shows a short animation that fits the sentence being explained.
+ * Animated pictures for the lesson video. They fill the whole background behind the
+ * teacher and fit the sentence being explained.
  *
  *   const visuals = createVisuals(canvas);
  *   visuals.show({ sentence, topic, kind });  visuals.follow(0.6);  visuals.setPlaying(true);
  *
  * A long sentence has several beats, each with its own picture, and the same picture
  * is never shown twice in a row. The scene is chosen from the English words of the approved lesson, so no
- * video files or internet are needed. Drawn on a 640 x 360 canvas.
+ * video files or internet are needed. Every scene is drawn on a 640 x 360 field, which is
+ * placed beside the teacher on wide screens and below on phones.
  */
 const W = 640;
 const H = 360;
@@ -297,6 +298,10 @@ export function createVisuals(canvas, { reducedMotion = false } = {}) {
   let beats = [];
   let beat = 0;
   let clear = false;            // black background, for the hologram
+  const back = document.createElement("canvas");     // the still part of the background, drawn once per scene
+  let backKey = "";
+  let detail = 1;               // lower on a slow computer: fewer pixels and fewer pictures a second
+  let late = 0;
 
   function start(text, topic, kind) {
     const fixed = { greet: "welcome", topic: "title", listen: "people", link: "spotlight", check: "question", close: "steps" }[kind];
@@ -317,27 +322,63 @@ export function createVisuals(canvas, { reducedMotion = false } = {}) {
     SCENES[item.name](d, g, item.time, item);
     g.restore();
   }
+  /* Place of the scene on the canvas: right of the teacher, or above on a phone. */
+  function layout(w, h) {
+    if (w / h < 1.2) return { k: w / W, x: 0, y: h * 0.1 };
+    const k = Math.min((w * 0.62) / W, (h * 0.62) / H);
+    return { k, x: w * 0.985 - k * W, y: h * 0.075 };
+  }
+  /* Coloured light and a floor grid. Each scene has its own colour. */
+  function drawBack(w, h) {
+    const hue = HUES[SCENE_NAMES.indexOf(scene?.name) % HUES.length] || C.cyan;
+    const key = `${w}|${h}|${hue}`;
+    if (key === backKey) return;
+    backKey = key;
+    [back.width, back.height] = [w, h];
+    const b = back.getContext("2d");
+    const glow = (x, y, r, color, alpha) => {
+      const light = b.createRadialGradient(x, y, 0, x, y, r);
+      light.addColorStop(0, color);
+      light.addColorStop(1, "transparent");
+      b.globalAlpha = alpha;
+      b.fillStyle = light;
+      b.fillRect(0, 0, w, h);
+    };
+    b.fillStyle = "#0a1236";
+    b.fillRect(0, 0, w, h);
+    glow(w * 0.68, h * 0.36, w * 0.55, "#2746b8", 0.75);
+    glow(w * 0.95, h * 0.05, w * 0.42, hue, 0.3);
+    glow(w * 0.12, h * 0.95, w * 0.4, "#0e7490", 0.55);
+    const floor = h * 0.74;
+    b.strokeStyle = "#7dd3fc";
+    b.lineWidth = Math.max(1, w / 1200);
+    for (let n = -14; n <= 14; n++) { b.globalAlpha = 0.13; b.beginPath(); b.moveTo(w / 2 + n * w * 0.045, floor); b.lineTo(w / 2 + n * w * 0.2, h); b.stroke(); }
+    for (let n = 0; n < 7; n++) { b.globalAlpha = 0.05 + n * 0.025; const y = floor + (h - floor) * (n / 6) ** 1.8; b.beginPath(); b.moveTo(0, y); b.lineTo(w, y); b.stroke(); }
+    b.globalAlpha = 1;
+  }
   function draw() {
-    const scale = Math.min(window.devicePixelRatio || 1, 1.5) * (canvas.clientWidth / W || 1);
-    const [w, h] = [Math.round(W * scale), Math.round(H * scale)];
+    const [cw, ch] = [canvas.clientWidth || W, canvas.clientHeight || H];
+    // Sharp enough for a full screen, without drawing more than about a million pixels.
+    const ratio = detail * Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(1.1e6 / (cw * ch)));
+    const [w, h] = [Math.round(cw * ratio), Math.round(ch * ratio)];
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    g.setTransform(w / W, 0, 0, h / H, 0, 0);
-    if (clear) g.fillStyle = "#000";
-    else {
-      g.fillStyle = g.createLinearGradient(0, 0, W, H);
-      g.fillStyle.addColorStop(0, "#101d4d");
-      g.fillStyle.addColorStop(1, "#0a1234");
-    }
-    g.fillRect(0, 0, W, H);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    if (clear) { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); }
+    else { drawBack(w, h); g.drawImage(back, 0, 0); }
     if (!scene) return;
+    const place = layout(w, h);
+    g.setTransform(place.k, 0, 0, place.k, place.x, place.y);
     // The new scene slides in while the old one leaves, as a cut in a video.
     const enter = reducedMotion ? 1 : ease(scene.time / 0.45);
     if (old && enter < 1) paint(old, 1 - enter, -60 * enter);
     paint(scene, enter, 60 * (1 - enter));
   }
+  new ResizeObserver(() => { if (shown) draw(); }).observe(canvas);
   function tick(now) {
     frame = 0;
-    if (now - last >= 30) {
+    if (now - last >= 30 / detail ** 1.5) {
+      late = now - last > 30 / detail ** 1.5 + 32 ? late + 1 : Math.max(0, late - 0.5);
+      if (late > 8 && detail > 0.5) { detail = Math.max(0.5, detail * 0.8); late = 0; }
       const seconds = Math.min(0.1, (now - last) / 1000);
       last = now;
       scene.time += seconds;

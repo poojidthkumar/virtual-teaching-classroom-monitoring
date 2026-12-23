@@ -155,7 +155,7 @@
 }
 
 /* ---------- Pop-up video player (video-player.js) ---------- */
-.lv-popup { width: min(96vw, 1240px, calc((100vh - 48px) * 16 / 9)); max-width: none; max-height: none; padding: 0; border: 0; border-radius: var(--lx-radius-lg); overflow: hidden; background: #060a1c; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); }
+.lv-popup { width: min(97vw, 1500px, calc((100vh - 32px) * 16 / 9)); max-width: none; max-height: none; padding: 0; border: 0; border-radius: var(--lx-radius-lg); overflow: hidden; background: #060a1c; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); }
 .lv-popup[open] { animation: lv-pop 0.28s var(--lx-ease); }
 .lv-popup::backdrop { background: rgba(2, 6, 23, 0.8); }
 @keyframes lv-pop { from { opacity: 0; transform: scale(0.94); } }
@@ -215,12 +215,25 @@
 .lv-end .lv-end-next { border-color: transparent; background: var(--lx-gradient); }
 .lv-end[hidden] ~ .lv-bottom { z-index: 0; }
 
-/* Screen in the pop-up player: an animated picture instead of text (visuals.js) */
-.lv-screen { display: none; position: absolute; right: 2.5%; top: 50%; width: 51%; aspect-ratio: 16 / 9; transform: translateY(-54%); overflow: hidden; border: 2px solid rgba(125, 226, 255, 0.55); border-radius: 16px; background: #0a1234; box-shadow: 0 14px 44px rgba(0, 0, 0, 0.5), 0 0 34px rgba(34, 211, 238, 0.16); }
+/* Background of the pop-up player: an animated picture behind the teacher (visuals.js) */
+.lv-screen { display: none; position: absolute; inset: 0; }
 .lv-screen canvas { display: block; width: 100%; height: 100%; }
-.lv-screen span { position: absolute; left: 12px; top: 10px; padding: 3px 12px; border-radius: 99px; background: rgba(2, 6, 23, 0.66); color: #a5f3fc; font-size: var(--lx-fs-xs); }
-.lv-screen span:empty { display: none; }
 .lv-in-popup .lv-screen { display: block; }
+.lv-in-popup:not(.lv-ready) .lv-poster { mix-blend-mode: screen; }
+
+/* The words of the teacher on the background */
+.lv-board { display: none; position: absolute; right: 2.5%; bottom: 15.5%; width: 61%; min-height: 17%; align-content: center; justify-items: center; gap: 8px; text-align: center; pointer-events: none; }
+:is(.lv-in-popup, .lv-holo-panel) .lv-board { display: grid; }
+.lv-board > span { padding: 3px 14px; border-radius: 99px; background: rgba(34, 211, 238, 0.16); border: 1px solid rgba(103, 232, 249, 0.5); color: #a5f3fc; font-size: var(--lx-fs-sm); }
+.lv-board > span:empty { display: none; }
+.lv-board p { margin: 0; font-size: clamp(1.05rem, 2.05vw, 2.1rem); font-weight: 700; line-height: 1.45; text-wrap: balance; color: rgba(226, 235, 255, 0.5); text-shadow: 0 2px 12px rgba(2, 6, 23, 0.9); }
+.lv-full .lv-board p, .lv-holo .lv-board p { font-size: clamp(1.1rem, 2.3vw, 2.9rem); }
+.lv-board p.lv-long { font-size: clamp(1rem, 1.6vw, 2rem); }
+.lv-board p span { padding: 0.04em 0.14em; border-radius: 6px; transition: color 0.18s, background-size 0.35s var(--lx-ease); background: linear-gradient(#fde047, #fde047) 0 100% / 0 100% no-repeat; }
+.lv-board p .lv-spoken { color: #fff; }
+.lv-board p .lv-now { color: #67e8f9; }
+.lv-board p .lv-key.lv-spoken { color: #1e1b4b; text-shadow: none; background-size: 100% 100%; }
+
 .lv-stage:not(.lv-in-popup) .lv-notice { display: none; }
 .lv-in-popup .lv-slide, .lv-in-mini .lv-slide { display: none; }
 
@@ -253,7 +266,6 @@
   .lv-stage.lv-in-mini { aspect-ratio: 16 / 9; }
   .lv-stage.lv-in-popup:not(.lv-full) { aspect-ratio: auto; height: min(100dvh, 178vw); max-height: none; }
   .lv-notice { width: 88%; max-width: none; font-size: var(--lx-fs-sm); }
-  .lv-in-popup .lv-screen { left: 10px; right: 10px; top: auto; bottom: 100px; width: auto; transform: none; }
   .lv-in-popup .lv-buttons :is([data-do="prev"], [data-do="next"], [data-do="mini"], [data-do="doubt"]), .lv-in-popup .lv-chapter { display: none; }
   .lv-in-popup .lv-buttons .lv-time { display: none; }
   .lv-in-popup [data-do="voice"] { margin-right: auto; }
@@ -264,7 +276,27 @@
   .lv-caption, .lv-quiet .lv-caption { bottom: calc(108px + 56vw); width: 88%; max-width: none; font-size: var(--lx-fs-sm); }
 }
 
-/* Hologram mode with the animated picture floating beside the teacher; black stays invisible on the fan */
+/* Hologram mode with the picture and the words; black stays invisible on the fan */
 .lv-holo .lv-screen { display: none; }
-.lv-holo-panel .lv-screen { display: block; right: 5%; width: 46%; border-color: rgba(103, 232, 249, 0.8); background: #000; box-shadow: 0 0 40px rgba(34, 211, 238, 0.35), inset 0 0 30px rgba(34, 211, 238, 0.12); transform: translateY(-54%) perspective(1200px) rotateY(-9deg); animation: lv-float 5s ease-in-out infinite; }
-@keyframes lv-float { 50% { transform: translateY(-57%) perspective(1200px) rotateY(-6deg); } }
+.lv-holo-panel .lv-screen { display: block; }
+
+/* Controls as in a video call: one floating bar with round buttons */
+.lv-in-popup .lv-bottom { padding: 40px 18px 14px; }
+.lv-in-popup .lv-buttons { width: fit-content; max-width: 100%; margin: 6px auto 0; padding: 5px 10px; gap: 5px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 99px; background: rgba(15, 23, 60, 0.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.lv-in-popup .lv-buttons button { background-color: rgba(255, 255, 255, 0.1); }
+.lv-in-popup .lv-buttons button[aria-pressed="true"] { border-radius: 50%; box-shadow: none; color: #0f172a; background: #67e8f9; }
+.lv-in-popup .lv-buttons .lv-toggle { width: 50px; height: 50px; background: var(--lx-gradient); }
+.lv-in-popup .lv-buttons .lv-toggle svg { width: 28px; height: 28px; }
+.lv-in-popup .lv-chapter { flex: none; max-width: 150px; margin: 0 8px 0 4px; }
+.lv-in-popup .lv-time { margin: 0 2px 0 8px; }
+.lv-in-popup .lv-buttons select { border-radius: 99px; padding: 0 10px; }
+.lv-in-popup [data-do="close"] { background: #dc2626; }
+.lv-in-popup [data-do="close"]:hover { background: #b91c1c !important; }
+.lv-in-popup .lv-top strong::before { content: "Virtual class"; display: inline-block; margin-right: 12px; padding: 3px 12px; border-radius: 99px; background: rgba(34, 211, 238, 0.2); color: #a5f3fc; font-size: var(--lx-fs-xs); vertical-align: 2px; }
+
+@media (max-width: 700px) {
+  .lv-in-popup .lv-bottom { padding: 30px 8px 8px; }
+  .lv-in-popup .lv-buttons { width: 100%; }
+  .lv-board { right: 4%; left: 4%; width: auto; bottom: 96px; min-height: 0; gap: 4px; padding: 8px 10px 10px; border-radius: 16px; background: rgba(6, 12, 40, 0.74); }
+  .lv-board p, .lv-board p.lv-long { font-size: 1.02rem; line-height: 1.4; }
+}

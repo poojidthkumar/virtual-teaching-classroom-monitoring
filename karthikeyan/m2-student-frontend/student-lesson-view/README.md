@@ -28,6 +28,9 @@ opens the first unfinished one; without a course it continues from the student d
   and the next lesson. The mini player keeps playing while the student reads the page. It is drawn
   live, so there is no video file; times are for normal reading speed.
   Keys: Space or K play, Left / Right sentence, F full screen, C captions, M voice, I mini player, Esc close.
+- **Background and words:** in the pop-up player the animated picture fills the background and the teacher stands in
+  front of it on the left (on phones the picture is above). The sentence is shown on the background; each word lights up
+  when it is spoken, and important words get a yellow marker. On a slow computer the picture lowers its own detail.
 - **Boy or Girl teacher:** the buttons on the page and in the player change the 3D character and the voice
   together, also while speaking. The choice is remembered.
 - **Animated pictures:** the scene is chosen from words in the approved English sentence and changes inside a long
@@ -38,7 +41,8 @@ opens the first unfinished one; without a course it continues from the student d
   Approving a lesson prepares both languages in the background. The next sentences are fetched early, so a language
   change is quick.
   The page marks it as an AI translation, because the teacher approved the English text only.
-- **Hologram mode:** full screen, the teacher with orbit lights and a floating picture on pure black. V hides the picture. The 42-inch hologram fan shows
+- **Hologram mode:** full screen, the teacher with orbit lights, the picture and the words on pure black. V hides the
+  picture and the words, so only the teacher is left. The 42-inch hologram fan shows
   black as empty air. Space plays or pauses, Esc exits.
 - **Ask a Doubt:** pauses the lesson, shows the sentence where it stopped, and sends the
   `lx:ask-doubt` event (`lessonId`, `sentence`, `container`). The answer chat bubble (M2-G07) plugs in there.
@@ -51,6 +55,12 @@ opens the first unfinished one; without a course it continues from the student d
 3. All `OK` but the page is silent: press Ctrl+F5, then check that the Chrome tab and the Windows volume mixer are not muted.
 
 The page shows a note when the voice service does not answer and the browser's own voice, or only captions, are used.
+
+## Spoken Tamil
+
+The fixed phrases and the translation prompt use spoken Tamil (pechu thamizh). When an answer has book endings such as
+"-கிறது" or "உள்ளது", the AI is asked once more. Raising `PROMPT_VERSIONS["ta"]` in `backend/app/services/translation.py`
+makes every stored Tamil lesson new the next time it is opened. The result still comes from an AI, so a Tamil reader should check it.
 
 ## Limits in this module
 

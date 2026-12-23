@@ -42,6 +42,8 @@
       <!-- Virtual teacher preview box and playback controls (M2-K05, M2-K08) -->
       <section class="lv-player" aria-label="Virtual teacher">
         <div class="lv-stage" id="stage">
+          <!-- Animated background for the current sentence, in the pop-up player and the hologram -->
+          <div class="lv-screen" aria-hidden="true"><canvas id="visual"></canvas></div>
           <img class="lv-poster" id="poster" src="img/teacher-male.webp" alt="" width="960" height="540">
           <canvas class="lv-canvas" id="teacher" role="img" aria-label="3D virtual teacher"></canvas>
           <div class="lv-slide" aria-hidden="true">
@@ -49,8 +51,8 @@
             <strong class="lv-slide-title" id="slide-title"></strong>
             <span class="lv-slide-text" id="slide-text"></span>
           </div>
-          <!-- Animated picture for the current sentence, shown in the pop-up player -->
-          <div class="lv-screen" aria-hidden="true"><canvas id="visual"></canvas><span id="screen-label"></span></div>
+          <!-- What the teacher says now; the words light up while they are spoken -->
+          <div class="lv-board" aria-hidden="true"><span id="screen-label"></span><p id="board-text"></p></div>
           <video class="lv-self" id="self-view" autoplay muted playsinline hidden aria-label="Your camera"></video>
           <p class="lv-holo-hint" id="holo-hint" hidden>Hologram mode · Space: play or pause · V: pictures on or off · Esc: exit</p>
         </div>
