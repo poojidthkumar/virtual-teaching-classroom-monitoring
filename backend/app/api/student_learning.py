@@ -3,11 +3,15 @@
 Students only ever receive lessons whose approval status is APPROVED, and
 only for courses they are enrolled in.
 """
+import hashlib
+import json
 from collections import OrderedDict
 from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.deps import AUTH_RESPONSES, get_current_user, require_roles
@@ -15,10 +19,11 @@ from app.core.roles import ROLE_STUDENT
 from app.db.session import get_db
 from app.models.course import Course
 from app.models.enrollment import Enrollment, LessonProgress
-from app.models.lesson import LESSON_APPROVED, Lesson, LessonApproval, Topic
+from app.models.lesson import LESSON_APPROVED, Lesson, LessonApproval, LessonTranslation, Topic
 from app.models.user import User
 from app.schemas.student import (
     ContinueLearning,
+    LessonTranslationOut,
     StudentCounts,
     StudentCourse,
     StudentCourseLessons,
@@ -28,6 +33,8 @@ from app.schemas.student import (
     StudentUnit,
 )
 from app.services.lesson_content import read_content
+from app.services.llm_client import LLMAuthError, call_llm
+from app.services.translation import translate_script
 
 router = APIRouter(
     prefix="/api/student",
@@ -225,6 +232,44 @@ def open_lesson(lesson_id: int, current_user: User = Depends(get_current_user), 
         teacher_name=db.get(User, course.teacher_id).name, unit_name=topic.unit_name, topic_name=topic.topic_name,
         lesson_title=lesson.lesson_title, completed=progress.completed_at is not None, content=read_content(lesson),
     )
+
+
+def get_translation_llm():
+    """The LLM function used for translation (tests replace it with a fake)."""
+    return call_llm
+
+
+@router.get("/lessons/{lesson_id}/translation", response_model=LessonTranslationOut,
+            responses={404: {"description": "Lesson not available"}, 502: {"description": "The AI translation failed"},
+                       503: {"description": "The AI service is not configured"}})
+def lesson_translation(lesson_id: int, language: Literal["ta", "te"], current_user: User = Depends(get_current_user),
+                       db: Session = Depends(get_db), llm_call=Depends(get_translation_llm)):
+    """The approved script in Tamil or Telugu. The first request translates and stores it."""
+    lesson, _ = _available_lesson(db, lesson_id, current_user.id)
+    content = read_content(lesson)
+    script = content.spoken_script.strip() or " ".join(
+        [content.explanation] + [f"Example {i}. {e}" for i, e in enumerate(content.examples, 1)])
+    source_hash = hashlib.sha256(script.encode()).hexdigest()
+    saved_query = select(LessonTranslation).where(
+        LessonTranslation.lesson_id == lesson_id, LessonTranslation.language == language)
+    saved = db.scalar(saved_query)
+    if saved is None or saved.source_hash != source_hash:
+        try:
+            sentences = json.dumps(translate_script(llm_call, script, language), ensure_ascii=False)
+        except LLMAuthError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        except (ValueError, RuntimeError, OSError) as exc:      # bad answer, no key, or no internet
+            raise HTTPException(502, "The lesson could not be translated right now. Please try again") from exc
+        if saved is None:
+            saved = LessonTranslation(lesson_id=lesson_id, language=language)
+            db.add(saved)
+        saved.source_hash, saved.sentences = source_hash, sentences
+        try:
+            db.commit()
+        except IntegrityError:          # another student asked for the same translation at the same time
+            db.rollback()
+            saved = db.scalar(saved_query)
+    return LessonTranslationOut(lesson_id=lesson_id, language=language, sentences=json.loads(saved.sentences))
 
 
 @router.post("/lessons/{lesson_id}/complete", status_code=status.HTTP_204_NO_CONTENT,

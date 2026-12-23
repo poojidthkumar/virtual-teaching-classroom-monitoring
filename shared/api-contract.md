@@ -25,6 +25,7 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | POST / DELETE | /api/student/courses/{id}/enroll | Enroll / leave a course | M2-P04 / K04 |
 | GET | /api/student/courses/{id}/lessons | APPROVED lessons only, by unit, with completion | M2-P04 |
 | GET | /api/student/lessons/{id} | Content of an APPROVED lesson (script, activities, quiz); records it as last opened | M2-P04 / K05 |
+| GET | /api/student/lessons/{id}/translation?language=ta\|te | Approved script in Tamil or Telugu, sentence by sentence (AI, stored) | M2-K08 |
 | POST | /api/student/lessons/{id}/complete | Mark an approved lesson completed | M2-P04 |
 | POST | /api/syllabus/upload | Upload PDF/DOCX | M1-N02 |
 | POST | /api/lessons/generate | Trigger AI lesson generation | M1-G03 |

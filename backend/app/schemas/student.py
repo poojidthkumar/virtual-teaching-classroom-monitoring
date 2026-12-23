@@ -69,3 +69,15 @@ class StudentLessonOut(BaseModel):
     lesson_title: str
     completed: bool
     content: LessonContent
+
+
+class TranslatedSentence(BaseModel):
+    source: str
+    text: str
+
+
+class LessonTranslationOut(BaseModel):
+    """AI translation of the approved script, sentence by sentence."""
+    lesson_id: int
+    language: str
+    sentences: list[TranslatedSentence]
