@@ -14,7 +14,7 @@ share one origin and need no CORS setup in the classroom.
 | `/ui/student/` | `karthikeyan/m2-student-frontend/` | Karthikeyan |
 | `/ui/monitoring/` | `girishnath/m2-monitoring-reports-ui/` | Girishnath |
 
-`GET /` redirects to the login page.
+`GET /` opens the home page (`/ui/student/home-ui/`).
 
 ## Files
 
@@ -48,4 +48,4 @@ cd backend
 uvicorn app.main:app --reload
 ```
 
-Open <http://127.0.0.1:8000/> (login page) and <http://127.0.0.1:8000/ui/design/styleguide.html>.
+Open <http://127.0.0.1:8000/> (home page) and <http://127.0.0.1:8000/ui/design/styleguide.html>.
