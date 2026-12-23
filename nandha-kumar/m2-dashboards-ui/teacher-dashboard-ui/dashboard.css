@@ -1,7 +1,4 @@
 /* Teacher Dashboard (M2-N02). Shared styles come from learnx.css. */
-.td-stat { border-top: 4px solid var(--lx-indigo); }
-.td-stat-warn { border-top-color: var(--lx-warning); }
-.td-stat-ok { border-top-color: var(--lx-success); }
 .td-sub { font-size: var(--lx-fs-xs); }
 .td-layout {
   display: grid;
@@ -33,3 +30,17 @@
 @media (max-width: 1100px) {
   .td-layout { grid-template-columns: minmax(0, 1fr); }
 }
+
+.td-hero-actions { margin-top: 16px; }
+.td-hero-link { color: #fff; border: 1.5px solid rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.08); }
+.td-hero-link:hover { background: rgba(255, 255, 255, 0.18); text-decoration: none; }
+.td-flow { margin-top: var(--lx-gap); }
+.td-flow-title { margin: 0 0 12px; font-size: 1.05rem; }
+.td-flow ol { list-style: none; margin: 0; padding: 0; min-height: 42px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 30px; }
+.td-flow li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 10px; font-size: var(--lx-fs-sm); }
+.td-flow .lx-i { color: var(--lx-indigo-600); }
+.td-flow b { font-size: 1.1rem; }
+.td-flow-bar { grid-column: 1 / -1; height: 9px; border-radius: 99px; overflow: hidden; background: var(--lx-indigo-50); }
+.td-flow-bar span { display: block; height: 100%; border-radius: 99px; background: var(--lx-gradient); animation: td-grow 0.9s var(--lx-ease) both; transform-origin: left; }
+@keyframes td-grow { from { transform: scaleX(0); } }
+@media (max-width: 760px) { .td-flow ol { grid-template-columns: minmax(0, 1fr); } }

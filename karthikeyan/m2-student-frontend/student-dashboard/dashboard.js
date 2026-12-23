@@ -19,8 +19,9 @@ export function showError(err) {
   $("page-alert").hidden = false;
 }
 
-function setBar(el, percent) {
-  el.querySelector("span").style.width = `${percent}%`;
+function setRing(el, percent) {
+  el.style.setProperty("--p", percent);
+  $("continue-percent").textContent = `${percent}%`;
   el.setAttribute("aria-valuenow", String(percent));
 }
 
@@ -28,8 +29,14 @@ function renderContinue(c) {
   $("continue").hidden = !c;
   if (!c) return;
   $("continue-lesson").textContent = c.lesson_title;
-  $("continue-meta").textContent = `${c.course_name} · ${c.unit_name} · ${c.percent}% of the course done`;
-  setBar($("continue-bar"), c.percent);
+  $("continue-meta").textContent = `${c.course_name} · ${c.unit_name}`;
+  setRing($("continue-bar"), c.percent);
+  try {
+    // Show the teacher chosen in the lesson view
+    if (localStorage.getItem("learnx.teacher") === "female") {
+      $("continue-teacher").src = $("continue-teacher").src.replace("teacher-male", "teacher-female");
+    }
+  } catch { /* storage is blocked: keep the default teacher */ }
   const href = lessonLink(c.course_id, c.lesson_id);
   const btn = $("continue-btn");
   if (href) { btn.href = href; btn.removeAttribute("aria-disabled"); btn.title = ""; }
@@ -41,7 +48,7 @@ export function courseCard(c) {
   return `
     <article class="lx-card sd-card" data-course="${c.id}">
       <h3>${escapeHtml(c.course_name)}</h3>
-      <div class="sd-card-meta">👩‍🏫 ${escapeHtml(c.teacher_name)} · ${c.approved_lessons} approved lesson${c.approved_lessons === 1 ? "" : "s"}</div>
+      <div class="sd-card-meta"><i class="lx-i" data-icon="people" aria-hidden="true"></i> ${escapeHtml(c.teacher_name)} · ${c.approved_lessons} approved lesson${c.approved_lessons === 1 ? "" : "s"}</div>
       ${c.description ? `<p class="lx-regular lx-muted" style="margin:0">${escapeHtml(c.description)}</p>` : ""}
       ${c.enrolled ? `
         <div class="sd-card-progress">

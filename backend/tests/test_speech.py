@@ -1,0 +1,83 @@
+"""Teacher voice: boy and girl voices in three languages, word times, stored audio. No online calls."""
+import base64
+
+import pytest
+
+from app.api.student_learning import get_speech_service, get_translation_llm
+from app.main import app
+from app.services.speech import VOICES, SpeechUnavailable, speak, word_marks
+from tests.conftest import auth_header
+from tests.test_translation import FakeLLM, get, lesson  # noqa: F401  (fixture)
+
+
+class FakeSpeech:
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, text, voice):
+        self.calls.append((voice, text))
+        return b"ID3" + voice.encode(), [(i * 300, w) for i, w in enumerate(text.split())]
+
+
+@pytest.fixture
+def service():
+    fake = FakeSpeech()
+    app.dependency_overrides[get_speech_service] = lambda: fake
+    app.dependency_overrides[get_translation_llm] = lambda: FakeLLM()
+    yield fake
+    app.dependency_overrides.pop(get_speech_service, None)
+    app.dependency_overrides.pop(get_translation_llm, None)
+
+
+def ask(client, tokens, lesson_id, index, role="student", **params):
+    query = "&".join(f"{k}={v}" for k, v in params.items())
+    return client.get(f"/api/student/lessons/{lesson_id}/speech/{index}?{query}", headers=auth_header(tokens[role]))
+
+
+def test_every_language_has_a_boy_and_a_girl_voice():
+    assert set(VOICES) == {"en", "ta", "te"}
+    names = [v for pair in VOICES.values() for v in (pair["male"], pair["female"])]
+    assert len(set(names)) == 6
+
+
+def test_word_marks_skip_words_read_differently():
+    assert word_marks("The CPU runs 2 apps", [(0, "The"), (200, "CPU"), (500, "runs"), (700, "two"), (900, "apps")]) == [
+        [0, 0], [200, 4], [500, 8], [900, 15]]
+
+
+def test_speech_uses_the_chosen_voice_and_is_stored(client, tokens, lesson, service):  # noqa: F811
+    body = ask(client, tokens, lesson[0], 4, voice="female").json()
+    assert base64.b64decode(body["audio"]) == b"ID3en-IN-NeerjaNeural"
+    assert body["marks"][:2] == [[0, 0], [300, 3]]               # "It needs memory."
+    calls = len(service.calls)
+    assert ask(client, tokens, lesson[0], 4, voice="female").json() == body and len(service.calls) == calls
+    assert ask(client, tokens, lesson[0], 4, voice="male").status_code == 200
+    assert service.calls[-1][0] == "en-IN-PrabhatNeural"
+
+
+def test_translated_speech_needs_the_translation_first(client, tokens, lesson, service):  # noqa: F811
+    assert ask(client, tokens, lesson[0], 0, language="ta").status_code == 404
+    text = get(client, tokens, lesson[0]).json()["sentences"][0]["text"]
+    assert ask(client, tokens, lesson[0], 0, language="ta", voice="male").status_code == 200
+    assert service.calls[-1] == ("ta-IN-ValluvarNeural", text)
+
+
+def test_speech_is_only_for_approved_lessons(client, tokens, lesson, service):  # noqa: F811
+    assert ask(client, tokens, lesson[1], 0).status_code == 404
+    assert ask(client, tokens, lesson[0], 99).status_code == 404
+    assert ask(client, tokens, lesson[0], 0, voice="robot").status_code == 422
+    assert ask(client, tokens, lesson[0], 0, role="teacher").status_code == 403
+    assert service.calls == []
+
+
+def test_service_switched_off(client, tokens, lesson):  # noqa: F811
+    r = ask(client, tokens, lesson[0], 1)
+    assert r.status_code == 503 and "switched off" in r.json()["detail"]
+
+
+def test_failed_speech_is_not_stored():
+    def broken(text, voice):
+        raise SpeechUnavailable("no answer")
+    with pytest.raises(SpeechUnavailable):
+        speak("Never stored", "en", "male", broken)
+    assert speak("Never stored", "en", "male", FakeSpeech())[1] == [[0, 0], [300, 6]]

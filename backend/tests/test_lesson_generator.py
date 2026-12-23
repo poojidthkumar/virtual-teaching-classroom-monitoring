@@ -9,7 +9,7 @@ import pytest
 from app.services.activities_quiz import generate_lesson_package, validate_activities_quiz
 from app.services.lesson_plan import generate_plan, validate_plan
 from app.services.regenerate import regenerate_topic
-from app.services.spoken_script import build_spoken_script, check_script_length, clean_for_speech
+from app.services.spoken_script import build_classroom_script, build_spoken_script, check_script_length, clean_for_speech
 from app.services.validation_retry import call_with_retry, check_schema
 
 GOOD_PLAN = {
@@ -96,4 +96,14 @@ def test_spoken_script_has_title_and_fits_limit():
     script = build_spoken_script(GOOD_PLAN)
     assert script.startswith("Today's lesson is Variables in Python.")
     assert check_script_length(script) == []
-    
+
+
+def test_classroom_script_is_used_only_when_it_is_complete():
+    talk = "Today's lesson is Loops. " + "We repeat the same step many times in a day. " * 12
+    good = talk + "Example 1. A clock ticks. Example 2. A fan turns. Well done!"
+    plain = build_spoken_script(GOOD_PLAN)
+    assert build_classroom_script(lambda m: json.dumps({"script": good}), GOOD_PLAN) == good
+    for bad in ("not json", "[]", json.dumps({"script": talk}), json.dumps({"script": "Example 1. A. Example 2. B."}),
+                json.dumps({"script": good * 9}), json.dumps({"script": None})):
+        assert build_classroom_script(lambda m, bad=bad: bad, GOOD_PLAN) == plain
+

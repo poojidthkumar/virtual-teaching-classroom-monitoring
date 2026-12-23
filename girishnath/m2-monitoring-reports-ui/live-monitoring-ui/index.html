@@ -38,7 +38,7 @@
       <div class="mon-frame" id="mon-frame">
         <video id="mon-video" autoplay muted playsinline hidden></video>
         <div class="mon-idle" id="mon-idle">
-          <span class="mon-idle-icon" aria-hidden="true">📹</span>
+          <i class="lx-i mon-idle-icon" data-icon="camera" aria-hidden="true"></i>
           <b>Camera is off</b>
           <span class="lx-regular">Press Start monitoring to open the classroom camera.</span>
         </div>
@@ -55,9 +55,9 @@
         <button class="lx-btn lx-btn-ghost lx-btn-sm" id="log-clear" type="button">Clear</button>
       </div>
       <div class="lx-row mon-filters" role="group" aria-label="Show event types">
-        <button type="button" class="mon-filter lx-badge" data-kind="hand_raise" aria-pressed="true">✋ Hand raise</button>
-        <button type="button" class="mon-filter lx-badge lx-badge-success" data-kind="speaking" aria-pressed="true">🗣️ Speaking</button>
-        <button type="button" class="mon-filter lx-badge lx-badge-danger" data-kind="phone" aria-pressed="true">📱 Phone</button>
+        <button type="button" class="mon-filter lx-badge" data-kind="hand_raise" aria-pressed="true"><i class="lx-i" data-icon="hand" aria-hidden="true"></i> Hand raise</button>
+        <button type="button" class="mon-filter lx-badge lx-badge-success" data-kind="speaking" aria-pressed="true"><i class="lx-i" data-icon="voice" aria-hidden="true"></i> Speaking</button>
+        <button type="button" class="mon-filter lx-badge lx-badge-danger" data-kind="phone" aria-pressed="true"><i class="lx-i" data-icon="phone" aria-hidden="true"></i> Phone</button>
       </div>
       <p class="lx-muted lx-regular mon-log-empty" id="log-empty">No events yet. Start monitoring to see hand raises, speaking and phone use here.</p>
       <ol class="mon-log-list" id="log-list" aria-live="polite"></ol>
@@ -66,10 +66,10 @@
 
     <!-- Region B: live counters (M2-G02) -->
     <section class="mon-counters lx-grid lx-grid-4" aria-label="Live counters" aria-live="polite">
-      <div class="lx-card lx-stat mon-count" data-kind="hand_raise"><span class="lx-stat-label">✋ Hand raises</span><span class="lx-stat-value" id="count-hand_raise">0</span><span class="mon-now lx-regular" id="now-hand_raise">now: 0</span></div>
-      <div class="lx-card lx-stat mon-count" data-kind="speaking"><span class="lx-stat-label">🗣️ Speaking</span><span class="lx-stat-value" id="count-speaking">0</span><span class="mon-now lx-regular" id="now-speaking">now: 0</span></div>
-      <div class="lx-card lx-stat mon-count" data-kind="phone"><span class="lx-stat-label">📱 Phone use</span><span class="lx-stat-value" id="count-phone">0</span><span class="mon-now lx-regular" id="now-phone">now: 0</span></div>
-      <div class="lx-card lx-stat mon-count" data-kind="students"><span class="lx-stat-label">👥 Students in view</span><span class="lx-stat-value" id="count-students">&ndash;</span><span class="mon-now lx-regular">from the latest frame</span></div>
+      <div class="lx-card lx-stat mon-count" data-kind="hand_raise" data-tone="indigo"><span class="lx-tile"><i class="lx-i" data-icon="hand"></i></span><span class="lx-stat-label">Hand raises</span><span class="lx-stat-value" id="count-hand_raise">0</span><span class="mon-now lx-regular" id="now-hand_raise">now: 0</span></div>
+      <div class="lx-card lx-stat mon-count" data-kind="speaking" data-tone="green"><span class="lx-tile"><i class="lx-i" data-icon="voice"></i></span><span class="lx-stat-label">Speaking</span><span class="lx-stat-value" id="count-speaking">0</span><span class="mon-now lx-regular" id="now-speaking">now: 0</span></div>
+      <div class="lx-card lx-stat mon-count" data-kind="phone" data-tone="red"><span class="lx-tile"><i class="lx-i" data-icon="phone"></i></span><span class="lx-stat-label">Phone use</span><span class="lx-stat-value" id="count-phone">0</span><span class="mon-now lx-regular" id="now-phone">now: 0</span></div>
+      <div class="lx-card lx-stat mon-count" data-kind="students" data-tone="cyan"><span class="lx-tile"><i class="lx-i" data-icon="people"></i></span><span class="lx-stat-label">Students in view</span><span class="lx-stat-value" id="count-students">&ndash;</span><span class="mon-now lx-regular">from the latest frame</span></div>
     </section>
 
     <!-- Region D: behaviour timeline (M2-G06 with the events API) -->

@@ -37,7 +37,7 @@ export function timeline(sentences) {
   return { starts, total };
 }
 
-export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, onLanguage, onNext, onPrev, onQuiz, onDoubt, onMode }) {
+export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, onLanguage, onCharacter, onNext, onPrev, onQuiz, onDoubt, onMode }) {
   const home = stage.parentElement;
   const marker = document.createElement("div");           // keeps the space on the page while the stage is away
   marker.className = "lv-away";
@@ -79,6 +79,7 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
         <span class="lv-time"></span><span class="lv-chapter"></span>
         <button data-do="doubt" type="button" aria-label="Ask a Doubt" title="Ask a Doubt">${icon("hand")}</button>
         <button data-do="captions" type="button" aria-label="Captions" aria-pressed="false" title="Captions (c)">${icon("captions")}</button>
+        <button data-do="character" class="lv-who" type="button"></button>
         <select class="lv-pick-language" aria-label="Lesson language" title="Lesson language">${Object.entries(languages).map(([code, name]) => `<option value="${code}">${name}</option>`).join("")}</select>
         <select class="lv-pick-speed" aria-label="Playback speed" title="Playback speed">${speeds.map((s) => `<option value="${s}">${s}x</option>`).join("")}</select>
         <button data-do="mini" type="button" aria-label="Mini player" title="Mini player (i)">${icon("mini")}</button>
@@ -172,6 +173,7 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
     prev: onPrev, next: onNext,
     voice: () => player.setVoice(!player.state.voice),
     captions: () => setCaptions(!captions),
+    character: onCharacter,
     quiz: () => { setMode("page"); onQuiz(); },
     doubt: () => { const wasPlaying = state.playing; setMode("page"); onDoubt(wasPlaying); },
   };
@@ -230,7 +232,7 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
     seek.style.setProperty("--lv-pos", `${lesson.total ? (now / lesson.total) * 100 : 0}%`);
     const section = lesson.sections.findLast((s) => s.start <= state.index);
     // Text that changes rarely is written only when needed.
-    const signature = [mode, state.playing, state.ended, state.voice, state.voiceAvailable, state.speed, section?.title, clock(now), captions].join("|");
+    const signature = [mode, state.playing, state.loading, state.ended, state.voice, state.voiceAvailable, state.speed, section?.title, clock(now), captions].join("|");
     if (signature !== shown) {
       shown = signature;
       const spoken = state.voice && state.voiceAvailable;
@@ -245,7 +247,8 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
       voice.innerHTML = icon(spoken ? "sound" : "mute");
       voice.disabled = !state.voiceAvailable;
       voice.setAttribute("aria-label", spoken ? "Turn the voice off" : "Turn the voice on");
-      voice.title = state.voiceAvailable ? "Voice (m)" : "This browser has no speech voice";
+      voice.title = state.voiceAvailable ? "Voice (m)" : "No voice is available";
+      stage.classList.toggle("lv-waiting", state.loading);
       $(".lv-time").textContent = `${clock(now)} / ${clock(lesson.total)}`;
       $(".lv-chapter").textContent = section ? section.title : "";
       $(".lv-pick-speed").value = String(state.speed);
@@ -263,6 +266,12 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
     get mode() { return mode; },
     open: actions.open,
     setCaptions,
+    showCharacter(kind) {
+      const button = $(".lv-who");
+      button.innerHTML = `<img src="img/face-${kind}.webp" alt="">`;
+      button.title = kind === "male" ? "Change to the female teacher" : "Change to the male teacher";
+      button.setAttribute("aria-label", button.title);
+    },
     showLanguage(code) { $(".lv-pick-language").value = code; },
     /* A short message over the video: "" hides it, seconds = 0 keeps it. */
     notice(text, seconds = 0) {

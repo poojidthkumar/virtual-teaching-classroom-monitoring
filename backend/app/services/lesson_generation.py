@@ -16,7 +16,7 @@ from app.models.generation import JOB_ACTIVE, JOB_COMPLETED, JOB_FAILED, JOB_RUN
 from app.models.lesson import LESSON_DRAFT, Lesson, LessonApproval, Topic
 from app.services.activities_quiz import generate_lesson_package
 from app.services.llm_client import LLMAuthError
-from app.services.spoken_script import build_spoken_script
+from app.services.spoken_script import build_classroom_script
 
 logger = logging.getLogger("app.generation")
 ATTEMPTS_PER_TOPIC = 2
@@ -41,7 +41,7 @@ def generate_topic_package(llm_call, course_name: str, topic: Topic) -> dict:
     for _ in range(ATTEMPTS_PER_TOPIC):
         try:
             package = generate_lesson_package(llm_call, course_name, topic.unit_name, topic.topic_name, objectives)
-            package["spoken_script"] = build_spoken_script(package)
+            package["spoken_script"] = build_classroom_script(llm_call, package)
             package["objectives"] = objectives
             return package
         except LLMAuthError:

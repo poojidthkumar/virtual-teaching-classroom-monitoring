@@ -9,19 +9,19 @@ export const ROUTES = {
   styleguide:     { path: "/ui/design/styleguide.html",                            title: "Design System",         ready: true },
 
   // Teacher (Nandha: dashboards; Girishnath: monitoring and reports)
-  teacherHome:    { path: "/ui/dashboards/teacher-dashboard-ui/",                  title: "Dashboard",             icon: "📊", ready: true },
-  syllabusUpload: { path: "/ui/dashboards/syllabus-upload-ui/",                    title: "Syllabus Upload",       icon: "📄", ready: true },
-  aiProgress:     { path: "/ui/dashboards/ai-progress-ui/",                        title: "AI Generation",         icon: "⚙️", ready: true },
-  lessonReview:   { path: "/ui/dashboards/lesson-review-approval-ui/",             title: "Lesson Review",         icon: "🤖", ready: true },
-  liveMonitoring: { path: "/ui/monitoring/live-monitoring-ui/",                    title: "Live Monitoring",       icon: "📹", ready: true },
-  reports:        { path: "/ui/monitoring/reports-analytics-ui/",                  title: "Reports & Analytics",   icon: "📈", ready: false },
+  teacherHome:    { path: "/ui/dashboards/teacher-dashboard-ui/",                  title: "Dashboard",             icon: "dashboard", ready: true },
+  syllabusUpload: { path: "/ui/dashboards/syllabus-upload-ui/",                    title: "Syllabus Upload",       icon: "upload", ready: true },
+  aiProgress:     { path: "/ui/dashboards/ai-progress-ui/",                        title: "AI Generation",         icon: "spark", ready: true },
+  lessonReview:   { path: "/ui/dashboards/lesson-review-approval-ui/",             title: "Lesson Review",         icon: "review", ready: true },
+  liveMonitoring: { path: "/ui/monitoring/live-monitoring-ui/",                    title: "Live Monitoring",       icon: "camera", ready: true },
+  reports:        { path: "/ui/monitoring/reports-analytics-ui/",                  title: "Reports & Analytics",   icon: "chart", ready: false },
 
   // Student (Karthikeyan)
-  studentHome:    { path: "/ui/student/student-dashboard/",                        title: "My Dashboard",          icon: "📚", ready: true },
-  lessonView:     { path: "/ui/student/student-lesson-view/",                      title: "Lesson View",           icon: "🎓", ready: true },
+  studentHome:    { path: "/ui/student/student-dashboard/",                        title: "My Dashboard",          icon: "book", ready: true },
+  lessonView:     { path: "/ui/student/student-lesson-view/",                      title: "Lesson View",           icon: "play", ready: true },
 
   // Admin (Nandha)
-  adminHome:      { path: "/ui/dashboards/admin-device-status-ui/",                title: "Users & Devices",       icon: "🛠️", ready: false },
+  adminHome:      { path: "/ui/dashboards/admin-device-status-ui/",                title: "Users & Devices",       icon: "tools", ready: false },
 };
 
 /* Sidebar menu per role, in display order. */

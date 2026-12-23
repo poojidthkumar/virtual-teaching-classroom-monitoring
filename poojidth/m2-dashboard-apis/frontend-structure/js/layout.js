@@ -15,12 +15,37 @@ function escapeHtml(value) {
 
 function navItem(name, active) {
   const route = ROUTES[name];
-  const label = `<span aria-hidden="true">${route.icon || "•"}</span>${escapeHtml(route.title)}`;
+  const label = `<i class="lx-i" data-icon="${route.icon}" aria-hidden="true"></i>${escapeHtml(route.title)}`;
   if (!route.ready) {
     return `<span class="lx-nav-soon" title="Coming in a later task">${label}<span class="lx-badge lx-badge-muted">Soon</span></span>`;
   }
   const current = name === active ? ' aria-current="page"' : "";
   return `<a href="${route.path}"${current}>${label}</a>`;
+}
+
+/* Numbers of the stat cards count up when the data arrives. Later changes show at once. */
+function setupCounters(main) {
+  if (!main || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const box of main.querySelectorAll(".lx-stat-value")) {
+    const watch = new MutationObserver(() => {
+      const [, value, unit] = /^(\d+)(%?)$/.exec(box.textContent.trim()) || [];
+      if (value === undefined) return;
+      watch.disconnect();
+      const goal = Number(value);
+      if (goal < 2) return;
+      const begun = performance.now();
+      let shown = "";
+      const step = (now) => {
+        if (shown && box.textContent !== shown) return;        // the page wrote a newer value
+        const part = Math.min(1, (now - begun) / 700);
+        shown = `${Math.round(goal * (1 - (1 - part) ** 3))}${unit}`;
+        box.textContent = shown;
+        if (part < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+    watch.observe(box, { childList: true, characterData: true, subtree: true });
+  }
 }
 
 /* On small screens the sidebar is a drawer opened by the menu button. */
@@ -92,6 +117,7 @@ export function renderShell({ user, active, title }) {
   if (title) document.title = `${title} · LearnX`;
   app.querySelector("#lx-logout").addEventListener("click", logout);
   setupDrawer(app, main);
+  setupCounters(main);
   return app;
 }
 

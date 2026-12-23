@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     llm_url: str = "https://api.groq.com/openai/v1/chat/completions"
     llm_model: str = "openai/gpt-oss-120b"
 
+    # Voice of the virtual teacher (online service, see app/services/speech.py)
+    tts_enabled: bool = True
+    speech_dir: str = "media/speech"
+
     # JWT authentication
     log_level: str = "INFO"
     log_file: str = "logs/app.log"

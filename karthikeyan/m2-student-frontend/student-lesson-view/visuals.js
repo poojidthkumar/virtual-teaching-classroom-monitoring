@@ -3,9 +3,10 @@
  * teacher shows a short animation that fits the sentence being explained.
  *
  *   const visuals = createVisuals(canvas);
- *   visuals.show({ sentence, topic });  visuals.setPlaying(true);
+ *   visuals.show({ sentence, topic, kind });  visuals.follow(0.6);  visuals.setPlaying(true);
  *
- * The scene is chosen from the English words of the approved lesson, so no
+ * A long sentence has several beats, each with its own picture, and the same picture
+ * is never shown twice in a row. The scene is chosen from the English words of the approved lesson, so no
  * video files or internet are needed. Drawn on a 640 x 360 canvas.
  */
 const W = 640;
@@ -45,18 +46,41 @@ const RULES = {
   shield: /\b(errors?|exceptions?|protect\w*|secur\w*|safe\w*|permission\w*|locks?|deadlock\w*|passwords?|prevent\w*|fail\w*|crash\w*)\b/g,
   speed: /\b(fast\w*|quick\w*|speeds?|efficien\w*|performance|slow\w*|seconds?|minutes?|fair\w*|saves? time|delay)\b/g,
   database: /\b(databases?|tables?|records?|quer\w+|sql|rows?|columns?)\b/g,
+  code: /\b(code|coding|python|syntax|print\w*|statements?|keywords?|comments?|scripts?|compil\w*|interpret\w*|indent\w*|import\w*)\b/g,
+  devices: /\b(computers?|laptops?|hardware|keyboards?|mouse|printers?|devices?|screens?|monitors?|drivers?|phones?|mobiles?)\b/g,
+  cloud: /\b(cloud|upload\w*|download\w*|backup\w*|remote|sync\w*)\b/g,
+  chart: /\b(marks|percent\w*|average|total|graphs?|charts?|increas\w*|grow\w*|data|statistics|count\w*)\b/g,
   tree: /\b(class(es)?|objects?|types?|kinds?|categor\w*|inherit\w*|structure|parts?|divided|groups?|levels?|modules?)\b/g,
 };
 
+const SPARE = ["ideas", "spotlight", "people", "steps"];       // for sentences without a special word
+
 export function sceneFor(sentence, recent = []) {
   const text = sentence.toLowerCase();
-  if (/^(today|welcome|hello)\b/.test(text)) return "title";
+  if (/^today/.test(text)) return "title";
+  if (/^(welcome|hello)\b/.test(text)) return "welcome";
   const scores = Object.entries(RULES).map(([name, rule], i) => {
     const found = (text.match(rule) || []).length;
     // A scene that was just shown must fit clearly better to come again.
-    return [name, found ? found * 10 - i * 0.1 - (recent.at(-1) === name ? 6 : 0) - (recent.at(-2) === name ? 2 : 0) : 0];
+    return [name, found ? found * 10 - i * 0.1 - (recent.at(-1) === name ? 1000 : 0) - (recent.at(-2) === name ? 6 : 0) : 0];
   }).sort((a, b) => b[1] - a[1]);
-  return scores[0][1] > 0 ? scores[0][0] : "ideas";
+  if (scores[0][1] > 0) return scores[0][0];
+  if (/\?\W*$/.test(text) && recent.at(-1) !== "question") return "question";
+  return SPARE.find((name) => !recent.slice(-3).includes(name)) || SPARE[0];
+}
+
+/* Parts of a sentence that get their own picture: cut at commas and joining words. */
+export function beatsOf(sentence) {
+  const parts = sentence.split(/(?<=[,;:])\s+|\s+(?=(?:and|but|so|because|while|then|which|when)\s)/);
+  const beats = [];
+  let start = 0;
+  for (const part of parts) {
+    const last = beats[beats.length - 1];
+    if (last && (last.text.length < 34 || part.length < 22)) last.text += ` ${part}`;
+    else beats.push({ text: part, start: start / sentence.length });
+    start += part.length + 1;
+  }
+  return beats.slice(0, 4);
 }
 
 /* ---------- Drawing helpers ---------- */
@@ -206,6 +230,52 @@ const SCENES = {
     kids.forEach((w, i) => { const x = 40 + gap * (i + 0.5), k = ease((t - 0.3 - i * 0.22) / 0.4); d.path([[320, 116], [320, mix(116, 162, clamp(k * 3))], [mix(320, x, clamp(k * 3 - 1)), 162]], C.dim, 3); if (k > 0.66) d.path([[x, 162], [x, 200]], C.dim, 3); d.at(x, 234 + 4 * Math.sin(t * 2 + i), pop(t, 0.6 + i * 0.22), () => { d.box(-gap / 2 + 8, -34, gap - 16, 68, "#182a63", { line: HUES[i], width: 4 }); d.text(w, 0, 1, 22, C.ink, gap - 30); }); });
     d.at(320, 82, pop(t, 0), () => { d.box(-130, -34, 260, 68, C.indigo, { r: 34 }); d.text(topic, 0, 1, 24, C.dark, 230); });
   },
+  welcome(d, g, t, { topic }) {
+    for (let i = 0; i < 7; i++) { const x = 68 + i * 84, y = 236 + 9 * Math.abs(Math.sin(t * 3 + i)); d.person(x, y, 1.15 * pop(t, i * 0.09), HUES[i % 5]); }
+    d.box(150, 44, 340, 122, "#123d38", { r: 10, line: "#c98a4b", width: 8 }); d.at(320, 92, pop(t, 0.25), () => d.text("Welcome!", 0, 0, 40)); d.text(topic, 320, 138, 19, "#a7f3d0", 300);
+  },
+  question(d, g, t, { words }) {
+    for (let i = 0; i < 3; i++) { const v = (t * 0.45 + i / 3) % 1; g.globalAlpha = 1 - v; d.dot(320, 160, 60 + v * 130, null, HUES[i]); g.globalAlpha = 1; }
+    d.at(320, 160, pop(t, 0) * (1 + 0.04 * Math.sin(t * 4)), () => { d.dot(0, 0, 66, C.amber); d.text("?", 0, 4, 92, C.dark); }, 0.08 * Math.sin(t * 2.4));
+    words.slice(0, 2).forEach((w, i) => d.at(i ? 540 : 100, 160, pop(t, 0.35 + i * 0.25), () => { d.box(-76, -26, 152, 52, "#182a63", { r: 26, line: HUES[i] }); d.text(w, 0, 1, 21, C.ink, 132); }));
+  },
+  spotlight(d, g, t, { words, topic }) {
+    const list = words.length ? words : [topic], n = Math.floor(t / 1.1) % list.length, v = t % 1.1;
+    g.save(); g.globalAlpha *= 0.22; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(320 + s * 300, 0); g.lineTo(320 - s * 40 + 90 * Math.sin(t), 330); g.lineTo(320 + s * 90 + 90 * Math.sin(t), 330); g.closePath(); g.fillStyle = HUES[n % 5]; g.fill(); } g.restore();
+    d.at(320, 164, pop(v, 0, 0.35), () => d.text(list[n], 0, 0, 58, C.ink, 540)); d.path([[320 - 150 * ease(v / 0.5), 214], [320 + 150 * ease(v / 0.5), 214]], HUES[n % 5], 7);
+    list.forEach((_, i) => d.dot(320 + (i - (list.length - 1) / 2) * 26, 290, 6, i === n ? C.cyan : "#33478c"));
+  },
+  people(d, g, t, { words }) {
+    d.box(196, 40, 248, 116, "#1c2f70", { r: 10, line: C.cyan, width: 4 }); d.text(words[Math.floor(t / 1.6) % Math.max(1, words.length)] || "lesson", 320, 98, 34, C.ink, 214);
+    d.person(150, 128, 1.7, C.indigo); d.path([[176, 118], [mix(196, 226, 0.5 + 0.5 * Math.sin(t * 2)), 92]], C.amber, 4);
+    for (let i = 0; i < 8; i++) { const up = Math.sin(t * 1.4 + i * 2.1) > 0.75; const x = 86 + i * 67, y = 276 + (i % 2) * 22; d.person(x, y, 1.05, HUES[i % 5]); if (up) d.path([[x + 18, y - 4], [x + 25, y - 42]], "#e0a77c", 7); }
+  },
+  steps(d, g, t, { words, topic }) {
+    const list = [...words, topic].slice(0, 4), w = 520 / list.length;
+    list.forEach((name, i) => { const x = 60 + i * w, y = 262 - i * 52, k = ease((t - i * 0.4) / 0.45); d.box(x, 320 - (320 - y) * k, w - 10, (320 - y) * k, "#22377f", { r: 8, line: HUES[i], width: 3 }); if (k > 0.8) d.text(name, x + w / 2 - 5, y + 26, 20, C.ink, w - 26); });
+    const p = (t * 0.7) % list.length, i = Math.floor(p), f = p - i; d.person(60 + (i + 0.5) * w + (f > 0.7 && i < list.length - 1 ? ((f - 0.7) / 0.3) * w : 0), 228 - i * 52 - (f > 0.7 && i < list.length - 1 ? ((f - 0.7) / 0.3) * 52 + 26 * Math.sin(((f - 0.7) / 0.3) * Math.PI) : 0), 1.05, C.amber);
+  },
+  code(d, g, t, { words }) {
+    d.box(96, 42, 448, 276, "#0a1130", { r: 14, line: "#3b4f94", width: 3 }); [C.rose, C.amber, C.green].forEach((c, i) => d.dot(122 + i * 22, 64, 6.5, c));
+    const lines = [["name = ", '"Ravi"'], [`${(words[0] || "value").toLowerCase().replace(/\W/g, "_")} = `, "10"], ["for i in ", "range(3):"], ["    print", "(name)"]];
+    let left = Math.floor(t * 17) % 92;
+    lines.forEach(([a, b], i) => { const shown = Math.min(left, a.length + b.length); left -= shown; g.font = '700 23px "Cascadia Code", Consolas, monospace'; g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = C.ink; g.fillText(a.slice(0, shown), 152, 112 + i * 40); const wide = g.measureText(a).width; g.fillStyle = [C.green, C.amber, C.cyan, C.rose][i]; if (shown > a.length) g.fillText(b.slice(0, shown - a.length), 152 + wide, 112 + i * 40); g.fillStyle = "#41528f"; g.fillText(String(i + 1), 118, 112 + i * 40); if (shown > 0 && shown < a.length + b.length && t % 0.6 < 0.4) d.box(154 + g.measureText((a + b).slice(0, shown)).width, 100 + i * 40, 3, 24, C.cyan, { r: 1 }); });
+    if (left > 4) { d.path([[118, 268], [522, 268]], "#26356f", 2); d.text("Ravi  Ravi  Ravi", 210, 292, 20, C.green, 300); }
+  },
+  devices(d, g, t, { words }) {
+    d.box(196, 56, 248, 156, "#0f1c47", { line: C.cyan, width: 5 }); d.box(296, 212, 48, 22, C.dim, { r: 2 }); d.box(256, 232, 128, 9, C.dim, { r: 4 }); for (let i = 0; i < 6; i++) { const h = 20 + 66 * Math.abs(Math.sin(t * 1.6 + i)); d.box(220 + i * 35, 194 - h, 24, h, HUES[i % 5], { r: 4 }); }
+    d.box(206, 262, 178, 46, "#22377f", { r: 8, line: "#3b4f94" }); for (let i = 0; i < 16; i++) d.box(216 + (i % 8) * 20.5, 269 + Math.floor(i / 8) * 18, 15, 12, Math.floor(t * 7) % 16 === (i * 7) % 16 ? C.amber : "#5a78dd", { r: 3 }); d.at(424 + 7 * Math.sin(t * 2), 286, 1, () => { d.box(-14, -22, 28, 44, C.ink, { r: 14 }); d.path([[0, -14], [0, -6]], C.dim, 3); });
+    d.box(486, 104, 104, 60, "#22377f", { line: C.green }); const paper = (t * 30) % 52; d.box(504, 158, 68, paper, C.ink, { r: 2 }); d.box(66, 84, 66, 118, "#0f1c47", { r: 12, line: C.amber, width: 4 }); d.dot(99, 143, 15 + 4 * Math.sin(t * 5), C.rose); d.text(words[0] || "computer", 99, 236, 18, C.ink, 150);
+  },
+  cloud(d, g, t, { words }) {
+    g.fillStyle = "#5a78dd"; for (const [x, y, r] of [[250, 120, 48], [312, 92, 62], [382, 116, 52], [320, 134, 52]]) d.dot(x, y + 4 * Math.sin(t * 1.4), r, "#5a78dd"); d.box(228, 120 + 4 * Math.sin(t * 1.4), 184, 48, "#5a78dd", { r: 24 }); d.text(words[0] || "cloud", 316, 122 + 4 * Math.sin(t * 1.4), 26, C.ink, 180);
+    [130, 320, 510].forEach((x, i) => { d.box(x - 42, 262, 84, 54, "#0f1c47", { line: HUES[i], width: 3.5 }); for (let k = 0; k < 3; k++) { const v = (t * 0.6 + k / 3 + i * 0.13) % 1, up = i !== 1, y = up ? mix(256, 178, v) : mix(178, 256, v); g.globalAlpha = Math.sin(v * Math.PI); d.at(mix(x, 320, up ? v * 0.8 : 0.8 - v * 0.8), y, 1, () => d.box(-8, -6, 16, 12, HUES[i], { r: 3 })); g.globalAlpha = 1; } });
+  },
+  chart(d, g, t, { words }) {
+    d.path([[110, 48], [110, 280], [552, 280]], C.dim, 4); const heights = [70, 110, 92, 150, 186], points = [];
+    heights.forEach((h, i) => { const k = ease((t - i * 0.18) / 0.6), x = 138 + i * 82, live = h * k * (1 + 0.05 * Math.sin(t * 2 + i)); d.box(x, 278 - live, 54, live, HUES[i], { r: 7 }); points.push([x + 27, 262 - live]); });
+    const seen = Math.min(5, 1 + Math.floor(t / 0.5)); if (seen > 1) d.path(points.slice(0, seen), C.ink, 4); points.slice(0, seen).forEach(([x, y]) => d.dot(x, y, 6, C.ink)); d.text(words.slice(0, 2).join(" · ") || "data", 330, 314, 21, C.ink, 400);
+  },
   ideas(d, g, t, { words, topic }) {
     const list = (words.length ? words : [topic]).slice(0, 5);
     list.forEach((w, i) => { const a = (i / list.length) * Math.PI * 2 - Math.PI / 2 + Math.sin(t * 0.4) * 0.12, x = 320 + Math.cos(a) * 214, y = 178 + Math.sin(a) * 116, k = ease((t - 0.3 - i * 0.3) / 0.4); d.path([[320, 178], [mix(320, x, k), mix(178, y, k)]], HUES[i], 3); const v = (t * 0.6 + i * 0.2) % 1; if (k === 1) d.dot(mix(320, x, v), mix(178, y, v), 5, C.ink); d.at(x, y, pop(t, 0.6 + i * 0.3), () => { d.box(-72, -24, 144, 48, "#182a63", { r: 24, line: HUES[i], width: 3.5 }); d.text(w, 0, 1, 20, C.ink, 124); }); });
@@ -224,6 +294,21 @@ export function createVisuals(canvas, { reducedMotion = false } = {}) {
   let last = 0;
   let frame = 0;
   const recent = [];
+  let beats = [];
+  let beat = 0;
+  let clear = false;            // black background, for the hologram
+
+  function start(text, topic, kind) {
+    const fixed = { greet: "welcome", topic: "title", listen: "people", link: "spotlight", check: "question", close: "steps" }[kind];
+    const name = fixed || sceneFor(text, recent);
+    const words = fixed ? { link: ["Example", topic], close: ["Activities", "Questions"], check: ["Doubt?", "Ask!"] }[kind] || [topic] : keywords(text);
+    recent.push(name);
+    if (recent.length > 4) recent.shift();
+    old = scene;
+    scene = { name, topic, words, time: reducedMotion ? 2.5 : 0 };
+    if (shown) draw();
+    run();
+  }
 
   function paint(item, alpha, shift) {
     g.save();
@@ -237,9 +322,13 @@ export function createVisuals(canvas, { reducedMotion = false } = {}) {
     const [w, h] = [Math.round(W * scale), Math.round(H * scale)];
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     g.setTransform(w / W, 0, 0, h / H, 0, 0);
-    const sky = g.createLinearGradient(0, 0, W, H);
-    sky.addColorStop(0, "#101d4d"); sky.addColorStop(1, "#0a1234");
-    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    if (clear) g.fillStyle = "#000";
+    else {
+      g.fillStyle = g.createLinearGradient(0, 0, W, H);
+      g.fillStyle.addColorStop(0, "#101d4d");
+      g.fillStyle.addColorStop(1, "#0a1234");
+    }
+    g.fillRect(0, 0, W, H);
     if (!scene) return;
     // The new scene slides in while the old one leaves, as a cut in a video.
     const enter = reducedMotion ? 1 : ease(scene.time / 0.45);
@@ -263,19 +352,21 @@ export function createVisuals(canvas, { reducedMotion = false } = {}) {
   return {
     get scene() { return scene?.name; },
     /* sentence and topic are the English originals, whatever language is spoken. */
-    show({ sentence, topic }) {
-      const name = sceneFor(sentence, recent);
-      recent.push(name);
-      if (recent.length > 4) recent.shift();
-      old = scene;
-      scene = { name, topic, words: keywords(sentence), time: reducedMotion ? 2.5 : 0 };
-      if (shown) draw();
-      run();
+    show({ sentence, topic, kind }) {
+      beats = beatsOf(sentence).map((b) => ({ ...b, topic, kind }));
+      beat = 0;
+      if (beats.length) start(beats[0].text, topic, kind);
     },
+    /* How much of the sentence is spoken (0 to 1): moves on to the next picture. */
+    follow(part) {
+      const next = beats.findLastIndex((b) => b.start <= part);
+      if (next > beat) { beat = next; start(beats[beat].text, beats[beat].topic, beats[beat].kind); }
+    },
+    setClear(on) { clear = on; if (shown) draw(); },
     setPlaying(on) { if (on !== playing) { playing = on; last = performance.now(); run(); } },
     setShown(on) { shown = on; last = performance.now(); if (on) draw(); run(); },
     /* Jump to a moment of the scene: used by tests and still pictures. */
     drawAt(time) { if (scene) { scene.time = time; old = null; draw(); } },
-    reset() { recent.length = 0; scene = old = null; },
+    reset() { recent.length = 0; beats = []; scene = old = null; },
   };
 }

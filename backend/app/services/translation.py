@@ -20,8 +20,11 @@ ATTEMPTS = 2
 _ABBREVIATION = re.compile(r"\b(?:e\.g|i\.e|etc|vs|Dr|Mr|Mrs|Ms|Prof|Fig|No)\.$", re.IGNORECASE)
 _EXAMPLE = re.compile(r"^Example (\d+)\.\s*", re.IGNORECASE)
 
-PROMPT = """You translate lessons for polytechnic students in India into simple spoken {language}.
-Translate each English sentence into natural {language} that a friendly teacher would say in class.
+PROMPT_VERSION = "2"      # change it to translate stored lessons again
+
+PROMPT = """You are a friendly polytechnic teacher in India, explaining a lesson aloud in {language}.
+Say each English sentence the way a real teacher speaks in class: everyday spoken {language}
+(not formal written or textbook {language}), short, warm and easy to follow.
 Rules:
 - Write in the {language} script. Keep common technical words that students know in English
   (CPU, process, memory, Python, loop) in English letters.

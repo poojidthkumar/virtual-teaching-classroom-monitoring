@@ -42,6 +42,8 @@ from app.schemas.lesson import (
 )
 from app.services.lesson_content import read_content
 from app.services.lesson_generation import generate_topic_package
+from app.services.llm_client import call_llm
+from app.services.teaching import queue_translations
 
 router = APIRouter(
     prefix="/api/teacher",
@@ -153,6 +155,7 @@ def approve_lesson(lesson_id: int, current_user: User = Depends(get_current_user
     lesson.approval.approved_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(lesson)
+    queue_translations(lesson.id, call_llm)      # Tamil and Telugu, in the background
     return _out(lesson)
 
 
