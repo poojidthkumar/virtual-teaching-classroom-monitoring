@@ -76,3 +76,15 @@ class LessonApproval(BaseModel):
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
     lesson: Mapped[Lesson] = relationship(back_populates="approval")
+
+
+class LessonTranslation(BaseModel):
+    """AI translation of an approved lesson script, made once per language."""
+
+    __tablename__ = "lesson_translations"
+    __table_args__ = (UniqueConstraint("lesson_id", "language", name="uq_translation_lesson_language"),)
+
+    lesson_id: Mapped[int] = mapped_column(ForeignKey("lessons.id", ondelete="CASCADE"), index=True)
+    language: Mapped[str] = mapped_column(String(5))
+    source_hash: Mapped[str] = mapped_column(String(64))     # the script it was made from
+    sentences: Mapped[str] = mapped_column(Text)             # JSON list of {"source", "text"}
