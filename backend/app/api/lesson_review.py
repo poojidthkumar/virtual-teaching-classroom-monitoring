@@ -40,6 +40,7 @@ from app.schemas.lesson import (
     RejectRequest,
     UnitLessons,
 )
+from app.services.lesson_content import read_content
 from app.services.lesson_generation import generate_topic_package
 
 router = APIRouter(
@@ -54,20 +55,6 @@ LOCKED_MESSAGE = "This lesson is approved and locked. Approved lessons cannot be
 
 def _status(lesson: Lesson) -> str:
     return lesson.approval.status if lesson.approval else LESSON_DRAFT
-
-
-def _content(lesson: Lesson) -> LessonContent:
-    try:
-        data = json.loads(lesson.lesson_content or "{}")
-    except json.JSONDecodeError:
-        data = {"explanation": lesson.lesson_content or ""}
-    if not isinstance(data, dict):
-        data = {}
-    allowed = LessonContent.model_fields.keys()
-    try:
-        return LessonContent(**{k: v for k, v in data.items() if k in allowed})
-    except ValueError:
-        return LessonContent(explanation=str(data.get("explanation", "")))
 
 
 def _own_lesson(db: Session, lesson_id: int, teacher: User) -> Lesson:
@@ -90,7 +77,7 @@ def _out(lesson: Lesson) -> LessonOut:
         lesson_title=lesson.lesson_title, status=status,
         feedback=lesson.approval.feedback if lesson.approval else None,
         approved_at=lesson.approval.approved_at if lesson.approval else None,
-        locked=status == LESSON_APPROVED, content=_content(lesson), updated_at=lesson.updated_at,
+        locked=status == LESSON_APPROVED, content=read_content(lesson), updated_at=lesson.updated_at,
     )
 
 
@@ -143,7 +130,7 @@ def update_lesson(
     if "lesson_title" in changes:
         lesson.lesson_title = changes.pop("lesson_title").strip()
     if changes:
-        content = _content(lesson).model_dump()
+        content = read_content(lesson).model_dump()
         content.update(changes)
         lesson.lesson_content = json.dumps(LessonContent(**content).model_dump(), ensure_ascii=False)
     lesson.approval.status = LESSON_DRAFT     # an edited rejected lesson goes back to draft
@@ -158,7 +145,7 @@ def approve_lesson(lesson_id: int, current_user: User = Depends(get_current_user
     lesson = _own_lesson(db, lesson_id, current_user)
     if _status(lesson) == LESSON_APPROVED:
         raise HTTPException(409, "This lesson is already approved")
-    if not _content(lesson).explanation.strip():
+    if not read_content(lesson).explanation.strip():
         raise HTTPException(422, "Add an explanation before approving the lesson")
     lesson.approval.status = LESSON_APPROVED
     lesson.approval.teacher_id = current_user.id

@@ -1,4 +1,6 @@
 """Student Dashboard, enrollment and approved-only lessons (M2-P04)."""
+import json
+
 import pytest
 
 from app.db.session import SessionLocal
@@ -93,3 +95,31 @@ def test_role_guard(client, tokens, course):
     assert client.get("/api/student/dashboard").status_code == 401
     assert client.get("/api/student/dashboard", headers=auth_header(tokens["teacher"])).status_code == 403
     assert client.post(f"/api/student/courses/{course['os']}/enroll", headers=auth_header(tokens["admin"])).status_code == 403
+
+
+def test_open_lesson_returns_content_and_sets_continue_learning(client, tokens, course):
+    first, second, draft, rejected, _ = course["lessons"]
+    with SessionLocal() as db:
+        db.get(Lesson, second).lesson_content = json.dumps({
+            "explanation": "A process is a running program.", "examples": ["A browser tab."], "activities": ["Draw it"],
+            "quiz": [{"question": "What is a process?", "options": ["a", "b", "c", "d"], "answer": 1}],
+            "spoken_script": "Today's lesson is Processes."})
+        db.commit()
+    url = f"/api/student/lessons/{second}"
+    assert client.get(url, headers=S(tokens)).status_code == 404                    # not enrolled
+    client.post(f"/api/student/courses/{course['os']}/enroll", headers=S(tokens))
+
+    body = client.get(url, headers=S(tokens)).json()
+    assert body["lesson_title"] == "Lesson 1" and body["course_name"] == "Operating Systems"
+    assert body["teacher_name"] == "Test Teacher" and body["completed"] is False
+    assert body["content"]["spoken_script"] == "Today's lesson is Processes."
+    assert body["content"]["quiz"][0]["answer"] == 1
+    # The opened lesson becomes "Continue learning", ahead of the first unfinished one
+    d = client.get("/api/student/dashboard", headers=S(tokens)).json()
+    assert d["continue_learning"]["lesson_id"] == second
+
+    client.post(f"{url}/complete", headers=S(tokens))
+    assert client.get(url, headers=S(tokens)).json()["completed"] is True
+    for hidden in (draft, rejected, 999):
+        assert client.get(f"/api/student/lessons/{hidden}", headers=S(tokens)).status_code == 404
+    assert client.get(url, headers=auth_header(tokens["teacher"])).status_code == 403

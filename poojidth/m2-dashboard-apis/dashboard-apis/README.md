@@ -56,6 +56,7 @@ Tests: `backend/tests/test_approval.py` (replaces the placeholder that was skipp
 | `GET /api/student/courses/catalog` | Courses that have at least one approved lesson, with `enrolled` flag (enrollment list) |
 | `POST /api/student/courses/{id}/enroll` / `DELETE ...` | Enroll (201, 409 if already) / leave (204) |
 | `GET /api/student/courses/{id}/lessons` | **Approved lessons only**, by unit, with `completed`; 404 unless enrolled |
+| `GET /api/student/lessons/{id}` | Content of an approved lesson for the Lesson View (M2-K05); records it as last opened |
 | `POST /api/student/lessons/{id}/complete` | Marks an approved lesson of an enrolled course completed (idempotent) |
 
 Completion % = completed approved lessons ÷ approved lessons. Draft, pending and rejected lessons

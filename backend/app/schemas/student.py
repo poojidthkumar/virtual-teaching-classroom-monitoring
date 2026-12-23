@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from app.schemas.lesson import LessonContent
+
 
 class StudentCourse(BaseModel):
     id: int
@@ -54,3 +56,16 @@ class StudentCourseLessons(BaseModel):
     course_name: str
     percent: int
     units: list[StudentUnit]
+
+
+class StudentLessonOut(BaseModel):
+    """One approved lesson, opened in the Student Lesson View."""
+    id: int
+    course_id: int
+    course_name: str
+    teacher_name: str
+    unit_name: str
+    topic_name: str
+    lesson_title: str
+    completed: bool
+    content: LessonContent
