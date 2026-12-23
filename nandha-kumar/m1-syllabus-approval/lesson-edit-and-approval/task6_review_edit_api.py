@@ -6,7 +6,7 @@ from typing import List, Optional
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-app = FastAPI(title="NEXUS Teacher Lesson Review & Inline Edit API", version="1.0")
+app = FastAPI(title="LearnX Teacher Lesson Review & Inline Edit API", version="1.0")
 
 LESSONS_DIR = os.path.join(os.path.dirname(__file__), "lessons_data")
 os.makedirs(LESSONS_DIR, exist_ok=True)
@@ -92,14 +92,12 @@ def get_lesson_for_review(lesson_id: str):
 def inline_edit_lesson(lesson_id: str, edit_payload: InlineEditRequest):
     lesson_data = load_lesson(lesson_id)
 
-
     if lesson_data.get("status") == "APPROVED":
         raise HTTPException(
             status_code=403,
             detail="Lesson is already APPROVED and locked. Cannot edit published content.",
         )
 
-   
     if edit_payload.unit_title is not None:
         lesson_data["unit_title"] = edit_payload.unit_title
 
