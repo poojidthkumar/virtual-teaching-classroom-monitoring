@@ -6,6 +6,7 @@ opens the first unfinished one; without a course it continues from the student d
 | File | Task | Purpose |
 |---|---|---|
 | `teacher3d.js`, `vendor/` | M2-K05 | 3D virtual teacher (Three.js, bundled in the repository, works offline) |
+| `speech.js` | M2-K05 | Mouth shapes from the words, and a gesture that fits each sentence |
 | `img/teacher-poster.webp` | M2-K05 | Still picture shown first, and on computers without WebGL |
 | `index.html`, `lesson.css`, `lesson.js` | M2-K05, M2-K06 | Page, lesson outline and live transcript |
 | `device-status.js` | M2-K07 | Mic / Cam badges |
@@ -28,7 +29,9 @@ opens the first unfinished one; without a course it continues from the student d
 
 - The teacher is a cartoon character made from simple shapes. The final avatar model and rig are M3-G02.
   To change the look, edit `COLORS` and the Head section in `teacher3d.js`, then save a new `img/teacher-poster.webp`.
-- The mouth follows a speech-like rhythm, not the real sound. Lip sync is M3-G04.
+- Lip movement follows the spelling of each word, timed by the player. With a voice that reports each
+  word it stays in step with the sound; otherwise it runs at average speaking speed. Lip sync from the
+  real audio is M3-G04.
 - The voice depends on the voices installed on the computer. The final voice comes in Modules 3 and 5.
 - AI answers to doubts come with M2-G07 and Module 5.
 - Hologram mode was checked on a normal screen only; the real fan test is M3-N04.
@@ -40,6 +43,6 @@ opens the first unfinished one; without a course it continues from the student d
   reduced motion, 360 px width.
 - Voice path with a test speech engine only, because the test computer has no speech voice.
 - Lighthouse (slow 4G, 4x CPU slowdown): 100 for performance, accessibility and best practices on opening.
-- While playing with a 4x slower processor and no graphics card: 30 frames a second, 24% long tasks, about 0.1 s input delay.
+- While playing with a 4x slower processor and no graphics card: 30 frames a second, 12% long tasks, under 0.1 s input delay.
 
 Implemented by Poojidth Kumar S (guide approved).

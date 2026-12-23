@@ -92,7 +92,6 @@ function showSentence(state) {
     $("seek").value = String(state.index);
     $("seek").setAttribute("aria-valuetext", `Sentence ${state.index + 1} of ${sentences.length}`);
     $("seek").style.setProperty("--lv-pos", `${sentences.length > 1 ? (state.index * 100) / (sentences.length - 1) : 0}%`);
-    if (state.playing) teacher?.nextGesture();
   }
   markWords(line, sentence, state.char);
 }
@@ -126,6 +125,7 @@ const player = createPlayer({
     $("voice-btn").disabled = !state.voiceAvailable;
     $("voice-btn").title = state.voiceAvailable ? "Turn the voice on or off" : "This browser has no speech voice. The transcript still plays.";
     $("stage").classList.toggle("lv-speaking", state.playing);
+    if (state.playing) teacher?.say(page.sentences[state.index], state.char, { speed: state.speed, voice: state.voice && state.voiceAvailable });
     teacher?.setState(state.playing ? "speaking" : $("doubt-panel").hidden ? "idle" : "listening");
     if (state.ended) completeLesson();
   },
