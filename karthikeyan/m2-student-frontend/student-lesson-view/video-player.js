@@ -37,7 +37,7 @@ export function timeline(sentences) {
   return { starts, total };
 }
 
-export function createVideoPlayer({ stage, player, speeds, onSpeed, onNext, onPrev, onQuiz, onDoubt, onMode }) {
+export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, onLanguage, onNext, onPrev, onQuiz, onDoubt, onMode }) {
   const home = stage.parentElement;
   const marker = document.createElement("div");           // keeps the space on the page while the stage is away
   marker.className = "lv-away";
@@ -59,6 +59,7 @@ export function createVideoPlayer({ stage, player, speeds, onSpeed, onNext, onPr
     <button class="lv-big" data-do="open" type="button" aria-label="Play the lesson video">${icon("play")}</button>
     <span class="lv-flash" aria-hidden="true"></span>
     <p class="lv-caption" hidden></p>
+    <p class="lv-notice" role="status" hidden></p>
     <div class="lv-top"><strong></strong>
       <button data-do="popup" type="button" aria-label="Large player" title="Large player (i)">${icon("popup")}</button>
       <button data-do="close" type="button" aria-label="Close the player" title="Close (Esc)">${icon("close")}</button></div>
@@ -78,7 +79,8 @@ export function createVideoPlayer({ stage, player, speeds, onSpeed, onNext, onPr
         <span class="lv-time"></span><span class="lv-chapter"></span>
         <button data-do="doubt" type="button" aria-label="Ask a Doubt" title="Ask a Doubt">${icon("hand")}</button>
         <button data-do="captions" type="button" aria-label="Captions" aria-pressed="false" title="Captions (c)">${icon("captions")}</button>
-        <select aria-label="Playback speed" title="Playback speed">${speeds.map((s) => `<option value="${s}">${s}x</option>`).join("")}</select>
+        <select class="lv-pick-language" aria-label="Lesson language" title="Lesson language">${Object.entries(languages).map(([code, name]) => `<option value="${code}">${name}</option>`).join("")}</select>
+        <select class="lv-pick-speed" aria-label="Playback speed" title="Playback speed">${speeds.map((s) => `<option value="${s}">${s}x</option>`).join("")}</select>
         <button data-do="mini" type="button" aria-label="Mini player" title="Mini player (i)">${icon("mini")}</button>
         <button data-do="full" type="button" aria-label="Full screen" title="Full screen (f)">${icon("full")}</button>
       </div>
@@ -93,6 +95,7 @@ export function createVideoPlayer({ stage, player, speeds, onSpeed, onNext, onPr
   let state = player.state;
   let captions = false;
   let hideTimer = 0;
+  let noticeTimer = 0;
   let shown = "";
 
   /* ---------- Places ---------- */
@@ -178,7 +181,8 @@ export function createVideoPlayer({ stage, player, speeds, onSpeed, onNext, onPr
     else if (e.target === ui) { if (mode === "page") actions.open(); else if (!state.ended) toggle(); }
   });
   ui.addEventListener("dblclick", (e) => { if (e.target === ui && mode === "popup") toggleFull(); });
-  $("select").addEventListener("change", (e) => onSpeed(Number(e.target.value)));
+  $(".lv-pick-speed").addEventListener("change", (e) => onSpeed(Number(e.target.value)));
+  $(".lv-pick-language").addEventListener("change", (e) => onLanguage(e.target.value));
 
   const sentenceAt = (time) => Math.max(0, lesson.starts.findLastIndex((start) => start <= time + 0.05));
   seek.addEventListener("input", () => player.seek(sentenceAt(Number(seek.value))));
@@ -244,7 +248,7 @@ export function createVideoPlayer({ stage, player, speeds, onSpeed, onNext, onPr
       voice.title = state.voiceAvailable ? "Voice (m)" : "This browser has no speech voice";
       $(".lv-time").textContent = `${clock(now)} / ${clock(lesson.total)}`;
       $(".lv-chapter").textContent = section ? section.title : "";
-      $("select").value = String(state.speed);
+      $(".lv-pick-speed").value = String(state.speed);
       $(".lv-end").hidden = !(state.ended && mode === "popup");
       seek.setAttribute("aria-valuetext", `${clock(now)} of ${clock(lesson.total)}`);
       caption.hidden = !captions || mode === "page" || state.ended || !sentence;
@@ -258,8 +262,20 @@ export function createVideoPlayer({ stage, player, speeds, onSpeed, onNext, onPr
   return {
     get mode() { return mode; },
     open: actions.open,
+    setCaptions,
+    showLanguage(code) { $(".lv-pick-language").value = code; },
+    /* A short message over the video: "" hides it, seconds = 0 keeps it. */
+    notice(text, seconds = 0) {
+      const box = $(".lv-notice");
+      clearTimeout(noticeTimer);
+      box.textContent = text;
+      box.hidden = !text;
+      if (text && seconds) noticeTimer = setTimeout(() => { box.hidden = true; }, seconds * 1000);
+    },
     setMode, key, draw,
-    load({ title, sentences, sections, hasPrev, hasNext, hasQuiz }) {
+    load({ title, sentences, sections, language, hasPrev, hasNext, hasQuiz }) {
+      caption.lang = language;
+      $(".lv-pick-language").value = language;
       lesson = { title, sentences, sections, ...timeline(sentences) };
       shown = "";
       $(".lv-top strong").textContent = title;

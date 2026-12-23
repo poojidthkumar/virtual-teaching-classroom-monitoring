@@ -5,7 +5,7 @@
  *   const player = createPlayer({ onChange });
  *   player.load(sentences); player.play(); player.pause(); player.seek(4); player.setSpeed(1.5);
  *
- * onChange receives { index, char, playing, ended, speed, voice, voiceAvailable }.
+ * onChange receives { index, char, playing, ended, speed, language, voice, voiceAvailable }.
  * The browser's own speech voice reads the script when there is one; otherwise a
  * timer moves the transcript at reading speed. The final voice comes in Module 3/5.
  */
@@ -43,10 +43,14 @@ export function findSections(sentences) {
   return sections;
 }
 
-function pickVoice(synth) {
-  const voices = synth.getVoices();
-  return voices.find((v) => v.lang === "en-IN") || voices.find((v) => v.lang.startsWith("en") && v.default)
-    || voices.find((v) => v.lang.startsWith("en")) || null;
+export const LANGUAGES = { en: "English", ta: "தமிழ்", te: "తెలుగు" };
+/* Male voices of Microsoft Edge and Windows that suit the teacher character. */
+const PREFERRED = { en: /Prabhat|Ravi/i, ta: /Valluvar/i, te: /Mohan/i };
+
+function pickVoice(synth, language) {
+  const voices = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith(language));
+  const indian = voices.filter((v) => /in$/i.test(v.lang));
+  return voices.find((v) => PREFERRED[language].test(v.name || "")) || indian[0] || voices.find((v) => v.default) || voices[0] || null;
 }
 
 export function createPlayer({ onChange, synth = window.speechSynthesis } = {}) {
@@ -54,14 +58,14 @@ export function createPlayer({ onChange, synth = window.speechSynthesis } = {}) 
   let run = 0;            // changes whenever the current sentence is stopped, so late events are ignored
   let timer = 0;
   let utterance = null;   // kept here: Chrome drops events of an utterance nobody holds
-  const state = { index: 0, char: 0, playing: false, ended: false, speed: 1, voice: true, voiceAvailable: false };
+  const state = { index: 0, char: 0, playing: false, ended: false, speed: 1, language: "en", voice: true, voiceAvailable: false };
 
   const emit = () => onChange?.({ ...state });
 
   /* Browsers load the voice list late, so look again when it changes. */
-  let voiceFailed = false;
+  const voiceFailed = new Set();          // languages whose voice did not start on this computer
   function checkVoices() {
-    state.voiceAvailable = !voiceFailed && Boolean(synth) && synth.getVoices().length > 0;
+    state.voiceAvailable = !voiceFailed.has(state.language) && Boolean(synth) && pickVoice(synth, state.language) !== null;
     emit();
   }
   synth?.addEventListener?.("voiceschanged", checkVoices);
@@ -108,16 +112,16 @@ export function createPlayer({ onChange, synth = window.speechSynthesis } = {}) 
     const text = sentences[state.index];
     const speech = new SpeechSynthesisUtterance(text);
     utterance = speech;
-    const voice = pickVoice(synth);
+    const voice = pickVoice(synth, state.language);
     if (voice) speech.voice = voice;
-    speech.lang = voice ? voice.lang : "en-IN";
+    speech.lang = voice ? voice.lang.replace("_", "-") : `${state.language}-IN`;
     speech.rate = state.speed;
     let started = false;
     const begun = performance.now();
     const limit = (text.length / CHARS_PER_SECOND / state.speed) * 2500 + 5000;
 
     const useTimer = () => {
-      voiceFailed = true;
+      voiceFailed.add(state.language);
       state.voiceAvailable = false;
       synth.cancel();
       run += 1;
@@ -154,11 +158,13 @@ export function createPlayer({ onChange, synth = window.speechSynthesis } = {}) 
 
   return {
     get state() { return { ...state }; },
-    load(list) {
+    /* A lesson in one language; index keeps the place when only the language changes. */
+    load(list, { language = "en", index = 0 } = {}) {
       stopSentence();
       sentences = list;
+      state.language = language;
       checkVoices();
-      Object.assign(state, { index: 0, char: 0, playing: false, ended: false });
+      Object.assign(state, { index: Math.min(index, Math.max(0, list.length - 1)), char: 0, playing: false, ended: false });
       emit();
     },
     play() {

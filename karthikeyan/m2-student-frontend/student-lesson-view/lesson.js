@@ -8,14 +8,19 @@ import { api, ApiError } from "/ui/core/js/api.js";
 import { requireRole } from "/ui/core/js/auth.js";
 import { renderShell, escapeHtml } from "/ui/core/js/layout.js";
 import { urlFor } from "/ui/core/js/routes.js";
-import { createPlayer, findSections, splitSentences, SPEEDS } from "./player.js";
+import { createPlayer, findSections, splitSentences, LANGUAGES, SPEEDS } from "./player.js";
 import { setupDeviceBadge } from "./device-status.js";
 import { createVideoPlayer } from "./video-player.js";
+import { createVisuals } from "./visuals.js";
 
 const $ = (id) => document.getElementById(id);
-const page = { course: null, lesson: null, sentences: [], sections: [], shownIndex: -1, opening: 0 };
+/* source holds the English sentences; sentences holds the same ones in the chosen language. */
+const page = { course: null, lesson: null, language: "en", source: [], sentences: [], sections: [], translations: new Map(), shownIndex: -1, opening: 0 };
 let teacher = null;       // the 3D teacher, once it has loaded
 let resumeAfterDoubt = false;
+const visuals = createVisuals($("visual"), { reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });
+const ENGLISH_NAMES = { en: "English", ta: "Tamil", te: "Telugu" };
+const SECTION_WORDS = { ta: { Explanation: "விளக்கம்", Example: "உதாரணம்" }, te: { Explanation: "వివరణ", Example: "ఉదాహరణ" } };
 
 function showError(err) {
   const message = err instanceof ApiError ? err.message : String(err || "");
@@ -88,12 +93,9 @@ function showSentence(state) {
     page.shownIndex = state.index;
     const section = markSection(state.index);
     $("slide-section").textContent = section ? section.title : "";
-    const plain = (text) => text.replace(/^Example \d+\.\s*/i, "");
-    $("slide-text").textContent = plain(sentence);
-    // In the pop-up player the slide collects the points of the section as they are explained.
-    const first = section ? section.start : 0;
-    $("slide-points").innerHTML = sentences.slice(first, state.index + 1).slice(-5).map((text, i, list) =>
-      `<li${i === list.length - 1 ? ' class="lv-now"' : ""}>${escapeHtml(plain(text))}</li>`).join("");
+    $("slide-text").textContent = sentence.replace(/^(Example|உதாரணம்|ఉదాహరణ) \d+\.\s*/i, "");
+    $("screen-label").textContent = section ? section.title : "";
+    visuals.show({ sentence: page.source[state.index] || sentence, topic: page.lesson.lesson_title });
     $("position").textContent = `${state.index + 1} of ${sentences.length}`;
     $("seek").value = String(state.index);
     $("seek").setAttribute("aria-valuetext", `Sentence ${state.index + 1} of ${sentences.length}`);
@@ -131,9 +133,12 @@ const player = createPlayer({
     $("voice-btn").setAttribute("aria-pressed", String(state.voice && state.voiceAvailable));
     $("voice-btn").firstChild.textContent = state.voice && state.voiceAvailable ? "🔊" : "🔇";
     $("voice-btn").disabled = !state.voiceAvailable;
-    $("voice-btn").title = state.voiceAvailable ? "Turn the voice on or off" : "This browser has no speech voice. The transcript still plays.";
+    $("voice-btn").title = state.voiceAvailable ? "Turn the voice on or off" : `This browser has no ${ENGLISH_NAMES[state.language]} voice. The transcript still plays.`;
     $("stage").classList.toggle("lv-speaking", state.playing);
-    if (state.playing) teacher?.say(page.sentences[state.index], state.char, { speed: state.speed, voice: state.voice && state.voiceAvailable });
+    if (state.playing) teacher?.say(page.sentences[state.index], state.char, {
+      speed: state.speed, voice: state.voice && state.voiceAvailable, meaning: page.source[state.index],
+    });
+    visuals.setPlaying(state.playing);
     teacher?.setState(state.playing ? "speaking" : $("doubt-panel").hidden ? "idle" : "listening");
     if (state.ended) completeLesson();
   },
@@ -141,18 +146,91 @@ const player = createPlayer({
 
 /* ---------- Pop-up video player ---------- */
 video = createVideoPlayer({
-  stage: $("stage"), player, speeds: SPEEDS, onSpeed: setSpeed,
+  stage: $("stage"), player, speeds: SPEEDS, languages: LANGUAGES, onSpeed: setSpeed, onLanguage: (code) => setLanguage(code),
   onPrev: () => step(-1),
   onNext: () => step(1, player.state.playing || player.state.ended),
   onDoubt: (wasPlaying) => openDoubt(wasPlaying),
   onQuiz: () => { $("quiz-card").scrollIntoView({ behavior: "smooth", block: "start" }); $("quiz").querySelector("button")?.focus({ preventScroll: true }); },
-  onMode: (mode) => { if (mode !== "page") loadTeacher(); teacher?.setCentred(mode === "mini"); },
+  onMode: (mode) => { if (mode !== "page") loadTeacher(); teacher?.setCentred(mode === "mini"); visuals.setShown(mode === "popup"); },
 });
 function setSpeed(speed) {
   player.setSpeed(speed);
   $("speed").value = String(speed);
   try { localStorage.setItem("learnx.speed", String(speed)); } catch { /* private window */ }
 }
+
+/* ---------- Lesson language: English, Tamil or Telugu ---------- */
+/* Put the lesson into the player in page.language. */
+function loadScript(translated, index = 0) {
+  const { lesson } = page;
+  page.source = translated ? translated.map((s) => s.source) : splitSentences(scriptOf(lesson.content));
+  page.sentences = translated ? translated.map((s) => s.text) : page.source;
+  const words = SECTION_WORDS[page.language];
+  page.sections = findSections(page.source).map((s) => ({ ...s, title: words ? s.title.replace(/Explanation|Example/, (w) => words[w]) : s.title }));
+  page.shownIndex = -1;
+  visuals.reset();
+  for (const id of ["transcript", "slide-text", "slide-section", "screen-label"]) $(id).lang = page.language;
+  $("translated").hidden = !translated;
+  $("seek").max = String(Math.max(0, page.sentences.length - 1));
+  renderOutline();
+  renderTranscript();
+  const lessons = allLessons();
+  const at = lessons.findIndex((l) => l.id === lesson.id);
+  video.load({ title: lesson.lesson_title, sentences: page.sentences, sections: page.sections, language: page.language,
+    hasPrev: at > 0, hasNext: at < lessons.length - 1, hasQuiz: lesson.content.quiz.length > 0 });
+  player.load(page.sentences, { language: page.language, index });
+}
+
+async function getTranslation(lesson, language) {
+  const id = `${lesson.id}:${language}`;
+  if (!page.translations.has(id)) {
+    const wait = `Translating the lesson into ${ENGLISH_NAMES[language]}. The first time can take a minute.`;
+    video.notice(wait);
+    $("language-note").textContent = wait;
+    $("language-note").hidden = false;
+    try {
+      page.translations.set(id, (await api.get(`/api/student/lessons/${lesson.id}/translation?language=${language}`)).sentences);
+    } finally {
+      video.notice("");
+      $("language-note").hidden = true;
+    }
+  }
+  return page.translations.get(id);
+}
+
+/* Without a voice for the language the lesson still plays, with captions. */
+function tellAboutVoice() {
+  if (page.language === "en" || player.state.voiceAvailable) { $("language-note").hidden = true; return; }
+  const text = `This browser has no ${ENGLISH_NAMES[page.language]} voice, so the lesson plays with captions only. Open LearnX in Microsoft Edge to hear it.`;
+  $("language-note").textContent = text;
+  $("language-note").hidden = false;
+  video.notice(text, 7);
+  video.setCaptions(true);
+}
+
+async function setLanguage(language) {
+  const { lesson } = page;
+  const wasPlaying = player.state.playing;
+  const index = player.state.ended ? 0 : player.state.index;
+  if (language === page.language || !lesson) return;
+  player.pause();
+  try {
+    const translated = language === "en" ? null : await getTranslation(lesson, language);
+    if (page.lesson !== lesson) return;               // the student moved to another lesson meanwhile
+    page.language = language;
+    showError("");
+    loadScript(translated, index);
+    try { localStorage.setItem("learnx.language", language); } catch { /* private window */ }
+    tellAboutVoice();
+    if (wasPlaying) player.play();
+  } catch (err) {
+    showError(err);
+    video.notice(err.message, 7);
+    video.showLanguage(page.language);
+  }
+  $("language").value = page.language;
+}
+
 function playVideo() {
   loadTeacher();
   closeDoubt();
@@ -209,26 +287,28 @@ async function openLesson(id, { push = true, autoplay = false } = {}) {
   try {
     const lesson = await api.get(`/api/student/lessons/${id}`);
     if (request !== page.opening) return;            // another lesson was chosen meanwhile
+    let translated = null;
+    if (page.language !== "en") {
+      try {
+        translated = await getTranslation(lesson, page.language);
+      } catch (err) {                                 // keep the lesson usable in English
+        page.language = "en";
+        $("language").value = "en";
+        showError(err);
+      }
+      if (request !== page.opening) return;
+    }
     page.lesson = lesson;
-    page.sentences = splitSentences(scriptOf(lesson.content));
-    page.sections = findSections(page.sentences);
-    page.shownIndex = -1;
     if (push) history.pushState({ lesson: id }, "", urlFor("lessonView", { course: lesson.course_id, lesson: id }));
     document.title = `${lesson.lesson_title} · LearnX`;
     $("lesson-title").textContent = lesson.lesson_title;
     $("crumb").textContent = `${lesson.course_name} › ${lesson.unit_name} · ${lesson.teacher_name}`;
     $("slide-title").textContent = lesson.lesson_title;
     $("done-badge").hidden = !lesson.completed;
-    $("seek").max = String(Math.max(0, page.sentences.length - 1));
-    renderOutline();
-    renderTranscript();
     renderPractice(lesson.content);
     $("lesson").hidden = false;
-    const lessons = allLessons();
-    const at = lessons.findIndex((l) => l.id === id);
-    video.load({ title: lesson.lesson_title, sentences: page.sentences, sections: page.sections,
-      hasPrev: at > 0, hasNext: at < lessons.length - 1, hasQuiz: lesson.content.quiz.length > 0 });
-    player.load(page.sentences);
+    loadScript(translated);
+    tellAboutVoice();
     if (autoplay) player.play();
   } catch (err) {
     if (request === page.opening) showError(err);
@@ -320,6 +400,12 @@ function bindEvents() {
   $("speed").innerHTML = SPEEDS.map((s) => `<option value="${s}" ${s === speed ? "selected" : ""}>${s}x</option>`).join("");
   player.setSpeed(speed);
   $("speed").addEventListener("change", () => setSpeed(Number($("speed").value)));
+  try { page.language = localStorage.getItem("learnx.language") || "en"; } catch { /* private window */ }
+  if (!LANGUAGES[page.language]) page.language = "en";
+  $("language").innerHTML = Object.entries(LANGUAGES).map(([code, name]) => `<option value="${code}" lang="${code}">${name}</option>`).join("");
+  $("language").value = page.language;
+  $("language").addEventListener("change", () => setLanguage($("language").value));
+  window.speechSynthesis?.addEventListener?.("voiceschanged", () => { if (player.state.voiceAvailable) $("language-note").hidden = true; });
   $("play-btn").addEventListener("click", playVideo);
   $("voice-btn").addEventListener("click", () => player.setVoice(!player.state.voice));
   $("prev-btn").addEventListener("click", () => step(-1));

@@ -578,13 +578,13 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
 
   return {
     setState(next) { state = next; if (reducedMotion) still(); },
-    /* char: the player's place in the sentence. voice: a real voice is speaking, so "char" moves word by word. */
-    say(text, char, { speed = 1, voice = false } = {}) {
+    /* meaning: the English sentence, used to choose the gesture. char: the player's place in the text. voice: a real voice is speaking, so "char" moves word by word. */
+    say(text, char, { speed = 1, voice = false, meaning = text } = {}) {
       if (text !== speech.text) {
-        Object.assign(speech, { text, position: char, marks: false, half: false });
+        Object.assign(speech, { text, meaning, position: char, marks: false, half: false });
         lastWord = -1;
         turn += 1;
-        setGesture(gestureFor(text, turn), last ? last / 1000 : 0);
+        setGesture(gestureFor(meaning, turn), last ? last / 1000 : 0);
         if (reducedMotion) still();
       }
       speech.speed = speed;

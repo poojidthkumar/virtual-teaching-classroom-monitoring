@@ -20,8 +20,25 @@ const PAIRS = {
   sh: shape(0.18, 0, 0.7), ch: shape(0.2, 0, 0.65), th: shape(0.22, 0.3), ph: shape(0.12, 0.2, 0, 0, 1), wh: shape(0.16, 0, 1),
 };
 
+/* Tamil and Telugu letters use the same order inside their Unicode blocks, so one table fits both. */
+function indicMouth(code) {
+  const n = code < 0x0c00 ? code - 0x0b80 : code - 0x0c00;
+  if (n === 0x4d) return shape(0.06);                                             // no vowel after the consonant
+  if (n === 0x05 || n === 0x06 || n === 0x3e) return LETTERS.a;
+  if (n === 0x07 || n === 0x08 || n === 0x3f || n === 0x40) return LETTERS.i;
+  if (n === 0x09 || n === 0x0a || n === 0x41 || n === 0x42) return LETTERS.u;
+  if ((n >= 0x0e && n <= 0x10) || (n >= 0x46 && n <= 0x48)) return LETTERS.e;
+  if ((n >= 0x12 && n <= 0x14) || (n >= 0x4a && n <= 0x4c)) return LETTERS.o;
+  if (n >= 0x2a && n <= 0x2e) return LETTERS.m;                                   // pa, ba and ma: lips together
+  if (n === 0x35) return LETTERS.v;
+  if (n >= 0x15 && n <= 0x39) return shape(0.45, 0.25);                           // other consonants carry an "a"
+  return REST_MOUTH;
+}
+
 export function mouthAt(text, position) {
   const i = Math.floor(position);
+  const code = text.charCodeAt(i);
+  if (code >= 0x0b80 && code <= 0x0c7f) return indicMouth(code);
   const two = text.slice(i, i + 2).toLowerCase();
   const before = text.slice(i - 1, i + 1).toLowerCase();
   if (PAIRS[two]) return PAIRS[two];

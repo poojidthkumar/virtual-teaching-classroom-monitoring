@@ -18,11 +18,13 @@
     <!-- Status badges (M2-K07) -->
     <div class="lx-row lv-status" role="group" aria-label="Class status">
       <span class="lx-badge lx-badge-success" id="done-badge" hidden>✓ Completed</span>
+      <label class="lv-language"><span aria-hidden="true">🌐</span><select class="lx-select" id="language" aria-label="Lesson language"></select></label>
       <button class="lx-badge lv-device" id="mic-btn" type="button" title="Turn the microphone on or off. Nothing is recorded or sent."></button>
       <button class="lx-badge lv-device" id="cam-btn" type="button" title="Turn the camera on or off. Nothing is recorded or sent."></button>
     </div>
   </div>
 
+  <p id="language-note" class="lx-alert" role="status" hidden></p>
   <div id="page-alert" class="lx-alert lx-alert-error" role="alert" hidden></div>
   <div id="empty" class="lx-placeholder" hidden>
     <div>
@@ -42,8 +44,9 @@
             <span class="lv-slide-kicker" id="slide-section"></span>
             <strong class="lv-slide-title" id="slide-title"></strong>
             <span class="lv-slide-text" id="slide-text"></span>
-            <ol class="lv-points" id="slide-points"></ol>
           </div>
+          <!-- Animated picture for the current sentence, shown in the pop-up player -->
+          <div class="lv-screen" aria-hidden="true"><canvas id="visual"></canvas><span id="screen-label"></span></div>
           <video class="lv-self" id="self-view" autoplay muted playsinline hidden aria-label="Your camera"></video>
           <p class="lv-holo-hint" id="holo-hint" hidden>Hologram mode · Space: play or pause · Esc: exit</p>
         </div>
@@ -72,6 +75,7 @@
           <h2 id="transcript-title">Live transcript</h2>
           <span class="lx-badge lx-badge-muted" id="position"></span>
         </div>
+        <p class="lx-regular lx-muted lv-translated" id="translated" hidden>AI translation of the lesson your teacher approved in English.</p>
         <div class="lv-transcript" id="transcript" tabindex="0" role="group" aria-label="Transcript. Select a sentence to continue from there."></div>
       </section>
 
