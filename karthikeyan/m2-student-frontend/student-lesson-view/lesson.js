@@ -11,7 +11,7 @@ import { urlFor } from "/ui/core/js/routes.js";
 import { createPlayer, findSections, LANGUAGES, SPEEDS } from "./player.js";
 import { setupDeviceBadge } from "./device-status.js";
 import { createVideoPlayer } from "./video-player.js";
-import { createVisuals } from "./visuals.js";
+import { createVisuals, keywords } from "./visuals.js";
 import { createServerVoice } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
@@ -80,6 +80,32 @@ function markWords(line, sentence, char) {
   line.innerHTML = `<span class="lv-said">${escapeHtml(sentence.slice(0, end))}</span>${escapeHtml(sentence.slice(end))}`;
 }
 
+/* The sentence on the background of the video. Important words get a marker line when they are spoken. */
+function showBoard(line, sentence) {
+  const text = sentence.replace(/^(Example|உதாரணம்|ఉదాహరణ) \d+\.\s*/i, "");
+  let at = sentence.length - text.length;
+  const lesson = ["topic", "teach", "example"].includes(line.kind);
+  // In Tamil and Telugu the technical words stay in English letters.
+  const important = page.language === "en" ? new Set(keywords(line.source, 3)) : null;
+  const isKey = (word) => lesson && (important ? important.has(word.replace(/^\W+|\W+$/g, "")) : /[A-Za-z]{3}/.test(word));
+  $("board-text").classList.toggle("lv-long", text.length > 75);
+  $("board-text").innerHTML = text.split(" ").map((word) => {
+    const span = `<span data-at="${at}"${isKey(word) ? ' class="lv-key"' : ""}>${escapeHtml(word)}</span>`;
+    at += word.length + 1;
+    return span;
+  }).join(" ");
+}
+function lightWords(state) {
+  const words = $("board-text").children;
+  let now = -1;
+  if (state.playing || state.char > 0) for (const [i, word] of [...words].entries()) if (Number(word.dataset.at) <= state.char) now = i;
+  const done = state.char >= page.sentences[state.index].length;
+  for (const [i, word] of [...words].entries()) {
+    word.classList.toggle("lv-spoken", i <= now);
+    word.classList.toggle("lv-now", i === now && !done);
+  }
+}
+
 function showSentence(state) {
   const { sentences } = page;
   const lines = $("transcript").children;
@@ -99,6 +125,7 @@ function showSentence(state) {
     $("slide-section").textContent = section ? section.title : "";
     $("slide-text").textContent = sentence.replace(/^(Example|உதாரணம்|ఉదాహరణ) \d+\.\s*/i, "");
     $("screen-label").textContent = section ? section.title : "";
+    showBoard(page.lines[state.index], sentence);
     visuals.show({ sentence: page.lines[state.index].source, topic: page.lesson.lesson_title, kind: page.lines[state.index].kind });
     $("position").textContent = `${state.index + 1} of ${sentences.length}`;
     $("seek").value = String(state.index);
@@ -106,6 +133,7 @@ function showSentence(state) {
     $("seek").style.setProperty("--lv-pos", `${sentences.length > 1 ? (state.index * 100) / (sentences.length - 1) : 0}%`);
   }
   markWords(line, sentence, state.char);
+  lightWords(state);
   visuals.follow(state.char / Math.max(1, sentence.length));
 }
 
@@ -159,7 +187,7 @@ video = createVideoPlayer({
   onNext: () => step(1, player.state.playing || player.state.ended),
   onDoubt: (wasPlaying) => openDoubt(wasPlaying),
   onQuiz: () => { $("quiz-card").scrollIntoView({ behavior: "smooth", block: "start" }); $("quiz").querySelector("button")?.focus({ preventScroll: true }); },
-  onMode: (mode) => { if (mode !== "page") loadTeacher(); teacher?.setCentred(mode === "mini"); visuals.setShown(mode === "popup"); },
+  onMode: (mode) => { if (mode !== "page") loadTeacher(); teacher?.setCentred(mode === "mini"); teacher?.setAside(mode === "popup"); visuals.setShown(mode === "popup"); },
   onCharacter: () => setCharacter(page.character === "male" ? "female" : "male"),
 });
 function setSpeed(speed) {
@@ -178,7 +206,7 @@ function loadScript(translated, index = 0) {
   page.sections = findSections(page.lines).map((s) => ({ ...s, title: words ? s.title.replace(/Explanation|Example|Summary/, (w) => words[w]) : s.title }));
   page.shownIndex = -1;
   visuals.reset();
-  for (const id of ["transcript", "slide-text", "slide-section", "screen-label"]) $(id).lang = page.language;
+  for (const id of ["transcript", "slide-text", "slide-section", "screen-label", "board-text"]) $(id).lang = page.language;
   $("translated").hidden = !translated;
   $("seek").max = String(Math.max(0, page.sentences.length - 1));
   renderOutline();
@@ -249,7 +277,6 @@ function tellAboutVoice() {
   $("language-note").textContent = text;
   $("language-note").hidden = false;
   video.notice(text, 7);
-  video.setCaptions(true);
 }
 
 async function setLanguage(language) {
@@ -428,6 +455,7 @@ async function loadTeacher() {
     window.learnxTeacher = teacher;      // for checking teacher.quality in the browser console
     if ($("stage").classList.contains("lv-holo")) teacher.setHologram(true, page.panel);
     teacher.setCentred(video.mode === "mini");
+    teacher.setAside(video.mode === "popup");
     teacher.setState(player.state.playing ? "speaking" : "idle");
     $("stage").classList.add("lv-ready");
   } catch (err) {

@@ -1,0 +1,52 @@
+/* Home page. Shared styles: /ui/design/css/learnx.css */
+.home { overflow-x: hidden; }
+.home-bar, .home main, .home-foot { width: min(1280px, 100% - 48px); margin-inline: auto; }
+.home-bar { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+.home-logo { display: flex; align-items: center; gap: 10px; color: var(--lx-ink); font-size: 1.5rem; }
+.home-logo:hover { text-decoration: none; }
+
+.home-hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 56px; padding: 40px 0 88px; }
+.home-copy h1 { margin: 0 0 18px; font-size: clamp(2.5rem, 5vw, 4.3rem); line-height: 1.06; letter-spacing: -0.025em; text-wrap: balance; }
+.home-copy p { max-width: 32em; margin: 0 0 28px; color: var(--lx-ink-2); font-size: 1.15rem; font-weight: 400; line-height: 1.6; }
+.home-start { min-height: 56px; padding: 0 34px; border-radius: 99px; font-size: 1.1rem; }
+
+/* The class as a video call, with the teacher's question in three languages */
+.home-call { position: relative; }
+.home-call img { display: block; width: 100%; height: auto; border-radius: 26px; box-shadow: 0 34px 80px rgba(49, 46, 129, 0.32); }
+.home-say { position: absolute; margin: 0; padding: 12px 20px; border-radius: 22px; background: #fff; box-shadow: 0 14px 34px rgba(30, 27, 75, 0.2); font-size: 1.05rem; animation: home-say 0.6s var(--lx-ease) both; }
+.home-say-1 { left: -26px; bottom: 72px; border-bottom-left-radius: 5px; animation-delay: 0.5s; }
+.home-say-2 { right: 30px; bottom: -22px; border-bottom-right-radius: 5px; color: #fff; background: #4f46e5; animation-delay: 1s; }
+.home-say-3 { right: -18px; top: -20px; border-bottom-right-radius: 5px; color: #083344; background: #67e8f9; animation-delay: 1.5s; }
+@keyframes home-say { from { opacity: 0; transform: translateY(14px) scale(0.92); } }
+
+.home-steps { padding: 8px 0 72px; }
+.home-steps h2, .home-roles h2 { margin: 0 0 26px; font-size: clamp(1.6rem, 2.6vw, 2.2rem); letter-spacing: -0.015em; }
+.home-steps ol { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin: 0; padding: 0; }
+.home-steps li { position: relative; }
+/* Line from one step to the next */
+.home-steps li:not(:last-child)::after { content: ""; position: absolute; left: 62px; right: -18px; top: 22px; height: 2px; background: linear-gradient(90deg, var(--lx-indigo-100), var(--lx-border)); }
+.home-steps h3 { margin: 16px 0 6px; font-size: 1.12rem; }
+.home-steps p { margin: 0; color: var(--lx-muted); font-weight: 400; line-height: 1.55; }
+
+.home-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding-bottom: 72px; }
+.home-roles article { padding: 34px 36px; border-radius: 26px; background: #eef2ff; }
+.home-roles article + article { background: #ecfeff; }
+.home-roles h2 { margin-bottom: 10px; }
+.home-roles p { margin: 0 0 16px; color: var(--lx-ink-2); font-weight: 400; line-height: 1.6; }
+.home-foot { padding: 22px 0 34px; border-top: 1.5px solid var(--lx-border); color: var(--lx-muted); font-size: var(--lx-fs-sm); font-weight: 400; }
+
+@media (max-width: 960px) {
+  .home-hero { grid-template-columns: minmax(0, 1fr); gap: 44px; padding: 20px 0 68px; }
+  .home-steps ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-steps li::after { display: none; }
+}
+@media (max-width: 620px) {
+  .home-bar, .home main, .home-foot { width: calc(100% - 32px); }
+  .home-steps ol, .home-roles { grid-template-columns: minmax(0, 1fr); }
+  .home-roles article { padding: 24px; }
+  .home-start { width: 100%; }
+  .home-say { padding: 8px 14px; font-size: 0.9rem; }
+  .home-say-1 { left: -6px; bottom: -20px; }
+  .home-say-2 { right: 4px; bottom: -30px; }
+  .home-say-3 { right: -4px; top: -18px; }
+}

@@ -18,34 +18,34 @@ from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.models.lesson import Lesson, LessonTranslation
 from app.services.lesson_content import read_content
-from app.services.translation import LANGUAGES, PROMPT_VERSION, split_sentences, translate_script
+from app.services.translation import LANGUAGES, PROMPT_VERSIONS, split_sentences, translate_script
 
 logger = logging.getLogger("app.translation")
 
 PHRASES = {
     "greet": {
         "en": "Hello everyone! Welcome to the class.",
-        "ta": "அனைவருக்கும் வணக்கம்! வகுப்புக்கு வரவேற்கிறேன்.",
+        "ta": "எல்லாருக்கும் வணக்கம்! வாங்க, class ஆரம்பிக்கலாம்.",
         "te": "అందరికీ నమస్కారం! తరగతికి స్వాగతం.",
     },
     "listen": {
         "en": "Listen carefully, I will explain it step by step.",
-        "ta": "கவனமாகக் கேளுங்கள், நான் ஒவ்வொன்றாக விளக்குகிறேன்.",
+        "ta": "நல்லா கவனிங்க, நான் ஒவ்வொண்ணா சொல்றேன்.",
         "te": "జాగ్రత్తగా వినండి, నేను ఒక్కొక్కటిగా వివరిస్తాను.",
     },
     "link": {
         "en": "Now, let us understand this with an example from daily life.",
-        "ta": "இப்போது, அன்றாட வாழ்க்கையிலிருந்து ஒரு உதாரணத்துடன் இதைப் புரிந்துகொள்வோம்.",
+        "ta": "இப்போ, நம்ம daily life-ல இருந்து ஒரு உதாரணம் பாக்கலாம்.",
         "te": "ఇప్పుడు, రోజువారీ జీవితం నుండి ఒక ఉదాహరణతో దీన్ని అర్థం చేసుకుందాం.",
     },
     "check": {
         "en": "Did you understand? If you have a doubt, press Ask a Doubt.",
-        "ta": "உங்களுக்குப் புரிந்ததா? சந்தேகம் இருந்தால், Ask a Doubt பொத்தானை அழுத்துங்கள்.",
+        "ta": "புரிஞ்சுதா? ஏதாவது சந்தேகம் இருந்தா, Ask a Doubt button-அ அழுத்துங்க.",
         "te": "మీకు అర్థమైందా? సందేహం ఉంటే, Ask a Doubt బటన్ నొక్కండి.",
     },
     "close": {
         "en": "Well done! Now try the activities and questions below the video.",
-        "ta": "மிக நன்று! இப்போது வீடியோவுக்குக் கீழே உள்ள செயல்பாடுகளையும் கேள்விகளையும் முயற்சி செய்யுங்கள்.",
+        "ta": "ரொம்ப நல்லது! இப்போ video-க்கு கீழ இருக்குற activities, questions எல்லாம் செஞ்சு பாருங்க.",
         "te": "చాలా బాగుంది! ఇప్పుడు వీడియో కింద ఉన్న కార్యకలాపాలు, ప్రశ్నలు ప్రయత్నించండి.",
     },
 }
@@ -84,7 +84,7 @@ def teaching_lines(lesson: Lesson, language: str = "en", translated: list[dict] 
 
 
 def _find(db: Session, lesson: Lesson, language: str) -> tuple[LessonTranslation | None, str]:
-    source_hash = hashlib.sha256(f"{PROMPT_VERSION}|{lesson_script(lesson)}".encode()).hexdigest()
+    source_hash = hashlib.sha256(f"{PROMPT_VERSIONS[language]}|{lesson_script(lesson)}".encode()).hexdigest()
     saved = db.scalar(select(LessonTranslation).where(
         LessonTranslation.lesson_id == lesson.id, LessonTranslation.language == language))
     return saved, source_hash

@@ -499,6 +499,7 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
   let glance = { x: 0, y: 0, until: 0 };
   let hologram = false;
   let centred = false;          // no slide beside the teacher
+  let aside = false;            // further left, in front of a full background picture
   let visible = true;
   let frame = 0;
   let last = 0;
@@ -517,9 +518,12 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
     // The whole figure stays in view on wide and on tall screens.
     const distance = Math.max(3.55, 2.75 / camera.aspect);
     // On a wide preview the teacher stands left of centre and the slide is on the right.
-    const shift = !hologram && !centred && camera.aspect > 1.35 ? 0.24 * camera.aspect : 0;
-    camera.position.set(shift, 1.02, distance);
-    camera.lookAt(shift, 0.86, 0);
+    const shift = !hologram && !centred && camera.aspect > 1.35 ? (aside ? 0.55 : 0.24) * camera.aspect : 0;
+    // On a phone the picture is above, so the teacher is smaller and lower.
+    const below = aside && camera.aspect <= 1.2;
+    const lift = below ? 0.62 : 0;
+    camera.position.set(shift, 1.02 + lift, below ? distance * 1.22 : distance);
+    camera.lookAt(shift, 0.86 + lift, 0);
     camera.updateProjectionMatrix();
   }
 
@@ -681,9 +685,10 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
       speech.char = char;
     },
     setCentred(on) { centred = on; refresh(); },
+    setAside(on) { aside = on; refresh(); },
     setCharacter(kind) { if (who !== characters[kind]) { showCharacter(kind); refresh(); } },
     /* panel: an animated picture is shown beside the teacher */
-    setHologram(on, panel = false) { hologram = on && !panel; orbit.visible = on; beam.visible = !on; if (on) revealFrom = null; refresh(); },
+    setHologram(on, panel = false) { hologram = on && !panel; aside = on && panel; orbit.visible = on; beam.visible = !on; if (on) revealFrom = null; refresh(); },
     get quality() { return { pixelRatio, framesPerSecond: Math.round(1000 / frameGap) }; },
   };
 }

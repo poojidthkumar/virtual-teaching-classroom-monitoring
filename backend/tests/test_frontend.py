@@ -1,11 +1,11 @@
 """Module 2 frontend serving tests (M2-P01)."""
-from app.frontend import LOGIN_PAGE
+from app.frontend import HOME_PAGE
 
 
-def test_root_redirects_to_login(client):
+def test_root_opens_the_home_page(client):
     response = client.get("/", follow_redirects=False)
     assert response.status_code == 307
-    assert response.headers["location"] == LOGIN_PAGE
+    assert response.headers["location"] == HOME_PAGE
 
 
 def test_core_modules_are_served_as_javascript(client):

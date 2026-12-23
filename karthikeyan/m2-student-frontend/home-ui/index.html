@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="LearnX: a hologram teacher explains lessons made from your syllabus, in English, Tamil and Telugu.">
+  <title>LearnX · Virtual teaching and classroom monitoring</title>
+  <link rel="icon" href="/ui/design/img/logo-mark.svg">
+  <link rel="stylesheet" href="/ui/design/css/learnx.css">
+  <link rel="stylesheet" href="home.css">
+</head>
+<body class="home">
+<a class="lx-skip" href="#main">Skip to content</a>
+<header class="home-bar">
+  <a class="home-logo" href="/"><img src="/ui/design/img/logo-mark.svg" width="40" height="40" alt=""><span>Learn<span class="lx-gradient-text">X</span></span></a>
+  <a class="lx-btn lx-btn-secondary" href="/ui/student/login-ui/" data-start="Open my dashboard">Sign in</a>
+</header>
+
+<main id="main">
+  <section class="home-hero">
+    <div class="home-copy">
+      <h1>Your class, taught by a hologram.</h1>
+      <p>A virtual teacher explains every topic of your syllabus and shows it with moving pictures. Your own teacher approves each lesson first.</p>
+      <a class="lx-btn lx-btn-primary home-start" href="/ui/student/login-ui/" data-start="Open my dashboard">Get started</a>
+    </div>
+    <div class="home-call">
+      <img src="img/class.webp" width="1200" height="674" fetchpriority="high" alt="The virtual teacher explains OS Services beside an animated picture of a CPU">
+      <p class="home-say home-say-1">Did you understand?</p>
+      <p class="home-say home-say-2" lang="ta">புரிஞ்சுதா?</p>
+      <p class="home-say home-say-3" lang="te">మీకు అర్థమైందా?</p>
+    </div>
+  </section>
+
+  <section class="home-steps" aria-labelledby="steps-title">
+    <h2 id="steps-title">From syllabus to class</h2>
+    <ol>
+      <li><span class="lx-tile" data-tone="indigo"><i class="lx-i" data-icon="upload"></i></span><h3>Upload the syllabus</h3><p>PDF, Word or text. LearnX finds the units and topics.</p></li>
+      <li><span class="lx-tile" data-tone="violet"><i class="lx-i" data-icon="spark"></i></span><h3>AI writes the lessons</h3><p>Explanation, daily-life examples, activities and a quiz.</p></li>
+      <li><span class="lx-tile" data-tone="green"><i class="lx-i" data-icon="review"></i></span><h3>The teacher approves</h3><p>Nothing reaches a student without a teacher's check.</p></li>
+      <li><span class="lx-tile" data-tone="cyan"><i class="lx-i" data-icon="play"></i></span><h3>The class begins</h3><p>On a laptop or phone, with a hologram mode for the 42-inch fan.</p></li>
+    </ol>
+  </section>
+
+  <section class="home-roles">
+    <article>
+      <h2>For students</h2>
+      <p>Choose a male or female teacher and change the language while they speak. Important words light up as you hear them.</p>
+      <a href="/ui/student/login-ui/?role=student">Sign in as a student</a>
+    </article>
+    <article>
+      <h2>For teachers</h2>
+      <p>Review lessons, publish them and follow the class from one dashboard. Live monitoring shows demo detections for now.</p>
+      <a href="/ui/student/login-ui/?role=teacher">Sign in as a teacher</a>
+    </article>
+  </section>
+</main>
+<footer class="home-foot">Intelligent Virtual Teaching and Classroom Monitoring System · Final year project, Ramakrishna Mission Polytechnic College, Chennai</footer>
+<script type="module" src="home.js"></script>
+</body>
+</html>
