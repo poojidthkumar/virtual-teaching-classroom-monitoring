@@ -10,6 +10,7 @@ opens the first unfinished one; without a course it continues from the student d
 | `img/teacher-poster.webp` | M2-K05 | Still picture shown first, and on computers without WebGL |
 | `index.html`, `lesson.css`, `lesson.js` | M2-K05, M2-K06 | Page, lesson outline and live transcript |
 | `device-status.js` | M2-K07 | Mic / Cam badges |
+| `video-player.js` | M2-K05, M2-K08 | Pop-up video player: large player, mini player, full screen, time bar, captions |
 | `player.js` | M2-K08 | Playback state: play, pause, seek, speed, voice |
 
 ## How it works
@@ -19,6 +20,11 @@ opens the first unfinished one; without a course it continues from the student d
 - **Playback:** the spoken script is split into sentences. The browser's speech voice reads them;
   without a voice, a timer moves the transcript at reading speed. Prev and Next change the lesson.
   Space plays and pauses. The end of the script marks the lesson as completed.
+- **Video player:** Play opens the lesson as a pop-up video. The slide collects the points while the
+  teacher explains them, the time bar shows the sections, and a finish screen offers replay, the quiz
+  and the next lesson. The mini player keeps playing while the student reads the page. It is drawn
+  live, so there is no video file; times are for normal reading speed.
+  Keys: Space or K play, Left / Right sentence, F full screen, C captions, M voice, I mini player, Esc close.
 - **Hologram mode:** full screen, only the teacher on pure black. The 42-inch hologram fan shows
   black as empty air. Space plays or pauses, Esc exits.
 - **Ask a Doubt:** pauses the lesson, shows the sentence where it stopped, and sends the
@@ -43,6 +49,9 @@ opens the first unfinished one; without a course it continues from the student d
   reduced motion, 360 px width.
 - Voice path with a test speech engine only, because the test computer has no speech voice.
 - Lighthouse (slow 4G, 4x CPU slowdown): 100 for performance, accessibility and best practices on opening.
-- While playing with a 4x slower processor and no graphics card: 30 frames a second, 12% long tasks, under 0.1 s input delay.
+- While the pop-up video plays with no graphics card: 30 frames a second, 9% long tasks. With a 4x
+  slower processor as well: 20 frames a second at a lower resolution, 61% long tasks, about 0.06 s input delay.
+- Video player: 21 of 21 checks (open, hide controls, keys, captions, time bar, full screen, mini player,
+  finish screen, next lesson, Ask a Doubt, phone width).
 
 Implemented by Poojidth Kumar S (guide approved).

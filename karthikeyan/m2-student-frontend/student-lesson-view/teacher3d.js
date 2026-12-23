@@ -424,6 +424,7 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   let lastWord = -1;
   let glance = { x: 0, y: 0, until: 0 };
   let hologram = false;
+  let centred = false;          // no slide beside the teacher
   let visible = true;
   let frame = 0;
   let last = 0;
@@ -442,7 +443,7 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
     // The whole figure stays in view on wide and on tall screens.
     const distance = Math.max(3.55, 2.75 / camera.aspect);
     // On a wide preview the teacher stands left of centre and the slide is on the right.
-    const shift = !hologram && camera.aspect > 1.35 ? 0.24 * camera.aspect : 0;
+    const shift = !hologram && !centred && camera.aspect > 1.35 ? 0.24 * camera.aspect : 0;
     camera.position.set(shift, 1.02, distance);
     camera.lookAt(shift, 0.86, 0);
     camera.updateProjectionMatrix();
@@ -598,6 +599,7 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
       }
       speech.char = char;
     },
+    setCentred(on) { centred = on; refresh(); },
     setHologram(on) { hologram = on; stage.visible = !on; refresh(); },
     get quality() { return { pixelRatio, framesPerSecond: Math.round(1000 / frameGap) }; },
   };

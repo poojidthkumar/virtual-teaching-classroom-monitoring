@@ -10,6 +10,7 @@ import { renderShell, escapeHtml } from "/ui/core/js/layout.js";
 import { urlFor } from "/ui/core/js/routes.js";
 import { createPlayer, findSections, splitSentences, SPEEDS } from "./player.js";
 import { setupDeviceBadge } from "./device-status.js";
+import { createVideoPlayer } from "./video-player.js";
 
 const $ = (id) => document.getElementById(id);
 const page = { course: null, lesson: null, sentences: [], sections: [], shownIndex: -1, opening: 0 };
@@ -87,7 +88,12 @@ function showSentence(state) {
     page.shownIndex = state.index;
     const section = markSection(state.index);
     $("slide-section").textContent = section ? section.title : "";
-    $("slide-text").textContent = sentence.replace(/^Example \d+\.\s*/i, "");
+    const plain = (text) => text.replace(/^Example \d+\.\s*/i, "");
+    $("slide-text").textContent = plain(sentence);
+    // In the pop-up player the slide collects the points of the section as they are explained.
+    const first = section ? section.start : 0;
+    $("slide-points").innerHTML = sentences.slice(first, state.index + 1).slice(-5).map((text, i, list) =>
+      `<li${i === list.length - 1 ? ' class="lv-now"' : ""}>${escapeHtml(plain(text))}</li>`).join("");
     $("position").textContent = `${state.index + 1} of ${sentences.length}`;
     $("seek").value = String(state.index);
     $("seek").setAttribute("aria-valuetext", `Sentence ${state.index + 1} of ${sentences.length}`);
@@ -116,10 +122,12 @@ async function completeLesson() {
   }
 }
 
+let video = { draw() {} };       // the pop-up video player, created right after the player
 const player = createPlayer({
   onChange(state) {
     showSentence(state);
     $("play-btn").textContent = state.playing ? "⏸ Pause" : state.ended ? "↻ Replay" : "▶ Play";
+    video.draw(state);
     $("voice-btn").setAttribute("aria-pressed", String(state.voice && state.voiceAvailable));
     $("voice-btn").firstChild.textContent = state.voice && state.voiceAvailable ? "🔊" : "🔇";
     $("voice-btn").disabled = !state.voiceAvailable;
@@ -130,6 +138,28 @@ const player = createPlayer({
     if (state.ended) completeLesson();
   },
 });
+
+/* ---------- Pop-up video player ---------- */
+video = createVideoPlayer({
+  stage: $("stage"), player, speeds: SPEEDS, onSpeed: setSpeed,
+  onPrev: () => step(-1),
+  onNext: () => step(1, player.state.playing || player.state.ended),
+  onDoubt: (wasPlaying) => openDoubt(wasPlaying),
+  onQuiz: () => { $("quiz-card").scrollIntoView({ behavior: "smooth", block: "start" }); $("quiz").querySelector("button")?.focus({ preventScroll: true }); },
+  onMode: (mode) => { if (mode !== "page") loadTeacher(); teacher?.setCentred(mode === "mini"); },
+});
+function setSpeed(speed) {
+  player.setSpeed(speed);
+  $("speed").value = String(speed);
+  try { localStorage.setItem("learnx.speed", String(speed)); } catch { /* private window */ }
+}
+function playVideo() {
+  loadTeacher();
+  closeDoubt();
+  if (player.state.playing) player.pause();
+  else if (video.mode === "page") video.open();
+  else player.play();
+}
 
 /* ---------- Activities and quiz ---------- */
 function renderPractice(content) {
@@ -194,6 +224,10 @@ async function openLesson(id, { push = true, autoplay = false } = {}) {
     renderTranscript();
     renderPractice(lesson.content);
     $("lesson").hidden = false;
+    const lessons = allLessons();
+    const at = lessons.findIndex((l) => l.id === id);
+    video.load({ title: lesson.lesson_title, sentences: page.sentences, sections: page.sections,
+      hasPrev: at > 0, hasNext: at < lessons.length - 1, hasQuiz: lesson.content.quiz.length > 0 });
     player.load(page.sentences);
     if (autoplay) player.play();
   } catch (err) {
@@ -201,15 +235,15 @@ async function openLesson(id, { push = true, autoplay = false } = {}) {
   }
 }
 
-function step(offset) {
+function step(offset, autoplay = player.state.playing) {
   const lessons = allLessons();
   const next = lessons[lessons.findIndex((l) => l.id === page.lesson.id) + offset];
-  if (next) openLesson(next.id, { autoplay: player.state.playing });
+  if (next) openLesson(next.id, { autoplay });
 }
 
 /* ---------- Ask a Doubt (M2-K07) ---------- */
-function openDoubt() {
-  resumeAfterDoubt = player.state.playing;
+function openDoubt(wasPlaying = player.state.playing) {
+  resumeAfterDoubt = wasPlaying;
   $("doubt-panel").hidden = false;
   $("doubt-btn").setAttribute("aria-expanded", "true");
   player.pause();
@@ -227,7 +261,7 @@ function closeDoubt({ resume = false } = {}) {
   $("doubt-panel").hidden = true;
   $("doubt-btn").setAttribute("aria-expanded", "false");
   teacher?.setState("idle");
-  if (resume && resumeAfterDoubt) player.play();
+  if (resume && resumeAfterDoubt) video.open();
   resumeAfterDoubt = false;
 }
 
@@ -243,6 +277,7 @@ function setHologram(on) {
   else $("holo-btn").focus();
 }
 async function enterHologram() {
+  video.setMode("page");
   loadTeacher();
   setHologram(true);
   try { await $("stage").requestFullscreen(); } catch { /* the page still shows it over everything */ }
@@ -265,6 +300,7 @@ async function loadTeacher() {
     teacher = createTeacher($("teacher"), { reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });
     window.learnxTeacher = teacher;      // for checking teacher.quality in the browser console
     teacher.setHologram($("stage").classList.contains("lv-holo"));
+    teacher.setCentred(video.mode === "mini");
     teacher.setState(player.state.playing ? "speaking" : "idle");
     $("stage").classList.add("lv-ready");
   } catch (err) {
@@ -283,11 +319,8 @@ function bindEvents() {
   const speed = SPEEDS.includes(readSpeed()) ? readSpeed() : 1;
   $("speed").innerHTML = SPEEDS.map((s) => `<option value="${s}" ${s === speed ? "selected" : ""}>${s}x</option>`).join("");
   player.setSpeed(speed);
-  $("speed").addEventListener("change", () => {
-    player.setSpeed(Number($("speed").value));
-    try { localStorage.setItem("learnx.speed", $("speed").value); } catch { /* private window */ }
-  });
-  $("play-btn").addEventListener("click", () => { loadTeacher(); closeDoubt(); player.toggle(); });
+  $("speed").addEventListener("change", () => setSpeed(Number($("speed").value)));
+  $("play-btn").addEventListener("click", playVideo);
   $("voice-btn").addEventListener("click", () => player.setVoice(!player.state.voice));
   $("prev-btn").addEventListener("click", () => step(-1));
   $("next-btn").addEventListener("click", () => step(1));
@@ -308,11 +341,12 @@ function bindEvents() {
   }
   document.addEventListener("keydown", (e) => {
     const holo = $("stage").classList.contains("lv-holo");
+    if (!holo && video.key(e)) return;
     if (e.key === "Escape" && holo && !document.fullscreenElement) setHologram(false);
     // Space plays and pauses, unless a control that uses Space has the focus.
     if (e.key === " " && (holo || !e.target.closest("button, a, input, select, textarea, video"))) {
       e.preventDefault();
-      player.toggle();
+      if (holo) player.toggle(); else playVideo();
     }
   });
   window.addEventListener("popstate", () => {
