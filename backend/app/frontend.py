@@ -21,7 +21,7 @@ UI_MOUNTS = {
     "/ui/monitoring": "girishnath/m2-monitoring-reports-ui",
 }
 
-LOGIN_PAGE = "/ui/student/login-ui/"
+HOME_PAGE = "/ui/student/home-ui/"
 
 # Some Windows installations map .js to text/plain in the registry, which makes
 # browsers refuse ES modules. Register the correct types explicitly.
@@ -32,7 +32,7 @@ mimetypes.add_type("font/woff2", ".woff2")
 
 
 def mount_frontend(app: FastAPI) -> list[str]:
-    """Mount every UI folder that exists and add the / -> login redirect."""
+    """Mount every UI folder that exists and add the / -> home page redirect."""
     mounted = []
     for prefix, folder in UI_MOUNTS.items():
         directory = REPO_ROOT / folder
@@ -42,6 +42,6 @@ def mount_frontend(app: FastAPI) -> list[str]:
 
     @app.get("/", include_in_schema=False)
     def root():
-        return RedirectResponse(LOGIN_PAGE)
+        return RedirectResponse(HOME_PAGE)
 
     return mounted

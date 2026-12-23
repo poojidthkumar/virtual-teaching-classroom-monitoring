@@ -159,3 +159,7 @@ if (current && !notice) {
 }
 
 selectRole("teacher");
+
+/* The home page links to a role: /ui/student/login-ui/?role=student */
+const askedRole = new URLSearchParams(window.location.search).get("role");
+if (ROLE_LABEL[askedRole]) selectRole(askedRole);
