@@ -26,6 +26,8 @@ opens the first unfinished one; without a course it continues from the student d
 
 ## Limits in this module
 
+- The teacher is a cartoon character made from simple shapes. The final avatar model and rig are M3-G02.
+  To change the look, edit `COLORS` and the Head section in `teacher3d.js`, then save a new `img/teacher-poster.webp`.
 - The mouth follows a speech-like rhythm, not the real sound. Lip sync is M3-G04.
 - The voice depends on the voices installed on the computer. The final voice comes in Modules 3 and 5.
 - AI answers to doubts come with M2-G07 and Module 5.
@@ -38,6 +40,6 @@ opens the first unfinished one; without a course it continues from the student d
   reduced motion, 360 px width.
 - Voice path with a test speech engine only, because the test computer has no speech voice.
 - Lighthouse (slow 4G, 4x CPU slowdown): 100 for performance, accessibility and best practices on opening.
-- While playing with a 4x slower processor and no graphics card: 30 frames a second, 2% long tasks.
+- While playing with a 4x slower processor and no graphics card: 30 frames a second, 24% long tasks, about 0.1 s input delay.
 
 Implemented by Poojidth Kumar S (guide approved).

@@ -1,6 +1,7 @@
 /*
  * 3D virtual teacher for the lesson preview box (M2-K05).
- * A stylised teacher built from simple Three.js shapes with a hologram shader.
+ * A cartoon teacher with wavy hair and a blue shirt, built from simple Three.js
+ * shapes with a hologram shader.
  *
  *   const teacher = createTeacher(canvas, { reducedMotion });
  *   teacher.setState("idle" | "speaking" | "listening");
@@ -13,8 +14,8 @@
 import * as THREE from "./vendor/three.learnx.min.js";
 
 const COLORS = {
-  skin: 0xd99a6c, hair: 0x2a2035, blazer: 0x4f52d8, shirt: 0xf4f7ff, accent: 0x22d3ee,
-  frame: 0x1b1f3a, eye: 0x17142a, white: 0xffffff, mouth: 0x7a2b3a, lips: 0xb8595a,
+  skin: 0xb0703f, hair: 0x261e24, shirt: 0x4a8df0, collar: 0x6ba6fb, button: 0xdbe9ff, accent: 0x22d3ee,
+  eye: 0x24130c, white: 0xffffff, mouth: 0x5e2028, lips: 0xa85a4c, mark: 0xf5c518, pen: 0x1f2a6b, cap: 0xe04444,
 };
 
 const VERTEX = `
@@ -29,26 +30,34 @@ const VERTEX = `
     gl_Position = projectionMatrix * view;
   }`;
 
-/* Soft two-light shading, a cyan rim and moving scan lines. uSuit paints the blazer front. */
+/* Soft two-light shading, a cyan rim and moving scan lines. uFront paints the shirt front. */
 const FRAGMENT = `
-  uniform vec3 uColor; uniform vec3 uShirt; uniform vec3 uAccent; uniform float uTime; uniform float uSuit;
+  uniform vec3 uColor; uniform vec3 uSkin; uniform vec3 uButton; uniform vec3 uAccent; uniform float uTime; uniform float uFront; uniform float uRim; uniform float uHair;
   varying vec3 vNormalV; varying vec3 vViewPos; varying vec3 vLocal; varying float vWorldY;
   void main() {
     vec3 n = normalize(vNormalV);
     vec3 v = normalize(-vViewPos);
     vec3 base = uColor;
-    if (uSuit > 0.5 && vLocal.z > 0.0) {
-      float x = abs(vLocal.x);
-      float open = (vLocal.y - 0.62) * 0.36;               // the V of the blazer
-      if (x < open) base = uShirt;
-      else if (x < open + 0.035 && vLocal.y > 0.62) base = uColor * 0.62;   // lapel edge
-      if (vLocal.y < 0.6 && length(vec2(x, mod(vLocal.y, 0.13) - 0.06)) < 0.017) base = uAccent;   // buttons
+    if (uFront > 0.5 && vLocal.z > 0.0) {
+      float x = vLocal.x;
+      float y = vLocal.y;
+      if (abs(x) < (y - 0.86) * 0.42) base = uSkin;                                  // open collar
+      else if (y < 0.88 && abs(x + 0.026) < 0.0025) base = uColor * 0.62;             // button strip edge
+      if (y < 0.84 && length(vec2(x, mod(y, 0.16) - 0.08)) < 0.0125) base = uButton;  // buttons
+      vec2 pocket = abs(vec2(x - 0.135, y - 0.62)) - vec2(0.062, 0.085);              // chest pocket
+      float edge = max(pocket.x, pocket.y);
+      if (edge < 0.0 && edge > -0.005) base = uColor * 0.6;
+      if (edge < 0.0 && y > 0.683 && y < 0.688) base = uColor * 0.7;
+    }
+    if (uHair > 0.5) {                                                                // fine strands
+      vec3 p = vLocal * 14.0;
+      base *= 0.82 + 0.5 * pow(0.5 + 0.5 * sin(p.y * 9.0 + sin(p.x * 1.6 + p.z) * 3.2), 3.0);
     }
     float key = max(dot(n, normalize(vec3(0.5, 0.7, 0.8))), 0.0);
     float fill = max(dot(n, normalize(vec3(-0.8, 0.1, 0.5))), 0.0);
     vec3 color = base * (0.42 + 0.68 * key + 0.24 * fill);
     float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6);
-    color += uAccent * rim * 0.75;
+    color += uAccent * rim * uRim;
     float scan = 0.94 + 0.06 * sin(vWorldY * 150.0 - uTime * 5.0);
     float sweep = smoothstep(0.06, 0.0, abs(fract(vWorldY * 0.4 - uTime * 0.11) - 0.5) );
     color = color * scan + uAccent * sweep * 0.10;
@@ -63,14 +72,17 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   const time = { value: 0 };
   const materials = new Map();
 
-  function material(color, suit = false) {
-    const id = `${color}:${suit}`;
+  function material(color, front = false) {
+    const id = `${color}:${front}`;
     if (!materials.has(id)) {
       materials.set(id, new THREE.ShaderMaterial({
         vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true,
         uniforms: {
-          uColor: { value: new THREE.Color(color) }, uShirt: { value: new THREE.Color(COLORS.shirt) },
-          uAccent: { value: new THREE.Color(COLORS.accent) }, uTime: time, uSuit: { value: suit ? 1 : 0 },
+          uColor: { value: new THREE.Color(color) }, uSkin: { value: new THREE.Color(COLORS.skin) },
+          uButton: { value: new THREE.Color(COLORS.button) },
+          uAccent: { value: new THREE.Color(COLORS.accent) }, uTime: time, uFront: { value: front ? 1 : 0 },
+          uRim: { value: color === COLORS.hair ? 0.2 : color === COLORS.skin ? 0.42 : 0.7 },
+          uHair: { value: color === COLORS.hair ? 1 : 0 },
         },
       }));
     }
@@ -89,79 +101,125 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   /* ---- Body ---- */
   const body = new THREE.Group();
   scene.add(body);
-  const outline = [[0.27, 0], [0.265, 0.18], [0.245, 0.36], [0.262, 0.56], [0.3, 0.74], [0.312, 0.86],
-    [0.285, 0.95], [0.2, 1.01], [0.1, 1.045], [0.0, 1.05]];
+  const outline = [[0.27, 0], [0.268, 0.18], [0.264, 0.36], [0.28, 0.56], [0.31, 0.74], [0.322, 0.86],
+    [0.292, 0.95], [0.2, 1.01], [0.1, 1.045], [0.0, 1.05]];
   const torso = new THREE.Mesh(
-    new THREE.LatheGeometry(outline.map(([r, y]) => new THREE.Vector2(r, y)), 40), material(COLORS.blazer, true));
+    new THREE.LatheGeometry(outline.map(([r, y]) => new THREE.Vector2(r, y)), 40), material(COLORS.shirt, true));
   torso.scale.z = 0.62;
   body.add(torso);
+
+  /* Shirt collar: a band around the neck and two folded points */
+  const band = add(body, new THREE.CylinderGeometry(0.098, 0.135, 0.085, 32, 1, true, 0.55, Math.PI * 2 - 1.1), COLORS.collar, [0, 1.045, -0.004]);
+  band.material = band.material.clone();
+  band.material.uniforms.uTime = time;
+  band.material.side = THREE.DoubleSide;
+  for (const side of [-1, 1]) {
+    const point = new THREE.Shape();
+    point.moveTo(0, 0);
+    point.lineTo(side * 0.085, 0.035);
+    point.lineTo(side * 0.098, -0.045);
+    point.lineTo(side * 0.03, -0.125);
+    point.closePath();
+    const flap = add(body, new THREE.ExtrudeGeometry(point, { depth: 0.008, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2 }),
+      COLORS.collar, [side * 0.028, 1.04, 0.142]);
+    flap.rotation.set(-0.5, side * 0.42, 0);
+  }
+  /* Pen in the chest pocket */
+  const pen = add(body, new THREE.CapsuleGeometry(0.0055, 0.1, 4, 8), COLORS.pen, [0.168, 0.68, 0.172]);
+  pen.rotation.set(-0.12, 0, -0.08);
+  add(body, new THREE.CapsuleGeometry(0.0065, 0.014, 4, 8), COLORS.cap, [0.1725, 0.737, 0.166]);
 
   /* ---- Head ---- */
   const head = new THREE.Group();
   head.position.set(0, 1.1, 0);
   body.add(head);
-  add(body, new THREE.CylinderGeometry(0.07, 0.085, 0.2, 20), COLORS.skin, [0, 1.07, 0]);
+  add(body, new THREE.CylinderGeometry(0.076, 0.09, 0.2, 24), COLORS.skin, [0, 1.07, 0]);
   const skull = sphere(0.2, 40);
   const pos = skull.attributes.position;
   for (let i = 0; i < pos.count; i++) {           // narrow the jaw below the eyes
     const y = pos.getY(i);
-    if (y < 0) { const k = 1 + y * 1.15; pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * (1 + y * 0.45)); }
+    if (y < 0) { const k = 1 + y * 0.72; pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * (1 + y * 0.4)); }
   }
   skull.computeVertexNormals();
   add(head, skull, COLORS.skin, [0, 0.23, 0], [0.92, 1.14, 0.96]);
   for (const side of [-1, 1]) {
-    add(head, sphere(0.036, 14), COLORS.skin, [side * 0.183, 0.215, -0.005], [0.55, 1.15, 0.85]);
-    add(head, sphere(0.012, 10), COLORS.accent, [side * 0.193, 0.165, 0.005]);     // earring
+    add(head, sphere(0.038, 14), COLORS.skin, [side * 0.186, 0.215, -0.005], [0.55, 1.2, 0.85]);
   }
-  /* Hair: a cap tilted back, side parts and a bun */
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.213, 36, 20, 0, Math.PI * 2, 0, Math.PI * 0.53), material(COLORS.hair));
-  cap.position.set(0, 0.25, -0.018);
-  cap.scale.set(0.97, 1.12, 1.0);
-  cap.rotation.x = -0.52;
-  head.add(cap);
-  add(head, sphere(0.2, 28), COLORS.hair, [0, 0.2, -0.055], [0.93, 1.02, 0.86]);
-  add(head, sphere(0.088, 24), COLORS.hair, [0, 0.47, -0.1], [1.05, 0.92, 1]);
-  const fringe = add(head, sphere(0.12, 22), COLORS.hair, [-0.055, 0.395, 0.098], [1.1, 0.42, 0.62]);
-  fringe.rotation.z = 0.36;
+
+  /* Hair: short sides and back, and a thick wavy top. The waves are pushed into a sphere. */
+  function wavy(radius, depth, seed, segments = 26) {
+    const shape = sphere(radius, segments);
+    const at = shape.attributes.position;
+    for (let i = 0; i < at.count; i++) {
+      const [x, y, z] = [at.getX(i) / radius, at.getY(i) / radius, at.getZ(i) / radius];
+      const swirl = Math.sin(x * 3 + z * 2.5 + seed) * 1.5;
+      const wave = Math.sin(y * 6 + x * 8 + swirl) * 0.7 + Math.sin(z * 7 - x * 5 + swirl) * 0.3;
+      const k = 1 + depth * wave;
+      at.setXYZ(i, at.getX(i) * k, at.getY(i) * k, at.getZ(i) * k);
+    }
+    shape.computeVertexNormals();
+    return shape;
+  }
+  add(head, sphere(0.2, 32), COLORS.hair, [0, 0.262, -0.035], [0.955, 1.03, 0.93]);                  // sides
+  add(head, wavy(0.1, 0.06, 2), COLORS.hair, [0, 0.085, -0.115], [1.35, 0.95, 0.62]);                // nape
+  add(head, wavy(0.2, 0.05, 0, 56), COLORS.hair, [0.004, 0.415, -0.015], [1.1, 0.64, 1.04]);         // top
+  /* Thick locks swept up and to the side: [x, y, z, size, turn] */
+  const locks = [[-0.165, 0.395, 0.085, 0.062, 1.0], [-0.115, 0.4, 0.14, 0.064, 0.75], [-0.045, 0.405, 0.17, 0.064, 0.45],
+    [0.035, 0.41, 0.175, 0.064, 0.2], [0.105, 0.405, 0.148, 0.064, -0.35], [0.165, 0.395, 0.09, 0.062, -0.8],
+    [-0.09, 0.475, 0.105, 0.07, 0.6], [0.0, 0.49, 0.115, 0.074, 0.25], [0.095, 0.48, 0.1, 0.07, -0.3]];
+  locks.forEach(([x, y, z, size, turn], i) => {
+    const lock = add(head, wavy(size, 0.045, i * 1.7), COLORS.hair, [x, y, z], [1.35, 0.72, 0.8]);
+    lock.rotation.z = turn;
+  });
+  /* Two loose strands on the forehead */
+  for (const [x, y, turn] of [[-0.08, 0.352, 2.2], [0.03, 0.356, 0.3]]) {
+    const strand = add(head, new THREE.TorusGeometry(0.026, 0.0055, 8, 18, 2.6), COLORS.hair, [x, y, 0.178]);
+    strand.rotation.z = turn;
+  }
 
   const eyes = [];
   const brows = [];
   for (const side of [-1, 1]) {
     const eye = new THREE.Group();
-    eye.position.set(side * 0.07, 0.235, 0.172);
-    add(eye, sphere(0.027, 18), COLORS.white, [0, 0, 0], [1.15, 0.85, 0.5]);
+    eye.position.set(side * 0.072, 0.232, 0.17);
+    eye.scale.set(1.2, 1.2, 1);
+    add(eye, sphere(0.026, 18), COLORS.white, [0, 0, 0], [1.25, 0.72, 0.5]);
     add(eye, sphere(0.0165, 16), COLORS.eye, [0, 0, 0.009], [1, 1, 0.5]);
-    add(eye, sphere(0.005, 8), COLORS.white, [0.006, 0.007, 0.018]);
+    add(eye, sphere(0.0045, 8), COLORS.white, [0.006, 0.006, 0.018]);
+    const lid = add(eye, new THREE.TorusGeometry(0.031, 0.0036, 6, 18, 2.2), COLORS.hair, [0, -0.0095, 0.0085]);   // lashes
+    lid.rotation.z = (Math.PI - 2.2) / 2;
     head.add(eye);
     eyes.push(eye);
-    const rim = add(head, new THREE.TorusGeometry(0.05, 0.0055, 8, 28), COLORS.frame, [side * 0.072, 0.232, 0.193]);
-    rim.rotation.y = side * 0.2;
-    const brow = add(head, new THREE.CapsuleGeometry(0.0065, 0.05, 4, 8), COLORS.hair, [side * 0.072, 0.302, 0.182]);
-    brow.rotation.z = Math.PI / 2 - side * 0.03;
+    const brow = add(head, new THREE.CapsuleGeometry(0.0085, 0.06, 4, 10), COLORS.hair, [side * 0.074, 0.295, 0.178], [1, 1, 0.6]);
+    brow.rotation.z = Math.PI / 2 + side * 0.06;
     brows.push(brow);
+    /* Moustache half */
+    const half = add(head, new THREE.CapsuleGeometry(0.0085, 0.04, 4, 10), COLORS.hair, [side * 0.029, 0.139, 0.176], [1, 1, 0.55]);
+    half.rotation.set(0, side * 0.2, Math.PI / 2 - side * 0.1);
   }
-  const bridge = add(head, new THREE.CapsuleGeometry(0.005, 0.03, 4, 8), COLORS.frame, [0, 0.238, 0.203]);
-  bridge.rotation.z = Math.PI / 2;
-  add(head, sphere(0.021, 14), COLORS.skin, [0, 0.18, 0.192], [0.8, 1.2, 0.8]);     // nose
-  const lips = add(head, sphere(0.04, 18), COLORS.lips, [0, 0.112, 0.158], [1, 0.3, 0.42]);
-  const mouth = add(head, sphere(0.032, 18), COLORS.mouth, [0, 0.112, 0.168], [1, 0.05, 0.4]);
-
-  const smile = add(head, new THREE.TorusGeometry(0.062, 0.0065, 8, 24, 1.5), COLORS.lips, [0, 0.168, 0.158]);
-  smile.rotation.z = Math.PI * 1.5 - 0.75;
+  add(head, sphere(0.023, 16), COLORS.skin, [0, 0.181, 0.187], [1.0, 0.95, 0.85]);                  // nose tip
+  add(head, new THREE.CapsuleGeometry(0.0125, 0.05, 4, 10), COLORS.skin, [0, 0.213, 0.1795]);          // nose bridge
+  const mark = add(head, new THREE.CapsuleGeometry(0.0042, 0.012, 4, 8), COLORS.mark, [0, 0.322, 0.184], [1.2, 1.2, 0.5]);
+  mark.rotation.z = Math.PI / 2;
+  const lips = add(head, sphere(0.04, 18), COLORS.lips, [0, 0.105, 0.157], [1, 0.3, 0.42]);
+  const mouth = add(head, sphere(0.032, 18), COLORS.mouth, [0, 0.105, 0.167], [1, 0.05, 0.4]);
+  const smile = add(head, new THREE.TorusGeometry(0.066, 0.0068, 8, 24, 1.35), COLORS.lips, [0, 0.168, 0.166]);
+  smile.rotation.z = Math.PI * 1.5 - 0.675;
   smile.rotation.x = 0.12;
 
   /* ---- Arms: shoulder -> elbow -> hand ---- */
   function arm(side) {
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.285, 0.88, 0);
+    shoulder.position.set(side * 0.3, 0.88, 0);
     body.add(shoulder);
-    add(shoulder, sphere(0.078, 18), COLORS.blazer);
-    add(shoulder, new THREE.CapsuleGeometry(0.062, 0.23, 6, 16), COLORS.blazer, [0, -0.155, 0]);
+    add(shoulder, sphere(0.082, 18), COLORS.shirt);
+    add(shoulder, new THREE.CylinderGeometry(0.08, 0.088, 0.2, 24), COLORS.shirt, [0, -0.1, 0]);        // short sleeve
+    add(shoulder, new THREE.TorusGeometry(0.0865, 0.0045, 8, 28), COLORS.collar, [0, -0.19, 0]).rotation.x = Math.PI / 2;
+    add(shoulder, new THREE.CapsuleGeometry(0.052, 0.22, 6, 16), COLORS.skin, [0, -0.19, 0]);
     const elbow = new THREE.Group();
     elbow.position.y = -0.32;
     shoulder.add(elbow);
-    add(elbow, new THREE.CapsuleGeometry(0.053, 0.2, 6, 16), COLORS.blazer, [0, -0.115, 0]);
-    add(elbow, new THREE.CylinderGeometry(0.05, 0.05, 0.03, 18), COLORS.shirt, [0, -0.255, 0]);
+    add(elbow, new THREE.CylinderGeometry(0.05, 0.034, 0.27, 20), COLORS.skin, [0, -0.135, 0]);
     const hand = new THREE.Group();
     hand.position.y = -0.3;
     elbow.add(hand);
@@ -290,9 +348,9 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
 
     if (t > nextBlink + 0.16) nextBlink = t + 2.4 + (Math.sin(t * 9) + 1) * 1.4;
     const lid = t > nextBlink ? Math.max(0.1, Math.abs((t - nextBlink) / 0.08 - 1)) : 1;
-    for (const eye of eyes) eye.scale.y = Math.min(1, lid);
+    for (const eye of eyes) eye.scale.y = 1.2 * Math.min(1, lid);
     const lift = state === "listening" ? 0.012 : speaking ? Math.max(0, Math.sin(t * 1.1)) * 0.008 : 0;
-    for (const brow of brows) brow.position.y = 0.302 + lift;
+    for (const brow of brows) brow.position.y = 0.295 + lift;
 
     rings[0].scale.setScalar(1 + Math.sin(t * 2) * 0.012);
     dust.rotation.y = t * 0.06;
