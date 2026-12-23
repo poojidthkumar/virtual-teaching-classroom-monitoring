@@ -7,6 +7,7 @@ import { api } from "/ui/core/js/api.js";
 
 const KEEP = 60;            // lines kept in memory
 const AT_ONCE = 3;          // requests at the same time
+const RETRY_MS = 30000;     // after a failure, ask the service again at the next Play
 
 export function createServerVoice() {
   const store = new Map();  // key -> { promise, url, marks }
@@ -14,8 +15,16 @@ export function createServerVoice() {
   let lessonId = 0;
   const languages = new Set(["en"]);      // languages whose text the server already has
   let running = 0;
-  let failures = 0;
   let available = true;
+  let switchedOff = false;
+  let reason = "";          // why the voice is not available, shown to the student
+  let failedAt = 0;
+
+  function fail(text) {
+    available = false;
+    reason = text;
+    failedAt = performance.now();
+  }
 
   const keyOf = (index, language, gender) => `${lessonId}:${language}:${gender}:${index}`;
 
@@ -36,13 +45,15 @@ export function createServerVoice() {
         const bytes = Uint8Array.from(atob(audio), (c) => c.charCodeAt(0));
         item.url = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
         item.marks = marks;
-        failures = 0;
+        available = true;       // a late answer brings the voice back for the next line
         resolve(item);
       }).catch((err) => {
         store.delete(key);
-        failures += 1;
-        // Switched off, or failing again and again: use the browser's voice from now on.
-        if (err.status === 503 && (/switched off/.test(err.message) || failures >= 2)) available = false;
+        // One missing line (404) says nothing about the service; every other failure does.
+        if (err.status !== 404) {
+          switchedOff = /switched off|not installed/.test(err.message);
+          fail(err.message);
+        }
         reject(err);
       });
       if (urgent) start(); else { waiting.push(start); next(); }
@@ -59,7 +70,10 @@ export function createServerVoice() {
 
   return {
     get available() { return available; },
-    setLesson(id) { lessonId = id; waiting.length = 0; languages.clear(); languages.add("en"); },
+    get reason() { return reason; },
+    tooSlow() { if (available) fail("The voice service is slow"); },
+    retry() { if (!available && !switchedOff && performance.now() - failedAt > RETRY_MS) available = true; },
+    setLesson(id) { lessonId = id; available = !switchedOff; waiting.length = 0; languages.clear(); languages.add("en"); },
     addLanguage(code) { languages.add(code); },
     get: (index, language, gender) => load(index, language, gender, true),
     /* Fetch quietly: the coming lines, and this line in the other languages and the other voice. */

@@ -1,11 +1,13 @@
 """Teacher voice: boy and girl voices in three languages, word times, stored audio. No online calls."""
 import base64
+import sys
+from types import SimpleNamespace
 
 import pytest
 
 from app.api.student_learning import get_speech_service, get_translation_llm
 from app.main import app
-from app.services.speech import VOICES, SpeechUnavailable, speak, word_marks
+from app.services.speech import VOICES, SpeechUnavailable, speak, synthesize, word_marks
 from tests.conftest import auth_header
 from tests.test_translation import FakeLLM, get, lesson  # noqa: F401  (fixture)
 
@@ -81,3 +83,11 @@ def test_failed_speech_is_not_stored():
     with pytest.raises(SpeechUnavailable):
         speak("Never stored", "en", "male", broken)
     assert speak("Never stored", "en", "male", FakeSpeech())[1] == [[0, 0], [300, 6]]
+
+
+def test_missing_package_has_a_clear_message(monkeypatch):
+    monkeypatch.setitem(sys.modules, "edge_tts", None)           # as if pip install was not run
+    monkeypatch.setattr("app.services.speech.get_settings", lambda: SimpleNamespace(tts_enabled=True))
+    with pytest.raises(SpeechUnavailable, match="not installed"):
+        synthesize("Hello.", "en-IN-PrabhatNeural")
+

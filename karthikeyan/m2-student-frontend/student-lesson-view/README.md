@@ -44,6 +44,14 @@ opens the first unfinished one; without a course it continues from the student d
   `lx:ask-doubt` event (`lessonId`, `sentence`, `container`). The answer chat bubble (M2-G07) plugs in there.
 - **Mic / Cam badges:** "On" only while the browser receives that device. Nothing is recorded or sent.
 
+## No sound?
+
+1. In `backend/`, run `python -m app.services.speech`. It tries all six voices and prints `OK`, or `FAIL` with the cause.
+2. "Not installed": run `pip install -r requirements.txt` and restart the server.
+3. All `OK` but the page is silent: press Ctrl+F5, then check that the Chrome tab and the Windows volume mixer are not muted.
+
+The page shows a note when the voice service does not answer and the browser's own voice, or only captions, are used.
+
 ## Limits in this module
 
 - The teacher is a cartoon character made from simple shapes. The final avatar model and rig are M3-G02.

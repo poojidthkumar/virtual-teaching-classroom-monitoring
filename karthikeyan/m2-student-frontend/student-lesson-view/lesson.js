@@ -147,6 +147,7 @@ const player = createPlayer({
     });
     visuals.setPlaying(state.playing);
     teacher?.setState(state.playing && !state.loading ? "speaking" : $("doubt-panel").hidden ? "idle" : "listening");
+    if (state.playing && state.voice && state.source && state.source !== page.toldSource) tellAboutVoice();
     if (state.ended) completeLesson();
   },
 });
@@ -232,9 +233,19 @@ function setCharacter(character) {
   try { localStorage.setItem("learnx.teacher", character); } catch { /* private window */ }
 }
 
+/* The student always sees why the teacher sounds different, or is silent. */
 function tellAboutVoice() {
-  if (page.language === "en" || player.state.voiceAvailable) { $("language-note").hidden = true; return; }
-  const text = `This browser has no ${ENGLISH_NAMES[page.language]} voice and the LearnX voice service did not answer, so the lesson plays with captions only.`;
+  const { source, playing, voice, voiceAvailable } = player.state;
+  page.toldSource = playing ? source : "";       // told once, not for every line
+  if (!voice || (playing ? source === "server" || !source : voiceAvailable)) { $("language-note").hidden = true; return; }
+  const why = serverVoice.reason || "The voice service did not answer";
+  if (playing && source === "browser") {
+    $("language-note").textContent = `${why}. This browser's own voice reads the lesson.`;
+    $("language-note").hidden = false;
+    video.notice($("language-note").textContent, 6);
+    return;
+  }
+  const text = `${why}, and this browser has no ${ENGLISH_NAMES[page.language]} voice, so the lesson plays with captions only.`;
   $("language-note").textContent = text;
   $("language-note").hidden = false;
   video.notice(text, 7);
