@@ -134,6 +134,16 @@ def _write(path: Path, data: bytes) -> None:
     os.replace(temporary, path)
 
 
+def _place(text: str, language: str, gender: str) -> tuple[str, str]:
+    """(file name in the store, text for the voice)"""
+    spoken = speakable(text)
+    return hashlib.sha256(f"{VOICES[language][gender]}|{RATE}|{spoken}".encode()).hexdigest(), spoken
+
+
+def is_stored(text: str, language: str, gender: str) -> bool:
+    return (Path(get_settings().speech_dir) / f"{_place(text, language, gender)[0]}.json").exists()
+
+
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
 
@@ -142,8 +152,7 @@ def speak(text: str, language: str, gender: str, synth=synthesize) -> tuple[byte
     """Audio and word marks for one sentence, from the store or the service."""
     voice = VOICES[language][gender]
     folder = Path(get_settings().speech_dir)
-    spoken = speakable(text)
-    name = hashlib.sha256(f"{voice}|{RATE}|{spoken}".encode()).hexdigest()
+    name, spoken = _place(text, language, gender)
     sound, info = folder / f"{name}.mp3", folder / f"{name}.json"
     with _locks_guard:
         lock = _locks.setdefault(name, threading.Lock())

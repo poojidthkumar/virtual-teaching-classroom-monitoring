@@ -1,0 +1,35 @@
+# LearnX on Render (https://render.com/docs/blueprint-spec). Guide: poojidth/m2-dashboard-apis/online-hosting/README.md
+# No secret is written here: SECRET_KEY is generated and LLM_API_KEY is asked for once.
+services:
+  - type: web
+    name: learnx
+    runtime: python
+    region: singapore
+    plan: 0.5c-512mb          # paid: the free plan has no disk, so the database would be lost
+    branch: develop           # change to main after the module is released
+    autoDeployTrigger: "off"  # deploy by hand, never in the middle of a class
+    buildCommand: pip install -r backend/requirements.txt
+    # One worker: SQLite, the translation queue and the login limit live in one process.
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*"
+    healthCheckPath: /health
+    disk:
+      name: learnx-data
+      mountPath: /opt/data
+      sizeGB: 1
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: LLM_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        value: sqlite:////opt/data/learnx.sqlite3
+      - key: SPEECH_DIR
+        value: /opt/data/speech
+      - key: LOG_FILE
+        value: ""             # logs go to the Render log page
+      - key: ALLOWED_ORIGINS
+        value: ""             # the pages and the API share one address
