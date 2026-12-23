@@ -51,13 +51,10 @@
   padding: 16px;
   background: radial-gradient(circle at 50% 40%, #1e293b, #0f172a);
 }
-.mon-idle-icon { font-size: 2.4rem; }
-.mon-source { position: absolute; left: 12px; bottom: 12px; }
+.mon-idle-icon { font-size: 2.4rem; color: #67e8f9; }
+.mon-source { position: absolute; left: 24px; bottom: 24px; z-index: 2; }
 .mon-cam-note { font-size: var(--lx-fs-xs); margin: 8px 0 0; min-height: 1em; }
-.mon-count { border-top: 4px solid var(--lx-indigo); transition: box-shadow 0.3s; }
-.mon-count[data-kind="speaking"] { border-top-color: var(--lx-success); }
-.mon-count[data-kind="phone"] { border-top-color: var(--lx-danger); }
-.mon-count[data-kind="students"] { border-top-color: var(--lx-cyan); }
+.mon-count { transition: box-shadow 0.3s; }
 .mon-count.mon-bump { box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25), var(--lx-shadow); }
 .mon-now { font-size: var(--lx-fs-xs); color: var(--lx-muted); }
 
@@ -78,3 +75,28 @@
 @keyframes mon-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 /* Finger-sized event filters on phones */
 @media (max-width: 560px) { .mon-filter { min-height: 36px; } }
+
+/* Viewfinder corners, and a scan line while the camera is live */
+.mon-frame { container-type: size; }
+.mon-frame::before {
+  --l: linear-gradient(#67e8f9, #67e8f9);
+  content: "";
+  position: absolute;
+  inset: 14px;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.75;
+  background: var(--l) 0 0 / 30px 3px, var(--l) 0 0 / 3px 30px, var(--l) 100% 0 / 30px 3px, var(--l) 100% 0 / 3px 30px, var(--l) 0 100% / 30px 3px, var(--l) 0 100% / 3px 30px, var(--l) 100% 100% / 30px 3px, var(--l) 100% 100% / 3px 30px;
+  background-repeat: no-repeat;
+}
+.mon-frame:has(#mon-idle[hidden])::after {
+  content: "";
+  position: absolute;
+  inset: 0 14px auto;
+  height: 70px;
+  pointer-events: none;
+  background: linear-gradient(transparent, rgba(34, 211, 238, 0.16));
+  border-bottom: 1.5px solid rgba(103, 232, 249, 0.6);
+  animation: mon-scan 4s linear infinite;
+}
+@keyframes mon-scan { from { transform: translateY(-70px); } to { transform: translateY(100cqh); } }
