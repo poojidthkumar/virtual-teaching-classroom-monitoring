@@ -5,15 +5,17 @@
  *   const player = createPlayer({ onChange, server });
  *   player.load(texts, { kinds }); player.play(); player.pause(); player.seek(4); player.setSpeed(1.5);
  *
- * onChange receives { index, char, playing, loading, ended, speed, language, gender, voice, voiceAvailable }.
+ * onChange receives { index, char, playing, loading, ended, speed, language, gender, voice, voiceAvailable, source }.
+ * source is what reads the line: "server", "browser", "none", or "" while that is not known yet.
  * Sound comes from the server voice (voice.js), else from the browser's own voice,
  * else a timer moves the transcript at reading speed.
  */
 export const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 export const LANGUAGES = { en: "English", ta: "தமிழ்", te: "తెలుగు" };
 const CHARS_PER_SECOND = 14;     // average speaking speed at 1x
-const VOICE_START_MS = 3000;     // no sound from the browser voice by then: use the timer
-const SERVER_WAIT_MS = 9000;     // no sound from the server by then: use the browser voice
+const VOICE_START_MS = 3000;     // no sound from a browser voice by then: try the next one
+const AFTER_CANCEL_MS = 80;      // Chrome can lose speech that starts right after a cancel
+const SERVER_WAIT_MS = 5000;     // no sound from the server by then: use the browser voice
 
 const ABBREVIATIONS = /\b(e\.g|i\.e|etc|vs|Dr|Mr|Mrs|Ms|Prof|Fig|No)\.$/i;
 
@@ -73,12 +75,13 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
   let utterance = null;   // kept here: Chrome drops events of an utterance nobody holds
   let heldAt = 0;         // seconds into the line where the sound was paused
   const sound = Sound ? new Sound() : null;
-  const failed = new Set();                // "language" whose browser voice did not start
-  const state = { index: 0, char: 0, playing: false, loading: false, ended: false, speed: 1, language: "en", gender: "male", voice: true, voiceAvailable: false };
+  const failed = new Set();                // names of browser voices that did not start
+  const state = { index: 0, char: 0, playing: false, loading: false, ended: false, speed: 1, language: "en", gender: "male", voice: true, voiceAvailable: false, source: "" };
 
   const emit = () => onChange?.({ ...state });
   const serverReady = () => Boolean(server?.available && sound);
-  const browserVoice = () => (synth && !failed.has(state.language) ? pickVoice(synth.getVoices(), state.language, state.gender) : null);
+  const nameOf = (voice) => `${voice.name}|${voice.lang}`;
+  const browserVoice = () => (synth ? pickVoice(synth.getVoices().filter((v) => !failed.has(nameOf(v))), state.language, state.gender) : null);
   const checkVoice = () => { state.voiceAvailable = serverReady() || browserVoice() !== null; };
   // Browsers load the voice list late, so look again when it changes.
   synth?.addEventListener?.("voiceschanged", () => { checkVoice(); emit(); });
@@ -87,10 +90,11 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
     run += 1;
     clearInterval(timer);
     clearTimeout(timer);
+    const hadUtterance = utterance !== null;
     utterance = null;
     state.loading = false;
     if (sound) { sound.onended = sound.onerror = null; sound.pause(); }
-    if (synth) synth.cancel();
+    if (synth && (hadUtterance || synth.speaking || synth.pending)) synth.cancel();
   }
 
   function next() {
@@ -117,6 +121,7 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
   }
 
   function runTimer(id) {
+    state.source = "none";
     const length = lines[state.index].length;
     let position = state.char;
     let last = performance.now();
@@ -133,13 +138,16 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
 
   async function runServer(id) {
     const { index, language, gender } = state;
+    state.source = "";
     const line = server.get(index, language, gender);
     let item = null;
     // A line that is already here starts in the same moment, without a "loading" flash.
     const wait = setTimeout(() => { if (id === run) { state.loading = true; emit(); } }, 60);
     try {
       item = await Promise.race([line, new Promise((_, no) => { setTimeout(() => no(new Error("too slow")), SERVER_WAIT_MS); })]);
-    } catch { /* handled below */ }
+    } catch (err) {
+      if (err.message === "too slow") server.tooSlow();      // do not wait again for every line
+    }
     clearTimeout(wait);
     if (id !== run) return;
     state.loading = false;
@@ -162,6 +170,7 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
       return;
     }
     if (id === run) {
+      state.source = "server";
       emit();
       server.prepare({ index, count: lines.length, language, gender });
     }
@@ -170,6 +179,7 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
   function runBrowser(id) {
     const found = browserVoice();
     if (!found) { runTimer(id); return; }
+    state.source = "browser";
     const text = lines[state.index];
     const speech = new SpeechSynthesisUtterance(text);
     utterance = speech;
@@ -178,28 +188,33 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
     speech.pitch = found.pitch;
     speech.rate = state.speed;
     let started = false;
-    const begun = performance.now();
+    let begun = performance.now();
     const limit = (text.length / CHARS_PER_SECOND / state.speed) * 2500 + 5000;
-    const useTimer = () => {
-      failed.add(state.language);
+    const tryNext = () => {            // another browser voice, or the timer when none is left
+      failed.add(nameOf(found.voice));
       checkVoice();
       stopLine();
-      runTimer(run);
+      runBrowser(run);
       emit();
     };
     speech.onstart = () => { started = true; };
     speech.onboundary = (e) => { if (id === run) { state.char = e.charIndex; emit(); } };
     speech.onend = () => finishLine(id);
-    speech.onerror = (e) => { if (id === run && e.error !== "canceled" && e.error !== "interrupted") useTimer(); };
+    speech.onerror = (e) => { if (id === run && e.error !== "canceled" && e.error !== "interrupted") tryNext(); };
     // Watchdog: some computers list a voice that never starts, or stop without an "end" event.
     timer = setInterval(() => {
       if (id !== run) return;
       const waited = performance.now() - begun;
-      if (!started && waited > VOICE_START_MS) useTimer();
+      if (!started && waited > VOICE_START_MS) tryNext();
       else if (started && waited > limit) finishLine(id);
     }, 500);
     state.char = 0;
-    synth.speak(speech);
+    setTimeout(() => {
+      if (id !== run) return;
+      begun = performance.now();
+      synth.resume?.();                // a paused speech queue stays silent
+      synth.speak(speech);
+    }, AFTER_CANCEL_MS);
   }
 
   function startLine() {
@@ -236,6 +251,7 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
       if (state.playing || !lines.length) return;
       if (state.ended) { Object.assign(state, { index: 0, char: 0, ended: false }); heldAt = 0; }
       state.playing = true;
+      server?.retry();
       startLine();
       emit();
     },
