@@ -32,7 +32,7 @@ except ImportError:
             units.append(current_unit)
         return {"subject": subject_name, "total_units": len(units), "units": units}
 
-app = FastAPI(title="NEXUS Syllabus Parsing API", version="1.0")
+app = FastAPI(title="LearnX Syllabus Parsing API", version="1.0")
 
 
 STORAGE_DIR = os.path.join("uploads", "extracted_units")
@@ -115,5 +115,3 @@ def get_extracted_units(syllabus_id: str):
     
     with open(file_path, "r", encoding="utf-8") as f:
         return json.load(f)
-
-

@@ -109,7 +109,7 @@ def step4_teacher_approve_and_lock(lesson: dict, teacher_name: str) -> dict:
 
 def run_full_pipeline_test():
     print("=" * 65)
-    print("NEXUS MODULE 1: END-TO-END SYLLABUS-TO-LESSON PIPELINE TEST")
+    print("LearnX MODULE 1: END-TO-END SYLLABUS-TO-LESSON PIPELINE TEST")
     print("=" * 65)
 
     # 1. Parse Syllabus

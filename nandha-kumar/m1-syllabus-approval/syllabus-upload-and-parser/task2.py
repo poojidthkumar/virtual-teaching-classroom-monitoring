@@ -5,7 +5,7 @@ from pypdf import PdfReader
 from docx import Document
 
 
-# 1. PDF file-la irundhu text extract panra function
+# 1. Function to extract text from a PDF file
 def extract_text_from_pdf(file_path: Path) -> str:
     reader = PdfReader(str(file_path))
     full_text = []
@@ -16,12 +16,12 @@ def extract_text_from_pdf(file_path: Path) -> str:
     return "\n".join(full_text)
 
 
-# 2. DOCX (Word) file-la irundhu text matrum tables extract panra function
+# 2. Function to extract text and tables from a DOCX (Word) file
 def extract_text_from_docx(file_path: Path) -> str:
     doc = Document(str(file_path))
     full_text = [para.text for para in doc.paragraphs if para.text.strip()]
 
-    # Syllabus tables irundha adhula irukura text-aiyum edukkum
+    # Extract text from syllabus tables if present
     for table in doc.tables:
         for row in table.rows:
             row_text = " | ".join(
@@ -33,7 +33,7 @@ def extract_text_from_docx(file_path: Path) -> str:
     return "\n".join(full_text)
 
 
-# 3. Extract panna text-ah Unit-wise (Unit 1, Unit I, UNIT – 5, Module 1) pirikura function
+# 3. Function to split extracted text unit-wise (Unit 1, Unit I, UNIT – 5, Module 1)
 def parse_units(raw_text: str) -> dict:
     unit_pattern = re.compile(
         r"(?i)(?:^|\n)\s*(?:UNIT|MODULE)\s*[-–—:]?\s*([IVX1-9]+)\b[:\-–—\s]*(.*)"
@@ -102,4 +102,4 @@ if __name__ == "__main__":
         result = parse_syllabus(str(sample_file))
         print(json.dumps(result, indent=2, ensure_ascii=False))
     else:
-        print("uploads/syllabi folder-la entha file-um illa!")
+        print("No files found in uploads/syllabi.")

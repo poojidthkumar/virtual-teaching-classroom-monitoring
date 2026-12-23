@@ -14,6 +14,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | Not Started | 31 |
 | **Total** | **48** |
 
+
 **Status values:** Not Started, In Progress, Under Review, Completed, Blocked.  
 **Completed** only after the guide verifies the evidence. Until then use **Under Review**.
 
@@ -24,15 +25,15 @@ Fill **Done on** with the date you finished, and add evidence screenshots in `m1
 
 | # | Task ID | Planned | Task | Status | Done on | Evidence |
 |---|---|---|---|---|---|---|
-| 1 | M1-K01 | 07-12 | Design complete MySQL ER diagram & table relationships (users, courses, lessons) | Under Review |  | m1-database/er-diagram/ |
-| 2 | M1-K02 | 08-12 | Write SQL DDL scripts for users & courses tables with constraints | Under Review |  | ddl-scripts/M1-K02_*.sql |
-| 3 | M1-K03 | 09-12 | Write SQL DDL scripts for lessons, topics & approval_status tables | Under Review |  | ddl-scripts/M1-K03_*.sql |
-| 4 | M1-K04 | 10-12 | Create SQL seed scripts with sample teacher, student & course records | Under Review |  | seed-data/ |
-| 5 | M1-K05 | 11-12 | Verify foreign keys, indexing & query performance on MySQL DB | Under Review |  | queries-and-indexes/M1-K05_*.sql |
-| 6 | M1-K06 | 14-12 | Write SQL queries to filter Approved vs Pending lessons per course | Under Review |  | queries-and-indexes/M1-K06_*.sql |
-| 7 | M1-K07 | 15-12 | Test student lesson-fetch queries ensuring unapproved drafts stay hidden | Under Review |  | queries-and-indexes/M1-K07_*.sql |
-| 8 | M1-K08 | 16-12 | Backup MySQL schema & document database dictionary for team reference | Under Review |  | backup-and-data-dictionary/ |
-| 9 | M1-K09 | 17-12 | Fix DB/query bugs found during Module 1 integration testing | Under Review |  | integration-fixes/FIXES.md |
+| 1 | M1-K01 | 07-12 | Design complete MySQL ER diagram & table relationships (users, courses, lessons) | Under Review | 23-12 | m1-database/evidence/M1-K01-er-diagram.png |
+| 2 | M1-K02 | 08-12 | Write SQL DDL scripts for users & courses tables with constraints | Under Review | 23-12 | ddl-scripts/M1-K02_*.sql; m1-database/evidence/M1-K02-create-db.png, M1-K02-users-courses.png |
+| 3 | M1-K03 | 09-12 | Write SQL DDL scripts for lessons, topics & approval_status tables | Under Review | 23-12 | ddl-scripts/M1-K03_*.sql; m1-database/evidence/M1-K03-tables.png |
+| 4 | M1-K04 | 10-12 | Create SQL seed scripts with sample teacher, student & course records | Under Review | 23-12 | seed-data/; m1-database/evidence/M1-K04-seed-users.png, M1-K04-seed-lessons.png |
+| 5 | M1-K05 | 11-12 | Verify foreign keys, indexing & query performance on MySQL DB | Under Review | 23-12 | queries-and-indexes/M1-K05_*.sql; m1-database/evidence/M1-K05-foreign-keys.png, M1-K05-indexes.png, M1-K05-explain.png |
+| 6 | M1-K06 | 14-12 | Write SQL queries to filter Approved vs Pending lessons per course | Under Review | 23-12 | queries-and-indexes/M1-K06_*.sql; m1-database/evidence/M1-K06-approved-pending.png |
+| 7 | M1-K07 | 15-12 | Test student lesson-fetch queries ensuring unapproved drafts stay hidden | Under Review | 23-12 | queries-and-indexes/M1-K07_*.sql; m1-database/evidence/M1-K07-student-tests.png |
+| 8 | M1-K08 | 16-12 | Backup MySQL schema & document database dictionary for team reference | Under Review | 23-12 | backup-and-data-dictionary/; m1-database/evidence/M1-K08-dictionary.png, M1-K08-backup.png |
+| 9 | M1-K09 | 17-12 | Fix DB/query bugs found during Module 1 integration testing | Under Review | 23-12 | integration-fixes/FIXES.md; m1-database/evidence/M1-K09-checks.png |
 
 ## M2: Teacher & Student Dashboards (18-12-2026 to 31-12-2026)
 
@@ -77,6 +78,7 @@ Fill **Done on** with the date you finished, and add evidence screenshots in `m1
 | 36 | M4-K07 | 25-01 | Verify event records appear accurately in Teacher Reports & Analytics tables | Not Started |  |  |
 | 37 | M4-K08 | 26-01 | Save screenshot snapshots of detected events as audit evidence | Not Started |  |  |
 | 38 | M4-K09 | 27-01 | Clean up test event records & verify DB indexes | Not Started |  |  |
+
 
 ## M5: Speech Interaction, AI Doubt Solving, Integration & Testing (28-01-2027 to 10-02-2027)
 
