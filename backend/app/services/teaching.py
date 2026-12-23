@@ -8,6 +8,7 @@ language, so only the script itself is translated by the AI.
 import hashlib
 import json
 import logging
+import re
 from concurrent.futures import ThreadPoolExecutor
 
 from sqlalchemy import select
@@ -18,6 +19,7 @@ from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.models.lesson import Lesson, LessonTranslation
 from app.services.lesson_content import read_content
+from app.services.spoken_script import build_spoken_script
 from app.services.translation import LANGUAGES, PROMPT_VERSIONS, split_sentences, translate_script
 
 logger = logging.getLogger("app.translation")
@@ -53,8 +55,17 @@ PHRASES = {
 
 def lesson_script(lesson: Lesson) -> str:
     content = read_content(lesson)
-    return content.spoken_script.strip() or " ".join(
-        [content.explanation] + [f"Example {i}. {e}" for i, e in enumerate(content.examples, 1)])
+    script = content.spoken_script.strip()
+    if not script:
+        return " ".join([content.explanation] + [f"Example {i}. {e}" for i, e in enumerate(content.examples, 1)])
+    # Older scripts lost symbols such as # and *. When only symbols differ from the
+    # lesson, the script is built again with them; a script the teacher changed is kept.
+    title = re.match(r"Today's lesson is (.+?)\. ", script)
+    if title:
+        full = build_spoken_script({"title": title[1], "explanation": content.explanation, "examples": content.examples})
+        if re.sub(r"\W", "", full) == re.sub(r"\W", "", script):
+            return full
+    return script
 
 
 def teaching_lines(lesson: Lesson, language: str = "en", translated: list[dict] | None = None) -> list[dict[str, str]]:

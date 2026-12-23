@@ -7,7 +7,8 @@ import { api } from "/ui/core/js/api.js";
 
 const KEEP = 60;            // lines kept in memory
 const AT_ONCE = 3;          // requests at the same time
-const RETRY_MS = 30000;     // after a failure, ask the service again at the next Play
+const AHEAD = 6;            // lines fetched before they are needed
+const RETRY_MS = 30000;     // after giving up, ask the service again at a new line
 
 export function createServerVoice() {
   const store = new Map();  // key -> { promise, url, marks }
@@ -19,9 +20,12 @@ export function createServerVoice() {
   let switchedOff = false;
   let reason = "";          // why the voice is not available, shown to the student
   let failedAt = 0;
+  let failures = 0;
 
-  function fail(text) {
-    available = false;
+  /* One failed line is normal on a slow network; the next line asks the server again. */
+  function fail(text, giveUp) {
+    failures += 1;
+    available = !(giveUp || switchedOff || failures >= 3);
     reason = text;
     failedAt = performance.now();
   }
@@ -30,33 +34,41 @@ export function createServerVoice() {
 
   function next() {
     while (running < AT_ONCE && waiting.length) {
+      const item = waiting.shift();
+      if (item.started) continue;
       running += 1;
-      waiting.shift()().finally(() => { running -= 1; next(); });
+      item.start().finally(() => { running -= 1; next(); });
     }
   }
   function load(index, language, gender, urgent) {
     const key = keyOf(index, language, gender);
     const known = store.get(key);
-    if (known) { store.delete(key); store.set(key, known); return known.promise; }       // newest last
-    const item = {};
+    if (known) {
+      store.delete(key);
+      store.set(key, known);                       // newest last
+      known.wanted ||= urgent;
+      if (urgent && !known.started) known.start();
+      return known.promise;
+    }
+    const item = { key, started: false, wanted: urgent };
     const path = `/api/student/lessons/${lessonId}/speech/${index}?language=${language}&voice=${gender}`;
     item.promise = new Promise((resolve, reject) => {
-      const start = () => api.get(path).then(({ audio, marks }) => {
+      item.start = () => { item.started = true; return api.get(path).then(({ audio, marks }) => {
         const bytes = Uint8Array.from(atob(audio), (c) => c.charCodeAt(0));
         item.url = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
         item.marks = marks;
+        failures = 0;
         available = true;       // a late answer brings the voice back for the next line
         resolve(item);
       }).catch((err) => {
         store.delete(key);
-        // One missing line (404) says nothing about the service; every other failure does.
-        if (err.status !== 404) {
-          switchedOff = /switched off|not installed/.test(err.message);
-          fail(err.message);
-        }
+        // A line fetched early is simply asked for again when it is needed, and one missing
+        // line (404) says nothing about the service.
+        switchedOff = /switched off|not installed/.test(err.message);
+        if (switchedOff || (item.wanted && err.status !== 404)) fail(err.message);
         reject(err);
-      });
-      if (urgent) start(); else { waiting.push(start); next(); }
+      }); };
+      if (urgent) item.start(); else { waiting.push(item); next(); }
     });
     item.promise.catch(() => {});
     store.set(key, item);
@@ -71,7 +83,7 @@ export function createServerVoice() {
   return {
     get available() { return available; },
     get reason() { return reason; },
-    tooSlow() { if (available) fail("The voice service is slow"); },
+    tooSlow() { if (available) fail("The voice service is slow", true); },
     retry() { if (!available && !switchedOff && performance.now() - failedAt > RETRY_MS) available = true; },
     setLesson(id) { lessonId = id; available = !switchedOff; waiting.length = 0; languages.clear(); languages.add("en"); },
     addLanguage(code) { languages.add(code); },
@@ -79,7 +91,9 @@ export function createServerVoice() {
     /* Fetch quietly: the coming lines, and this line in the other languages and the other voice. */
     prepare({ index, count, language, gender }) {
       if (!available) return;
-      for (let i = index; i < Math.min(count, index + 3); i++) load(i, language, gender, false);
+      // Lines planned earlier but not started yet are no longer the most important ones.
+      for (const item of waiting.splice(0)) if (!item.started) store.delete(item.key);
+      for (let i = index; i < Math.min(count, index + AHEAD); i++) load(i, language, gender, false);
       for (const other of languages) if (other !== language) load(index, other, gender, false);
       load(index, language, gender === "male" ? "female" : "male", false);
     },

@@ -21,24 +21,36 @@ _ABBREVIATION = re.compile(r"\b(?:e\.g|i\.e|etc|vs|Dr|Mr|Mrs|Ms|Prof|Fig|No)\.$"
 _EXAMPLE = re.compile(r"^Example (\d+)\.\s*", re.IGNORECASE)
 
 # Change a number to translate the stored lessons of that language again.
-PROMPT_VERSIONS = {"ta": "3", "te": "2"}
+PROMPT_VERSIONS = {"ta": "4", "te": "2"}
 
 # How a teacher really talks in class. Tamil needs this most, because its written
 # and spoken forms are very different.
 SPOKEN_STYLE = {
     "ta": """
 - Use spoken Tamil (pechu thamizh), as a friendly teacher in Tamil Nadu talks to students, not book Tamil.
-  Endings to use: -னா, -ல, -க்கு, -ங்க, இருக்கு, பண்ணும், பண்ணுது, சொல்றேன், பாக்கலாம், இதனால.
-  Never use book endings such as -கிறது, -கின்றன, உள்ளது, ஆகும், வேண்டும், என்பது.
-- Stay respectful. No slang and no words of only one district.
-- Examples:
-  "A process is a running program." -> "Process-னா, ஓடிட்டு இருக்குற ஒரு program தாங்க."
-  "The operating system decides which program runs first." -> "எந்த program முதல்ல ஓடணும்னு operating system தான் முடிவு பண்ணும்."
-  "This keeps the computer fast for every user." -> "இதனால computer எல்லாருக்கும் வேகமா வேலை செய்யும்."
+- First understand the English sentence. Then say its whole meaning the way you would explain it to a student.
+  Never translate word by word. Every fact, condition and number must still be there.
+- Only technical terms stay in English letters. Say ordinary words (right, order, start, increase) in Tamil.
+- Add an ending to an English word only where Tamil grammar needs it. Do not put -னு after every English word,
+  and do not end a sentence with a loose word such as இதனால.
+- Never use book endings such as -கிறது, -கின்றன, உள்ளது, ஆகும், வேண்டும், என்பது. No slang.
+- Read each sentence again before you answer: a student who hears it once must understand it.
+Examples:
+"Today's lesson is Variables." -> "இன்னைக்கு நாம பாக்கப் போறது Variables."
+"Indentation is the whitespace at the beginning of a line that tells Python which statements belong together."
+-> "Indentation-னா, ஒரு line ஆரம்பிக்கிறதுக்கு முன்னாடி நாம விடுற இடைவெளி. எந்தெந்த statements ஒண்ணா சேரும்னு அத வெச்சு தான் Python கண்டுபிடிக்கும்."
+"Python will raise an error if the indentation is inconsistent, because it cannot determine the program structure."
+-> "Indentation ஒரே மாதிரி இல்லன்னா, Python error காட்டும். ஏன்னா, program எப்படி அமைஞ்சிருக்குன்னு அதுக்குப் புரியாது."
+"Comments are notes written in code that the computer ignores when it runs."
+-> "Comments-னா, code-க்குள்ள நாம எழுதி வைக்கிற குறிப்பு. Program ஓடும்போது computer அத கண்டுக்காது."
+"The operating system decides which program runs first and for how long."
+-> "எந்த program முதல்ல ஓடணும், எவ்வளவு நேரம் ஓடணும்னு operating system தான் முடிவு பண்ணும்."
 """,
 }
-# Endings of written Tamil. An answer full of them is asked for again.
-_BOOK_TAMIL = re.compile(r"(?:கிறது|கின்றது|கின்றன|கிறார்கள்|உள்ளது|உள்ளன|ஆகும்|வேண்டும்|என்பது|படுகிறது)(?=[\s.,!?;:]|$)")
+# Endings of written Tamil, or a loose last word. Such an answer is asked for again.
+_BOOK_TAMIL = re.compile(r"(?:கிறது|கின்றது|கின்றன|கிறார்கள்|உள்ளது|உள்ளன|ஆகும்|வேண்டும்|என்பது|படுகிறது)(?=[\s.,!?;:]|$)|,\s*இதனால\s*[.!]?$")
+LONG_SENTENCE = 60       # letters of English; a translation under half as long has lost something
+
 
 PROMPT = """You are a friendly polytechnic teacher in India, explaining a lesson aloud in {language}.
 Say each English sentence the way a real teacher speaks in class: everyday spoken {language}
@@ -70,7 +82,7 @@ def _translate_group(llm_call, group: list[str], language: str) -> list[str]:
         {"role": "system", "content": PROMPT.format(language=name, count=len(group), style=SPOKEN_STYLE.get(language, "").rstrip())},
         {"role": "user", "content": json.dumps({"sentences": group}, ensure_ascii=False)},
     ]
-    problem, spoken_enough = "", []
+    problem, usable = "", []
     for attempt in range(ATTEMPTS):
         try:
             items = json.loads(extract_json_text(llm_call(messages)))["sentences"]
@@ -82,19 +94,21 @@ def _translate_group(llm_call, group: list[str], language: str) -> list[str]:
             continue
         items = [" ".join(str(item).split()) for item in items]
         if all(items) and all(any(first <= letter <= last for letter in item) for item in items):
-            bookish = [item for item in items if _BOOK_TAMIL.search(item)]
-            if bookish and attempt + 1 < ATTEMPTS:
-                # Correct, but it sounds like a textbook: ask once more, then accept it.
+            again = [item for item in items if _BOOK_TAMIL.search(item)]
+            short = [source for source, item in zip(group, items) if len(source) > LONG_SENTENCE and len(item) < len(source) / 2]
+            if (again or short) and attempt + 1 < ATTEMPTS:
+                # Usable, but it sounds like a textbook or left something out: ask once more, then accept it.
+                wishes = ["These sound like a textbook, say them in spoken Tamil: " + " | ".join(again)] if again else []
+                wishes += ["These lost part of the meaning: " + " | ".join(short)] if short else []
                 messages = messages + [
                     {"role": "assistant", "content": json.dumps({"sentences": items}, ensure_ascii=False)},
-                    {"role": "user", "content": "These sound like a textbook: " + " | ".join(bookish)
-                     + " Say all sentences again in spoken Tamil. Return only the JSON."}]
-                spoken_enough = items
+                    {"role": "user", "content": "\n".join(wishes) + "\nReturn all sentences again as the same JSON."}]
+                usable = items
                 continue
             return items
         problem = f"answer is not in {name}"
-    if spoken_enough:
-        return spoken_enough
+    if usable:
+        return usable
     raise ValueError(f"Translation failed: {problem}")
 
 

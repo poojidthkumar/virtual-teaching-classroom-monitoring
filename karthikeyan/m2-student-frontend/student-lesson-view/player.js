@@ -16,6 +16,7 @@ const CHARS_PER_SECOND = 14;     // average speaking speed at 1x
 const VOICE_START_MS = 3000;     // no sound from a browser voice by then: try the next one
 const AFTER_CANCEL_MS = 80;      // Chrome can lose speech that starts right after a cancel
 const SERVER_WAIT_MS = 5000;     // no sound from the server by then: use the browser voice
+const ONLY_SERVER_WAIT_MS = 25000;   // this browser has no voice for the language: wait longer, no line stays silent
 
 const ABBREVIATIONS = /\b(e\.g|i\.e|etc|vs|Dr|Mr|Mrs|Ms|Prof|Fig|No)\.$/i;
 
@@ -139,12 +140,14 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
   async function runServer(id) {
     const { index, language, gender } = state;
     state.source = "";
-    const line = server.get(index, language, gender);
+    const alone = browserVoice() === null;
+    const ask = () => server.get(index, language, gender);
+    const line = alone ? ask().catch(() => { if (id === run && server.available) return ask(); throw new Error("no voice"); }) : ask();
     let item = null;
     // A line that is already here starts in the same moment, without a "loading" flash.
     const wait = setTimeout(() => { if (id === run) { state.loading = true; emit(); } }, 60);
     try {
-      item = await Promise.race([line, new Promise((_, no) => { setTimeout(() => no(new Error("too slow")), SERVER_WAIT_MS); })]);
+      item = await Promise.race([line, new Promise((_, no) => { setTimeout(() => no(new Error("too slow")), alone ? ONLY_SERVER_WAIT_MS : SERVER_WAIT_MS); })]);
     } catch (err) {
       if (err.message === "too slow") server.tooSlow();      // do not wait again for every line
     }
@@ -219,6 +222,7 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
 
   function startLine() {
     const id = run;
+    server?.retry();
     checkVoice();
     if (!state.voice || !state.voiceAvailable) runTimer(id);
     else if (serverReady()) runServer(id);
@@ -251,7 +255,6 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
       if (state.playing || !lines.length) return;
       if (state.ended) { Object.assign(state, { index: 0, char: 0, ended: false }); heldAt = 0; }
       state.playing = true;
-      server?.retry();
       startLine();
       emit();
     },

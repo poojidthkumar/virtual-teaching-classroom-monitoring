@@ -7,7 +7,7 @@ import pytest
 
 from app.api.student_learning import get_speech_service, get_translation_llm
 from app.main import app
-from app.services.speech import VOICES, SpeechUnavailable, speak, synthesize, word_marks
+from app.services.speech import VOICES, SpeechUnavailable, speak, speakable, synthesize, word_marks
 from tests.conftest import auth_header
 from tests.test_translation import FakeLLM, get, lesson  # noqa: F401  (fixture)
 
@@ -91,3 +91,36 @@ def test_missing_package_has_a_clear_message(monkeypatch):
     with pytest.raises(SpeechUnavailable, match="not installed"):
         synthesize("Hello.", "en-IN-PrabhatNeural")
 
+
+def test_no_english_word_is_joined_to_an_indian_ending():
+    """The Tamil and Telugu voices say only the ending of "languages-ல"."""
+    assert speakable("மற்ற languages-ல loops, user\u2011க்கு அது.") == "மற்ற languages ல loops, user கு அது."
+    assert speakable('Python-ன் "Fruits"-னு எழுது.') == "Python ஓட Fruits னு எழுது."
+    assert speakable("ఇది paradigmsకి support.") == "ఇది paradigms కి support."
+
+
+def test_code_symbols_are_spoken():
+    assert speakable("A comment starts with (#) here.") == "A comment starts with, hash, here."
+    assert speakable("Operators (+, -, *, -) work: total = unit_price * 2.") == "Operators, plus, minus, star, minus, work: total equals unit price times 2."
+    assert speakable("The __init__ method and case _ (default).") == "The init method and case underscore, default."
+    assert speakable("Use *args and **kwargs, x >= 5.") == "Use star args and double star kwargs, x greater than or equal to 5."
+    assert speakable("20% off for well-known f-strings.") == "20% off for well-known f-strings."
+
+
+def test_marks_stay_in_place_around_symbols():
+    text = "Use # for a comment, ways a hash"
+    said = [(i, w) for i, w in enumerate("Use hash for a comment, ways a hash".split())]
+    assert word_marks(text, said) == [[0, 0], [2, 6], [3, 10], [4, 12], [5, 21], [6, 26], [7, 28]]
+
+
+def test_a_dropped_connection_is_tried_again(monkeypatch):
+    calls = []
+
+    async def stream(text, voice):
+        calls.append(text)
+        if len(calls) == 1:
+            raise ConnectionError("closed")
+        return b"sound", [(0, "Hi")]
+    monkeypatch.setattr("app.services.speech._stream", stream)
+    monkeypatch.setattr("app.services.speech.get_settings", lambda: SimpleNamespace(tts_enabled=True))
+    assert synthesize("Hi", "en-IN-PrabhatNeural")[0] == b"sound" and len(calls) == 2

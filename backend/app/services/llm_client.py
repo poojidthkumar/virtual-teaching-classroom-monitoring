@@ -51,7 +51,7 @@ def call_llm(messages: list[dict], sleep=time.sleep) -> str:
                 "model": settings.llm_model,
                 "messages": messages,
                 "temperature": 0.4,
-                "max_tokens": 1200,
+                "max_tokens": 1800,
             },
             timeout=90,
         )

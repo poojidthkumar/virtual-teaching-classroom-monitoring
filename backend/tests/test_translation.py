@@ -8,7 +8,7 @@ from app.db.session import SessionLocal
 from app.main import app
 from app.models import Lesson, LessonApproval, Topic
 from app.services.llm_client import LLMAuthError
-from app.services.teaching import PHRASES, prepare_translations
+from app.services.teaching import PHRASES, lesson_script, prepare_translations
 from app.services.translation import _BOOK_TAMIL, LANGUAGES, split_sentences, translate_script
 from tests.conftest import auth_header
 
@@ -151,3 +151,20 @@ def test_book_tamil_is_asked_again_in_spoken_tamil():
 
 def test_fixed_tamil_phrases_are_spoken_tamil():
     assert not [kind for kind, texts in PHRASES.items() if _BOOK_TAMIL.search(texts["ta"])]
+
+
+def test_a_translation_that_lost_words_is_asked_again():
+    source = "Every time you start a new block, you increase the indent, and you decrease it when the block ends."
+    full = "புதுசா ஒரு block ஆரம்பிக்கும்போது உள்ள தள்ளி எழுதணும், block முடிஞ்சதும் பழைய இடத்துக்கே வரணும்."
+    fake = FakeLLM([json.dumps({"sentences": [s]}, ensure_ascii=False) for s in ("Block தான்.", full)])
+    assert translate_script(fake, source, "ta")[0]["text"] == full
+    assert "lost part of the meaning" in fake.calls[1][-1]["content"]
+
+
+def test_symbols_lost_by_older_scripts_come_back():
+    content = {"explanation": "A comment starts with (#).", "examples": ["Write `# note`."],
+               "spoken_script": "Today's lesson is Comments. A comment starts with (). Example 1. Write note."}
+    old = Lesson(lesson_title="Comments", lesson_content=json.dumps(content))
+    assert "(#)" in lesson_script(old) and "Write # note." in lesson_script(old)
+    content["spoken_script"] = "Today's lesson is Comments. My own words."
+    assert lesson_script(Lesson(lesson_title="C", lesson_content=json.dumps(content))) == content["spoken_script"]
