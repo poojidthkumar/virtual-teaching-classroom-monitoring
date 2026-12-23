@@ -8,19 +8,23 @@ import { api, ApiError } from "/ui/core/js/api.js";
 import { requireRole } from "/ui/core/js/auth.js";
 import { renderShell, escapeHtml } from "/ui/core/js/layout.js";
 import { urlFor } from "/ui/core/js/routes.js";
-import { createPlayer, findSections, splitSentences, LANGUAGES, SPEEDS } from "./player.js";
+import { createPlayer, findSections, LANGUAGES, SPEEDS } from "./player.js";
 import { setupDeviceBadge } from "./device-status.js";
 import { createVideoPlayer } from "./video-player.js";
 import { createVisuals } from "./visuals.js";
+import { createServerVoice } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
-/* source holds the English sentences; sentences holds the same ones in the chosen language. */
-const page = { course: null, lesson: null, language: "en", source: [], sentences: [], sections: [], translations: new Map(), shownIndex: -1, opening: 0 };
+/* lines: what the teacher says ({ kind, source: English, text }); sentences: the text in the chosen language. */
+const page = { course: null, lesson: null, language: "en", character: "male", panel: true, lines: [], sentences: [], sections: [], translations: new Map(), shownIndex: -1, opening: 0 };
 let teacher = null;       // the 3D teacher, once it has loaded
 let resumeAfterDoubt = false;
 const visuals = createVisuals($("visual"), { reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });
 const ENGLISH_NAMES = { en: "English", ta: "Tamil", te: "Telugu" };
-const SECTION_WORDS = { ta: { Explanation: "விளக்கம்", Example: "உதாரணம்" }, te: { Explanation: "వివరణ", Example: "ఉదాహరణ" } };
+const SECTION_WORDS = {
+  ta: { Explanation: "விளக்கம்", Example: "உதாரணம்", Summary: "சுருக்கம்" },
+  te: { Explanation: "వివరణ", Example: "ఉదాహరణ", Summary: "సారాంశం" },
+};
 
 function showError(err) {
   const message = err instanceof ApiError ? err.message : String(err || "");
@@ -95,13 +99,14 @@ function showSentence(state) {
     $("slide-section").textContent = section ? section.title : "";
     $("slide-text").textContent = sentence.replace(/^(Example|உதாரணம்|ఉదాహరణ) \d+\.\s*/i, "");
     $("screen-label").textContent = section ? section.title : "";
-    visuals.show({ sentence: page.source[state.index] || sentence, topic: page.lesson.lesson_title });
+    visuals.show({ sentence: page.lines[state.index].source, topic: page.lesson.lesson_title, kind: page.lines[state.index].kind });
     $("position").textContent = `${state.index + 1} of ${sentences.length}`;
     $("seek").value = String(state.index);
     $("seek").setAttribute("aria-valuetext", `Sentence ${state.index + 1} of ${sentences.length}`);
     $("seek").style.setProperty("--lv-pos", `${sentences.length > 1 ? (state.index * 100) / (sentences.length - 1) : 0}%`);
   }
   markWords(line, sentence, state.char);
+  visuals.follow(state.char / Math.max(1, sentence.length));
 }
 
 /* ---------- Player state to screen (M2-K08) ---------- */
@@ -125,10 +130,12 @@ async function completeLesson() {
 }
 
 let video = { draw() {} };       // the pop-up video player, created right after the player
+const serverVoice = createServerVoice();
 const player = createPlayer({
+  server: serverVoice,
   onChange(state) {
     showSentence(state);
-    $("play-btn").textContent = state.playing ? "⏸ Pause" : state.ended ? "↻ Replay" : "▶ Play";
+    $("play-btn").textContent = state.loading ? "⏳ Loading" : state.playing ? "⏸ Pause" : state.ended ? "↻ Replay" : "▶ Play";
     video.draw(state);
     $("voice-btn").setAttribute("aria-pressed", String(state.voice && state.voiceAvailable));
     $("voice-btn").firstChild.textContent = state.voice && state.voiceAvailable ? "🔊" : "🔇";
@@ -136,10 +143,10 @@ const player = createPlayer({
     $("voice-btn").title = state.voiceAvailable ? "Turn the voice on or off" : `This browser has no ${ENGLISH_NAMES[state.language]} voice. The transcript still plays.`;
     $("stage").classList.toggle("lv-speaking", state.playing);
     if (state.playing) teacher?.say(page.sentences[state.index], state.char, {
-      speed: state.speed, voice: state.voice && state.voiceAvailable, meaning: page.source[state.index],
+      speed: state.speed, voice: state.voice && state.voiceAvailable, meaning: page.lines[state.index].source,
     });
     visuals.setPlaying(state.playing);
-    teacher?.setState(state.playing ? "speaking" : $("doubt-panel").hidden ? "idle" : "listening");
+    teacher?.setState(state.playing && !state.loading ? "speaking" : $("doubt-panel").hidden ? "idle" : "listening");
     if (state.ended) completeLesson();
   },
 });
@@ -152,6 +159,7 @@ video = createVideoPlayer({
   onDoubt: (wasPlaying) => openDoubt(wasPlaying),
   onQuiz: () => { $("quiz-card").scrollIntoView({ behavior: "smooth", block: "start" }); $("quiz").querySelector("button")?.focus({ preventScroll: true }); },
   onMode: (mode) => { if (mode !== "page") loadTeacher(); teacher?.setCentred(mode === "mini"); visuals.setShown(mode === "popup"); },
+  onCharacter: () => setCharacter(page.character === "male" ? "female" : "male"),
 });
 function setSpeed(speed) {
   player.setSpeed(speed);
@@ -163,10 +171,10 @@ function setSpeed(speed) {
 /* Put the lesson into the player in page.language. */
 function loadScript(translated, index = 0) {
   const { lesson } = page;
-  page.source = translated ? translated.map((s) => s.source) : splitSentences(scriptOf(lesson.content));
-  page.sentences = translated ? translated.map((s) => s.text) : page.source;
+  page.lines = translated || lesson.lines;
+  page.sentences = page.lines.map((line) => line.text);
   const words = SECTION_WORDS[page.language];
-  page.sections = findSections(page.source).map((s) => ({ ...s, title: words ? s.title.replace(/Explanation|Example/, (w) => words[w]) : s.title }));
+  page.sections = findSections(page.lines).map((s) => ({ ...s, title: words ? s.title.replace(/Explanation|Example|Summary/, (w) => words[w]) : s.title }));
   page.shownIndex = -1;
   visuals.reset();
   for (const id of ["transcript", "slide-text", "slide-section", "screen-label"]) $(id).lang = page.language;
@@ -178,7 +186,22 @@ function loadScript(translated, index = 0) {
   const at = lessons.findIndex((l) => l.id === lesson.id);
   video.load({ title: lesson.lesson_title, sentences: page.sentences, sections: page.sections, language: page.language,
     hasPrev: at > 0, hasNext: at < lessons.length - 1, hasQuiz: lesson.content.quiz.length > 0 });
-  player.load(page.sentences, { language: page.language, index });
+  player.load(page.sentences, { kinds: page.lines.map((line) => line.kind), language: page.language, index });
+}
+
+/* Fetch both translations quietly after a lesson opens, so changing the language takes no time. */
+async function prepareLanguages(lesson) {
+  for (const language of ["ta", "te"]) {
+    const id = `${lesson.id}:${language}`;
+    if (page.lesson !== lesson) return;
+    try {
+      if (!page.translations.has(id)) page.translations.set(id, (await api.get(`/api/student/lessons/${lesson.id}/translation?language=${language}`)).sentences);
+      if (page.lesson !== lesson) return;
+      serverVoice.addLanguage(language);
+      const { index, gender } = player.state;
+      if (language !== page.language) serverVoice.prepare({ index, count: index + 1, language, gender });
+    } catch { return; }                               // asked for again when the student chooses the language
+  }
 }
 
 async function getTranslation(lesson, language) {
@@ -199,9 +222,19 @@ async function getTranslation(lesson, language) {
 }
 
 /* Without a voice for the language the lesson still plays, with captions. */
+function setCharacter(character) {
+  page.character = character;
+  for (const b of document.querySelectorAll("[data-character]")) b.setAttribute("aria-pressed", String(b.dataset.character === character));
+  $("poster").src = `img/teacher-${character}.webp`;
+  teacher?.setCharacter(character);
+  player.setGender(character);
+  video.showCharacter?.(character);
+  try { localStorage.setItem("learnx.teacher", character); } catch { /* private window */ }
+}
+
 function tellAboutVoice() {
   if (page.language === "en" || player.state.voiceAvailable) { $("language-note").hidden = true; return; }
-  const text = `This browser has no ${ENGLISH_NAMES[page.language]} voice, so the lesson plays with captions only. Open LearnX in Microsoft Edge to hear it.`;
+  const text = `This browser has no ${ENGLISH_NAMES[page.language]} voice and the LearnX voice service did not answer, so the lesson plays with captions only.`;
   $("language-note").textContent = text;
   $("language-note").hidden = false;
   video.notice(text, 7);
@@ -213,9 +246,11 @@ async function setLanguage(language) {
   const wasPlaying = player.state.playing;
   const index = player.state.ended ? 0 : player.state.index;
   if (language === page.language || !lesson) return;
-  player.pause();
+  // With the translation at hand the change happens in this very moment.
+  const ready = language === "en" || page.translations.has(`${lesson.id}:${language}`);
+  if (!ready) player.pause();
   try {
-    const translated = language === "en" ? null : await getTranslation(lesson, language);
+    const translated = language === "en" ? null : ready ? page.translations.get(`${lesson.id}:${language}`) : await getTranslation(lesson, language);
     if (page.lesson !== lesson) return;               // the student moved to another lesson meanwhile
     page.language = language;
     showError("");
@@ -274,11 +309,6 @@ $("quiz").addEventListener("click", (e) => {
 });
 
 /* ---------- Open a lesson ---------- */
-function scriptOf(content) {
-  if (content.spoken_script.trim()) return content.spoken_script;
-  return [content.explanation, ...content.examples.map((e, i) => `Example ${i + 1}. ${e}`)].join(" ");
-}
-
 async function openLesson(id, { push = true, autoplay = false } = {}) {
   const request = ++page.opening;
   player.pause();
@@ -299,6 +329,8 @@ async function openLesson(id, { push = true, autoplay = false } = {}) {
       if (request !== page.opening) return;
     }
     page.lesson = lesson;
+    serverVoice.setLesson(lesson.id);
+    if (translated) serverVoice.addLanguage(page.language);
     if (push) history.pushState({ lesson: id }, "", urlFor("lessonView", { course: lesson.course_id, lesson: id }));
     document.title = `${lesson.lesson_title} · LearnX`;
     $("lesson-title").textContent = lesson.lesson_title;
@@ -309,6 +341,7 @@ async function openLesson(id, { push = true, autoplay = false } = {}) {
     $("lesson").hidden = false;
     loadScript(translated);
     tellAboutVoice();
+    prepareLanguages(lesson);
     if (autoplay) player.play();
   } catch (err) {
     if (request === page.opening) showError(err);
@@ -350,7 +383,10 @@ let hintTimer = 0;
 function setHologram(on) {
   $("stage").classList.toggle("lv-holo", on);
   document.body.classList.toggle("lv-holo-open", on);
-  teacher?.setHologram(on);
+  $("stage").classList.toggle("lv-holo-panel", on && page.panel);
+  teacher?.setHologram(on, page.panel);
+  visuals.setClear(on);
+  visuals.setShown(on ? page.panel : video.mode === "popup");
   $("holo-hint").hidden = !on;
   clearTimeout(hintTimer);
   if (on) hintTimer = setTimeout(() => { $("holo-hint").hidden = true; }, 3500);
@@ -377,9 +413,9 @@ async function loadTeacher() {
   for (const type of FIRST_ACTIONS) window.removeEventListener(type, loadTeacher);
   try {
     const { createTeacher } = await import("./teacher3d.js");
-    teacher = createTeacher($("teacher"), { reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });
+    teacher = createTeacher($("teacher"), { character: page.character, reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });
     window.learnxTeacher = teacher;      // for checking teacher.quality in the browser console
-    teacher.setHologram($("stage").classList.contains("lv-holo"));
+    if ($("stage").classList.contains("lv-holo")) teacher.setHologram(true, page.panel);
     teacher.setCentred(video.mode === "mini");
     teacher.setState(player.state.playing ? "speaking" : "idle");
     $("stage").classList.add("lv-ready");
@@ -406,6 +442,10 @@ function bindEvents() {
   $("language").value = page.language;
   $("language").addEventListener("change", () => setLanguage($("language").value));
   window.speechSynthesis?.addEventListener?.("voiceschanged", () => { if (player.state.voiceAvailable) $("language-note").hidden = true; });
+  let character = "male";
+  try { character = localStorage.getItem("learnx.teacher") === "female" ? "female" : "male"; } catch { /* private window */ }
+  setCharacter(character);
+  for (const b of document.querySelectorAll("[data-character]")) b.addEventListener("click", () => { loadTeacher(); setCharacter(b.dataset.character); });
   $("play-btn").addEventListener("click", playVideo);
   $("voice-btn").addEventListener("click", () => player.setVoice(!player.state.voice));
   $("prev-btn").addEventListener("click", () => step(-1));
@@ -427,6 +467,7 @@ function bindEvents() {
   }
   document.addEventListener("keydown", (e) => {
     const holo = $("stage").classList.contains("lv-holo");
+    if (holo && e.key.toLowerCase() === "v") { page.panel = !page.panel; setHologram(true); return; }
     if (!holo && video.key(e)) return;
     if (e.key === "Escape" && holo && !document.fullscreenElement) setHologram(false);
     // Space plays and pauses, unless a control that uses Space has the focus.

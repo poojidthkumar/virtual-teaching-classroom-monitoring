@@ -1,18 +1,19 @@
 /*
- * Lesson player (M2-K08): plays the lesson script sentence by sentence.
+ * Lesson player (M2-K08): plays the lesson line by line.
  * No page code here, so the state is easy to test:
  *
- *   const player = createPlayer({ onChange });
- *   player.load(sentences); player.play(); player.pause(); player.seek(4); player.setSpeed(1.5);
+ *   const player = createPlayer({ onChange, server });
+ *   player.load(texts, { kinds }); player.play(); player.pause(); player.seek(4); player.setSpeed(1.5);
  *
- * onChange receives { index, char, playing, ended, speed, language, voice, voiceAvailable }.
- * The browser's own speech voice reads the script when there is one; otherwise a
- * timer moves the transcript at reading speed. The final voice comes in Module 3/5.
+ * onChange receives { index, char, playing, loading, ended, speed, language, gender, voice, voiceAvailable }.
+ * Sound comes from the server voice (voice.js), else from the browser's own voice,
+ * else a timer moves the transcript at reading speed.
  */
 export const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+export const LANGUAGES = { en: "English", ta: "தமிழ்", te: "తెలుగు" };
 const CHARS_PER_SECOND = 14;     // average speaking speed at 1x
-const PAUSE_SECONDS = 0.35;      // between sentences
-const VOICE_START_MS = 3000;     // no sound by then: use the timer
+const VOICE_START_MS = 3000;     // no sound from the browser voice by then: use the timer
+const SERVER_WAIT_MS = 9000;     // no sound from the server by then: use the browser voice
 
 const ABBREVIATIONS = /\b(e\.g|i\.e|etc|vs|Dr|Mr|Mrs|Ms|Prof|Fig|No)\.$/i;
 
@@ -24,63 +25,79 @@ export function splitSentences(text) {
     const part = raw.trim();
     if (!part) continue;
     const previous = out[out.length - 1];
-    if (previous && (/^Example \d+\.$/i.test(previous) || ABBREVIATIONS.test(previous))) {
-      out[out.length - 1] = `${previous} ${part}`;
-    } else {
-      out.push(part);
-    }
+    if (previous && (/^Example \d+\.$/i.test(previous) || ABBREVIATIONS.test(previous))) out[out.length - 1] = `${previous} ${part}`;
+    else out.push(part);
   }
   return out;
 }
 
-/* Sections of the script: the explanation, then one section per "Example N." */
-export function findSections(sentences) {
+/* Sections of the lesson from its English lines: the explanation, one per "Example N.", and the closing. */
+export function findSections(lines) {
   const sections = [{ title: "Explanation", start: 0 }];
-  sentences.forEach((sentence, i) => {
-    const match = /^(Example \d+)\b/i.exec(sentence);
-    if (match && i > 0) sections.push({ title: match[1], start: i });
+  lines.forEach(({ kind, source }, i) => {
+    const match = /^(Example \d+)\b/i.exec(source);
+    // The sentence that leads to the first example belongs to it.
+    if (match && i > 0) sections.push({ title: match[1], start: lines[i - 1].kind === "link" ? i - 1 : i });
+    else if (kind === "check" && i > 0) sections.push({ title: "Summary", start: i });
   });
   return sections;
 }
 
-export const LANGUAGES = { en: "English", ta: "தமிழ்", te: "తెలుగు" };
-/* Male voices of Microsoft Edge and Windows that suit the teacher character. */
-const PREFERRED = { en: /Prabhat|Ravi/i, ta: /Valluvar/i, te: /Mohan/i };
-
-function pickVoice(synth, language) {
-  const voices = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith(language));
-  const indian = voices.filter((v) => /in$/i.test(v.lang));
-  return voices.find((v) => PREFERRED[language].test(v.name || "")) || indian[0] || voices.find((v) => v.default) || voices[0] || null;
+/* A teacher waits a moment after a question, and between two parts of the lesson. */
+export function pauseAfter(text, kind) {
+  if (/\?\S*$/.test(text)) return 0.95;
+  if (kind === "greet" || kind === "link" || kind === "example") return 0.65;
+  return 0.35;
 }
 
-export function createPlayer({ onChange, synth = window.speechSynthesis } = {}) {
-  let sentences = [];
-  let run = 0;            // changes whenever the current sentence is stopped, so late events are ignored
+/* Browser voices, used when the server voice is not available */
+const NAMES = {
+  male: /prabhat|ravi|valluvar|mohan|david|mark|guy|\bmale\b/i,
+  female: /neerja|heera|pallavi|shruti|zira|jenny|aria|chitra|vani|geeta|\bfemale\b/i,
+};
+export function pickVoice(voices, language, gender) {
+  const all = voices.filter((v) => v.lang.toLowerCase().startsWith(language));
+  const indian = all.filter((v) => /in$/i.test(v.lang));
+  const fits = (list) => list.find((v) => NAMES[gender].test(v.name || ""));
+  const exact = fits(indian) || fits(all);
+  const voice = exact || indian[0] || all.find((v) => v.default) || all[0] || null;
+  // Only the other voice is there: move its pitch towards the chosen one.
+  return voice && { voice, pitch: exact ? 1 : gender === "male" ? 0.75 : 1.3 };
+}
+
+export function createPlayer({ onChange, server = null, synth = globalThis.speechSynthesis, Sound = globalThis.Audio } = {}) {
+  let lines = [];
+  let kinds = [];
+  let run = 0;            // changes whenever the current line is stopped, so late events are ignored
   let timer = 0;
   let utterance = null;   // kept here: Chrome drops events of an utterance nobody holds
-  const state = { index: 0, char: 0, playing: false, ended: false, speed: 1, language: "en", voice: true, voiceAvailable: false };
+  let heldAt = 0;         // seconds into the line where the sound was paused
+  const sound = Sound ? new Sound() : null;
+  const failed = new Set();                // "language" whose browser voice did not start
+  const state = { index: 0, char: 0, playing: false, loading: false, ended: false, speed: 1, language: "en", gender: "male", voice: true, voiceAvailable: false };
 
   const emit = () => onChange?.({ ...state });
+  const serverReady = () => Boolean(server?.available && sound);
+  const browserVoice = () => (synth && !failed.has(state.language) ? pickVoice(synth.getVoices(), state.language, state.gender) : null);
+  const checkVoice = () => { state.voiceAvailable = serverReady() || browserVoice() !== null; };
+  // Browsers load the voice list late, so look again when it changes.
+  synth?.addEventListener?.("voiceschanged", () => { checkVoice(); emit(); });
 
-  /* Browsers load the voice list late, so look again when it changes. */
-  const voiceFailed = new Set();          // languages whose voice did not start on this computer
-  function checkVoices() {
-    state.voiceAvailable = !voiceFailed.has(state.language) && Boolean(synth) && pickVoice(synth, state.language) !== null;
-    emit();
-  }
-  synth?.addEventListener?.("voiceschanged", checkVoices);
-
-  function stopSentence() {
+  function stopLine() {
     run += 1;
     clearInterval(timer);
+    clearTimeout(timer);
     utterance = null;
+    state.loading = false;
+    if (sound) { sound.onended = sound.onerror = null; sound.pause(); }
     if (synth) synth.cancel();
   }
 
   function next() {
-    stopSentence();
-    if (state.index >= sentences.length - 1) {
-      state.char = sentences.length ? sentences[state.index].length : 0;
+    stopLine();
+    heldAt = 0;
+    if (state.index >= lines.length - 1) {
+      state.char = lines.length ? lines[state.index].length : 0;
       state.playing = false;
       state.ended = true;
       emit();
@@ -88,107 +105,155 @@ export function createPlayer({ onChange, synth = window.speechSynthesis } = {}) 
     }
     state.index += 1;
     state.char = 0;
+    startLine();
     emit();
-    startSentence();
+  }
+  function finishLine(id) {
+    if (id !== run) return;
+    clearInterval(timer);
+    state.char = lines[state.index].length;
+    emit();
+    timer = setTimeout(() => { if (id === run) next(); }, (pauseAfter(lines[state.index], kinds[state.index]) * 1000) / state.speed);
   }
 
   function runTimer(id) {
-    const length = sentences[state.index].length;
+    const length = lines[state.index].length;
     let position = state.char;
     let last = performance.now();
-    clearInterval(timer);
     timer = setInterval(() => {
       if (id !== run) return;
       const now = performance.now();
       position += ((now - last) / 1000) * CHARS_PER_SECOND * state.speed;
       last = now;
-      if (position >= length + PAUSE_SECONDS * CHARS_PER_SECOND) { next(); return; }
-      state.char = Math.min(length, Math.floor(position));
+      if (position >= length) { finishLine(id); return; }
+      state.char = Math.floor(position);
       emit();
     }, 100);
   }
 
-  function runVoice(id) {
-    const text = sentences[state.index];
+  async function runServer(id) {
+    const { index, language, gender } = state;
+    const line = server.get(index, language, gender);
+    let item = null;
+    // A line that is already here starts in the same moment, without a "loading" flash.
+    const wait = setTimeout(() => { if (id === run) { state.loading = true; emit(); } }, 60);
+    try {
+      item = await Promise.race([line, new Promise((_, no) => { setTimeout(() => no(new Error("too slow")), SERVER_WAIT_MS); })]);
+    } catch { /* handled below */ }
+    clearTimeout(wait);
+    if (id !== run) return;
+    state.loading = false;
+    if (!item) { checkVoice(); runBrowser(id); emit(); return; }
+    sound.src = item.url;
+    sound.playbackRate = state.speed;
+    if (heldAt) sound.currentTime = heldAt;
+    sound.onended = () => finishLine(id);
+    sound.onerror = () => { if (id === run) { sound.onended = null; runBrowser(id); } };
+    timer = setInterval(() => {
+      if (id !== run) return;
+      const now = sound.currentTime * 1000 + 40;
+      const mark = item.marks.findLast(([start]) => start <= now);
+      if (mark && mark[1] !== state.char) { state.char = mark[1]; emit(); }
+    }, 40);
+    try {
+      await sound.play();
+    } catch (err) {
+      if (id === run && err.name !== "AbortError") { clearInterval(timer); runBrowser(id); }
+      return;
+    }
+    if (id === run) {
+      emit();
+      server.prepare({ index, count: lines.length, language, gender });
+    }
+  }
+
+  function runBrowser(id) {
+    const found = browserVoice();
+    if (!found) { runTimer(id); return; }
+    const text = lines[state.index];
     const speech = new SpeechSynthesisUtterance(text);
     utterance = speech;
-    const voice = pickVoice(synth, state.language);
-    if (voice) speech.voice = voice;
-    speech.lang = voice ? voice.lang.replace("_", "-") : `${state.language}-IN`;
+    speech.voice = found.voice;
+    speech.lang = found.voice.lang.replace("_", "-");
+    speech.pitch = found.pitch;
     speech.rate = state.speed;
     let started = false;
     const begun = performance.now();
     const limit = (text.length / CHARS_PER_SECOND / state.speed) * 2500 + 5000;
-
     const useTimer = () => {
-      voiceFailed.add(state.language);
-      state.voiceAvailable = false;
-      synth.cancel();
-      run += 1;
-      emit();
+      failed.add(state.language);
+      checkVoice();
+      stopLine();
       runTimer(run);
+      emit();
     };
     speech.onstart = () => { started = true; };
     speech.onboundary = (e) => { if (id === run) { state.char = e.charIndex; emit(); } };
-    speech.onend = () => { if (id === run) next(); };
+    speech.onend = () => finishLine(id);
     speech.onerror = (e) => { if (id === run && e.error !== "canceled" && e.error !== "interrupted") useTimer(); };
     // Watchdog: some computers list a voice that never starts, or stop without an "end" event.
     timer = setInterval(() => {
       if (id !== run) return;
       const waited = performance.now() - begun;
       if (!started && waited > VOICE_START_MS) useTimer();
-      else if (started && waited > limit) next();
+      else if (started && waited > limit) finishLine(id);
     }, 500);
-    state.char = 0;      // the voice always starts at the beginning of the sentence
+    state.char = 0;
     synth.speak(speech);
   }
 
-  function startSentence() {
+  function startLine() {
     const id = run;
-    if (state.voice && state.voiceAvailable) runVoice(id);
-    else runTimer(id);
+    checkVoice();
+    if (!state.voice || !state.voiceAvailable) runTimer(id);
+    else if (serverReady()) runServer(id);
+    else runBrowser(id);
   }
-
-  /* Apply a change while playing by starting the current sentence again. */
-  function restartIfPlaying() {
-    stopSentence();
-    if (state.playing) startSentence();
+  /* Say the current line again from its start, after a change. */
+  function restart() {
+    stopLine();
+    heldAt = 0;
+    state.char = 0;
+    checkVoice();
+    if (state.playing) startLine();
     emit();
   }
 
   return {
     get state() { return { ...state }; },
     /* A lesson in one language; index keeps the place when only the language changes. */
-    load(list, { language = "en", index = 0 } = {}) {
-      stopSentence();
-      sentences = list;
-      state.language = language;
-      checkVoices();
-      Object.assign(state, { index: Math.min(index, Math.max(0, list.length - 1)), char: 0, playing: false, ended: false });
+    load(list, { kinds: lineKinds = [], language = "en", index = 0 } = {}) {
+      stopLine();
+      lines = list;
+      kinds = lineKinds;
+      heldAt = 0;
+      Object.assign(state, { language, index: Math.min(index, Math.max(0, list.length - 1)), char: 0, playing: false, ended: false });
+      checkVoice();
+      if (list.length && serverReady()) server.prepare({ index: state.index, count: list.length, language, gender: state.gender });
       emit();
     },
     play() {
-      if (state.playing || !sentences.length) return;
-      if (state.ended) Object.assign(state, { index: 0, char: 0, ended: false });
+      if (state.playing || !lines.length) return;
+      if (state.ended) { Object.assign(state, { index: 0, char: 0, ended: false }); heldAt = 0; }
       state.playing = true;
-      startSentence();
+      startLine();
       emit();
     },
     pause() {
       if (!state.playing) return;
+      heldAt = sound && sound.onended ? sound.currentTime : 0;      // go on from the same word
       state.playing = false;
-      stopSentence();
+      stopLine();
       emit();
     },
     toggle() { if (state.playing) this.pause(); else this.play(); },
-    seek(index) {
-      state.index = Math.max(0, Math.min(sentences.length - 1, index));
-      state.char = 0;
-      state.ended = false;
-      restartIfPlaying();
+    seek(index) { state.index = Math.max(0, Math.min(lines.length - 1, index)); state.ended = false; restart(); },
+    setSpeed(speed) {
+      state.speed = speed;
+      if (sound && sound.onended) { sound.playbackRate = speed; emit(); } else restart();     // no break in the server voice
     },
-    setSpeed(speed) { state.speed = speed; restartIfPlaying(); },
-    setVoice(on) { state.voice = on; restartIfPlaying(); },
-    stop() { state.playing = false; stopSentence(); },
+    setGender(gender) { if (gender !== state.gender) { state.gender = gender; restart(); } },
+    setVoice(on) { state.voice = on; restart(); },
+    stop() { state.playing = false; stopLine(); },
   };
 }

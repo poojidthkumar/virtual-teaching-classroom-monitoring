@@ -10,7 +10,7 @@ npx esbuild entry.js --bundle --minify --format=esm --outfile=three.learnx.min.j
 where `entry.js` is:
 
 ```js
-export { AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, CapsuleGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Points, PointsMaterial, RingGeometry, Scene, ShaderMaterial, Shape, SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderer } from "three";
+export { AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, CapsuleGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, FrontSide, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Points, PointsMaterial, RingGeometry, Scene, ShaderMaterial, Shape, SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderer } from "three";
 ```
 
 To use another class in `teacher3d.js`, add its name to the list and build the file again.

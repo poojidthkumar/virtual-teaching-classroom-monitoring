@@ -1,5 +1,6 @@
 /* Student Lesson View (M2-K05 to M2-K08). Shared styles: /ui/design/css/learnx.css */
 .lv-crumb { margin: 0 0 2px; font-size: var(--lx-fs-sm); color: var(--lx-muted); }
+.lx-page-head { flex-wrap: wrap; }
 .lv-status { flex-wrap: wrap; }
 .lv-device { min-height: 34px; padding: 4px 14px; cursor: pointer; font-family: inherit; }
 .lv-device:hover { border-color: var(--lx-border-strong); }
@@ -221,7 +222,17 @@
 .lv-screen span:empty { display: none; }
 .lv-in-popup .lv-screen { display: block; }
 .lv-stage:not(.lv-in-popup) .lv-notice { display: none; }
-.lv-holo .lv-screen, .lv-in-popup .lv-slide, .lv-in-mini .lv-slide { display: none; }
+.lv-in-popup .lv-slide, .lv-in-mini .lv-slide { display: none; }
+
+/* Teacher choice */
+.lv-teachers { display: flex; padding: 3px; border: 1.5px solid var(--lx-border); border-radius: 99px; background: var(--lx-surface-2); }
+.lv-teachers button { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 14px 0 4px; border: 0; border-radius: 99px; background: none; color: var(--lx-muted); font: inherit; font-size: var(--lx-fs-sm); cursor: pointer; transition: background var(--lx-base), color var(--lx-base); }
+.lv-teachers button[aria-pressed="true"] { background: #fff; color: var(--lx-indigo-600); box-shadow: var(--lx-shadow); }
+.lv-teachers img, .lv-who img { width: 30px; height: 30px; border-radius: 50%; background: #0a1234; }
+.lv-buttons .lv-who { width: 42px; }
+
+/* Waiting for the voice */
+.lv-waiting .lv-video::after { content: ""; position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px; border: 5px solid rgba(255, 255, 255, 0.25); border-top-color: #67e8f9; border-radius: 50%; animation: lx-spin 0.8s linear infinite; pointer-events: none; }
 
 /* Lesson language */
 .lv-language { display: flex; align-items: center; gap: 6px; }
@@ -244,10 +255,16 @@
   .lv-notice { width: 88%; max-width: none; font-size: var(--lx-fs-sm); }
   .lv-in-popup .lv-screen { left: 10px; right: 10px; top: auto; bottom: 100px; width: auto; transform: none; }
   .lv-in-popup .lv-buttons :is([data-do="prev"], [data-do="next"], [data-do="mini"], [data-do="doubt"]), .lv-in-popup .lv-chapter { display: none; }
-  .lv-in-popup .lv-time { flex: 1; }
+  .lv-in-popup .lv-buttons .lv-time { display: none; }
+  .lv-in-popup [data-do="voice"] { margin-right: auto; }
   .lv-in-popup .lv-bottom { padding-left: 8px; padding-right: 8px; }
   .lv-in-popup .lv-buttons button { width: 38px; }
   .lv-in-popup .lv-time { margin-left: 2px; }
   .lv-in-popup .lv-buttons select { width: 54px; }
   .lv-caption, .lv-quiet .lv-caption { bottom: calc(108px + 56vw); width: 88%; max-width: none; font-size: var(--lx-fs-sm); }
 }
+
+/* Hologram mode with the animated picture floating beside the teacher; black stays invisible on the fan */
+.lv-holo .lv-screen { display: none; }
+.lv-holo-panel .lv-screen { display: block; right: 5%; width: 46%; border-color: rgba(103, 232, 249, 0.8); background: #000; box-shadow: 0 0 40px rgba(34, 211, 238, 0.35), inset 0 0 30px rgba(34, 211, 238, 0.12); transform: translateY(-54%) perspective(1200px) rotateY(-9deg); animation: lv-float 5s ease-in-out infinite; }
+@keyframes lv-float { 50% { transform: translateY(-57%) perspective(1200px) rotateY(-6deg); } }

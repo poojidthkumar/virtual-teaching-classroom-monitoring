@@ -1,11 +1,12 @@
 /*
  * 3D virtual teacher for the lesson preview box (M2-K05).
- * A cartoon teacher with wavy hair and a blue shirt, built from simple Three.js
- * shapes with a hologram shader.
+ * Two cartoon teachers, a man and a woman, built from simple Three.js shapes with
+ * a hologram shader. They share the same movements.
  *
  *   const teacher = createTeacher(canvas, { reducedMotion });
  *   teacher.setState("idle" | "speaking" | "listening");
  *   teacher.say(sentence, char, { speed, voice });   // moves the lips and picks a gesture
+ *   teacher.setCharacter("male" | "female");
  *   teacher.setHologram(true);   // only the teacher, on pure black, for the hologram fan
  *
  * Kept light for lab PCs: no shadows or textures, at most 30 frames a second, and
@@ -18,6 +19,7 @@ import { gestureFor, mouthAt, REST_MOUTH } from "./speech.js";
 const COLORS = {
   skin: 0xb0703f, hair: 0x261e24, shirt: 0x4a8df0, collar: 0x6ba6fb, button: 0xdbe9ff, accent: 0x22d3ee,
   eye: 0x1a0d08, iris: 0x5b331d, white: 0xffffff, mouth: 0x5e2028, lips: 0xa85a4c, mark: 0xf5c518, pen: 0x1f2a6b, cap: 0xe04444,
+  kurta: 0xd6457f, scarf: 0xffb547, gold: 0xf2c14e, rose: 0xc9505f, bindi: 0xc81e3a,
 };
 
 const VERTEX = `
@@ -32,19 +34,31 @@ const VERTEX = `
     gl_Position = projectionMatrix * view;
   }`;
 
-const THIN = new Set([COLORS.collar, COLORS.lips, COLORS.mouth]);
+const THIN = new Set([COLORS.collar, COLORS.lips, COLORS.rose, COLORS.mouth]);
 
 /* Soft two-light shading, a cyan rim and moving scan lines. uFront paints the shirt front. */
 const FRAGMENT = `
   uniform vec3 uColor; uniform vec3 uSkin; uniform vec3 uButton; uniform vec3 uAccent; uniform float uTime; uniform float uFront; uniform float uRim; uniform float uHair;
-  uniform float uGloss; uniform float uCloth; uniform float uInside; uniform vec2 uGap;
+  uniform float uGloss; uniform float uCloth; uniform float uInside; uniform vec2 uGap; uniform float uReveal; uniform vec3 uScarf;
   varying vec3 vNormalV; varying vec3 vViewPos; varying vec3 vLocal; varying float vWorldY;
   void main() {
     vec3 n = normalize(vNormalV);
     vec3 v = normalize(-vViewPos);
     if (dot(n, v) < 0.0) n = -n;
     vec3 base = uColor;
-    if (uFront > 0.5 && vLocal.z > 0.0) {
+    if (vWorldY > uReveal) discard;                                                   // still being projected
+    if (uFront > 1.5) {                                                               // kurta: neckline, trim and scarf
+      float x = vLocal.x;
+      float y = vLocal.y;
+      float neck = length(vec2(x * 1.35, y - 1.03));
+      if (vLocal.z > 0.0) {
+        if (neck < 0.15) base = uSkin;
+        else if (neck < 0.172) base = uButton;
+        else if (abs(x) < 0.03 && y > 0.62) base = (abs(x) > 0.024 || length(vec2(x, mod(y, 0.05) - 0.025)) < 0.008) ? uButton : uColor * 0.8;
+      }
+      float scarf = abs(x - 0.185 + (0.9 - y) * 0.05);
+      if (scarf < 0.062) base = scarf > 0.052 || mod(y * 1.0, 0.09) < 0.01 ? uButton : uScarf;
+    } else if (uFront > 0.5 && vLocal.z > 0.0) {
       float x = vLocal.x;
       float y = vLocal.y;
       if (abs(x) < (y - 0.86) * 0.42) base = uSkin;                                  // open collar
@@ -75,16 +89,18 @@ const FRAGMENT = `
     float scan = 0.965 + 0.035 * sin(vWorldY * 150.0 - uTime * 5.0);
     float sweep = smoothstep(0.06, 0.0, abs(fract(vWorldY * 0.4 - uTime * 0.11) - 0.5) );
     color = color * scan + uAccent * sweep * 0.05;
+    color += uAccent * smoothstep(0.07, 0.0, uReveal - vWorldY) * step(uReveal, 1.95) * 1.6;   // bright projection edge
     gl_FragColor = vec4(color, smoothstep(0.02, 0.42, vWorldY));   // fades into the light beam
     #include <colorspace_fragment>
   }`;
 
-export function createTeacher(canvas, { reducedMotion = false } = {}) {
+export function createTeacher(canvas, { reducedMotion = false, character = "male" } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 30);
   const time = { value: 0 };
   const materials = new Map();
+  const reveal = { value: 0 };           // height up to which the figure is projected
   const gap = new THREE.Vector2();       // top and bottom of the mouth opening, for the teeth
 
   function material(color, front = false) {
@@ -96,12 +112,12 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
         side: THIN.has(color) ? THREE.DoubleSide : THREE.FrontSide, forceSinglePass: true,
         uniforms: {
           uColor: { value: new THREE.Color(color) }, uSkin: { value: new THREE.Color(COLORS.skin) },
-          uButton: { value: new THREE.Color(COLORS.button) },
-          uAccent: { value: new THREE.Color(COLORS.accent) }, uTime: time, uFront: { value: front ? 1 : 0 },
+          uButton: { value: new THREE.Color(color === COLORS.kurta ? COLORS.gold : COLORS.button) }, uScarf: { value: new THREE.Color(COLORS.scarf) }, uReveal: reveal,
+          uAccent: { value: new THREE.Color(COLORS.accent) }, uTime: time, uFront: { value: front ? (color === COLORS.kurta ? 2 : 1) : 0 },
           uRim: { value: color === COLORS.hair ? 0.2 : color === COLORS.skin ? 0.42 : 0.7 },
           uHair: { value: color === COLORS.hair ? 1 : 0 },
-          uGloss: { value: { [COLORS.skin]: 0.1, [COLORS.lips]: 0.2, [COLORS.hair]: 0.03, [COLORS.eye]: 0.5 }[color] || 0 },
-          uCloth: { value: color === COLORS.shirt ? 1 : 0 },
+          uGloss: { value: { [COLORS.skin]: 0.1, [COLORS.lips]: 0.2, [COLORS.rose]: 0.32, [COLORS.gold]: 0.6, [COLORS.hair]: 0.03, [COLORS.eye]: 0.5 }[color] || 0 },
+          uCloth: { value: color === COLORS.shirt || color === COLORS.kurta ? 1 : 0 },
           uInside: { value: color === COLORS.mouth ? 1 : 0 }, uGap: { value: gap },
         },
       }));
@@ -118,18 +134,27 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   }
   const sphere = (r, seg = 24) => new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75));
 
+  /* ---------- A character: "male" or "female" ---------- */
+  function buildCharacter(kind) {
+  const woman = kind === "female";
+  const cloth = woman ? COLORS.kurta : COLORS.shirt;
+  const lipColor = woman ? COLORS.rose : COLORS.lips;
+
   /* ---- Body ---- */
   const body = new THREE.Group();
+  body.scale.set(woman ? 0.94 : 1, 1, 1);
   scene.add(body);
-  const outline = [[0.27, 0], [0.268, 0.18], [0.264, 0.36], [0.28, 0.56], [0.31, 0.74], [0.322, 0.86],
-    [0.292, 0.95], [0.2, 1.01], [0.1, 1.045], [0.0, 1.05]];
+  const outline = woman
+    ? [[0.3, 0], [0.285, 0.18], [0.248, 0.38], [0.262, 0.55], [0.298, 0.72], [0.302, 0.84], [0.275, 0.94], [0.19, 1.005], [0.1, 1.04], [0.0, 1.05]]
+    : [[0.27, 0], [0.268, 0.18], [0.264, 0.36], [0.28, 0.56], [0.31, 0.74], [0.322, 0.86], [0.292, 0.95], [0.2, 1.01], [0.1, 1.045], [0.0, 1.05]];
   const torso = new THREE.Mesh(
-    new THREE.LatheGeometry(outline.map(([r, y]) => new THREE.Vector2(r, y)), 40), material(COLORS.shirt, true));
+    new THREE.LatheGeometry(outline.map(([r, y]) => new THREE.Vector2(r, y)), 40), material(cloth, true));
   torso.scale.z = 0.62;
   body.add(torso);
 
+  if (!woman) {
   /* Shirt collar: a band around the neck and two folded points */
-  const band = add(body, new THREE.CylinderGeometry(0.098, 0.135, 0.085, 32, 1, true, 0.55, Math.PI * 2 - 1.1), COLORS.collar, [0, 1.045, -0.004]);
+  add(body, new THREE.CylinderGeometry(0.098, 0.135, 0.085, 32, 1, true, 0.55, Math.PI * 2 - 1.1), COLORS.collar, [0, 1.045, -0.004]);
   for (const side of [-1, 1]) {
     const point = new THREE.Shape();
     point.moveTo(0, 0);
@@ -145,6 +170,7 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   const pen = add(body, new THREE.CapsuleGeometry(0.0055, 0.1, 4, 8), COLORS.pen, [0.168, 0.68, 0.172]);
   pen.rotation.set(-0.12, 0, -0.08);
   add(body, new THREE.CapsuleGeometry(0.0065, 0.014, 4, 8), COLORS.cap, [0.1725, 0.737, 0.166]);
+  }
 
   /* ---- Head ---- */
   const head = new THREE.Group();
@@ -155,12 +181,16 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   const pos = skull.attributes.position;
   for (let i = 0; i < pos.count; i++) {           // narrow the jaw below the eyes
     const y = pos.getY(i);
-    if (y < 0) { const k = 1 + y * 0.72; pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * (1 + y * 0.4)); }
+    if (y < 0) { const k = 1 + y * (woman ? 1.0 : 0.72); pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * (1 + y * 0.4)); }
   }
   skull.computeVertexNormals();
   add(head, skull, COLORS.skin, [0, 0.23, 0], [0.92, 1.14, 0.96]);
   for (const side of [-1, 1]) {
     add(head, sphere(0.038, 14), COLORS.skin, [side * 0.186, 0.215, -0.005], [0.55, 1.2, 0.85]);
+    if (woman) {                                                    // earrings
+      add(head, sphere(0.011, 12), COLORS.gold, [side * 0.195, 0.168, 0.012]);
+      add(head, new THREE.ConeGeometry(0.02, 0.028, 16), COLORS.gold, [side * 0.195, 0.142, 0.012]);
+    }
   }
 
   /* Hair: short sides and back, and a thick wavy top. The waves are pushed into a sphere. */
@@ -177,6 +207,18 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
     shape.computeVertexNormals();
     return shape;
   }
+  if (woman) {
+    /* Long hair with a centre parting, falling behind the shoulders */
+    add(head, sphere(0.205, 36), COLORS.hair, [0, 0.272, -0.034], [0.985, 1.12, 0.96]);
+    add(head, wavy(0.17, 0.03, 1, 36), COLORS.hair, [0, 0.04, -0.13], [1.12, 1.75, 0.62]);
+    for (const side of [-1, 1]) {
+      const wing = add(head, wavy(0.12, 0.03, side + 2, 32), COLORS.hair, [side * 0.092, 0.372, 0.085], [1.12, 0.56, 0.86]);
+      wing.rotation.set(0.3, 0, side * -0.62);
+      const fall = add(head, wavy(0.075, 0.05, side + 4, 30), COLORS.hair, [side * 0.176, 0.13, -0.045], [0.62, 2.7, 0.95]);
+      fall.rotation.z = side * 0.07;
+      add(head, wavy(0.07, 0.06, side + 6, 28), COLORS.hair, [side * 0.186, -0.075, -0.03], [0.66, 1.9, 0.8]).rotation.z = side * 0.12;
+    }
+  } else {
   add(head, sphere(0.2, 32), COLORS.hair, [0, 0.262, -0.035], [0.955, 1.03, 0.93]);                  // sides
   add(head, wavy(0.1, 0.06, 2), COLORS.hair, [0, 0.085, -0.115], [1.35, 0.95, 0.62]);                // nape
   add(head, wavy(0.2, 0.05, 0, 44), COLORS.hair, [0.004, 0.415, -0.015], [1.1, 0.64, 1.04]);         // top
@@ -193,6 +235,7 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
     const strand = add(head, new THREE.TorusGeometry(0.026, 0.0055, 8, 18, 2.6), COLORS.hair, [x, y, 0.178]);
     strand.rotation.z = turn;
   }
+  }
 
   const eyes = [];
   const brows = [];
@@ -208,13 +251,14 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
     add(look, sphere(0.0105, 14), COLORS.eye, [0, 0, 0.0125], [1, 1, 0.5]);
     add(look, sphere(0.0042, 8), COLORS.white, [0.0055, 0.006, 0.0185]);
     eye.look = look;
-    const lid = add(eye, new THREE.TorusGeometry(0.031, 0.0036, 6, 18, 2.2), COLORS.hair, [0, -0.0095, 0.0085]);   // lashes
+    const lid = add(eye, new THREE.TorusGeometry(0.031, woman ? 0.0052 : 0.0036, 6, 18, 2.2), COLORS.hair, [0, -0.0095, 0.0085]);   // lashes
     lid.rotation.z = (Math.PI - 2.2) / 2;
     head.add(eye);
     eyes.push(eye);
-    const brow = add(head, new THREE.CapsuleGeometry(0.0085, 0.06, 4, 10), COLORS.hair, [side * 0.074, 0.295, 0.178], [1, 1, 0.6]);
+    const brow = add(head, new THREE.CapsuleGeometry(woman ? 0.0058 : 0.0085, 0.056, 4, 10), COLORS.hair, [side * 0.074, 0.295, 0.178], [1, 1, 0.6]);
     brow.rotation.z = Math.PI / 2 + side * 0.06;
     brows.push(brow);
+    if (woman) continue;
     /* Moustache half */
     const half = add(head, new THREE.CapsuleGeometry(0.0085, 0.04, 4, 10), COLORS.hair, [side * 0.029, 0.139, 0.176], [1, 1, 0.55]);
     half.rotation.set(0, side * 0.2, Math.PI / 2 - side * 0.1);
@@ -222,8 +266,8 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   }
   add(head, sphere(0.023, 16), COLORS.skin, [0, 0.181, 0.187], [1.0, 0.95, 0.85]);                  // nose tip
   add(head, new THREE.CapsuleGeometry(0.0125, 0.05, 4, 10), COLORS.skin, [0, 0.213, 0.1795]);          // nose bridge
-  const mark = add(head, new THREE.CapsuleGeometry(0.0042, 0.012, 4, 8), COLORS.mark, [0, 0.322, 0.184], [1.2, 1.2, 0.5]);
-  mark.rotation.z = Math.PI / 2;
+  if (woman) add(head, sphere(0.0085, 14), COLORS.bindi, [0, 0.312, 0.186], [1, 1, 0.5]);
+  else add(head, new THREE.CapsuleGeometry(0.0042, 0.012, 4, 8), COLORS.mark, [0, 0.322, 0.184], [1.2, 1.2, 0.5]).rotation.z = Math.PI / 2;
 
   /* Mouth: a soft lip ring that is reshaped for every picture, with the inside behind it */
   function faceDepth(x, y) {                       // front of the skull at a point of the face
@@ -246,7 +290,7 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   }
   lipShape.setIndex(lipFaces);
   insideShape.setIndex(insideFaces);
-  const lips = add(head, lipShape, COLORS.lips);
+  const lips = add(head, lipShape, lipColor);
   const inside = add(head, insideShape, COLORS.mouth);
   lips.frustumCulled = inside.frustumCulled = false;
   const chin = add(head, sphere(0.042, 20), COLORS.skin, [0, 0.042, 0.05], [1.15, 0.9, 1]);
@@ -256,7 +300,7 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
     const width = 0.043 * (1 + 0.2 * wide - 0.36 * round + 0.12 * smile);
     const up = 0.013 * open;                                // the upper lip moves less than the jaw
     const down = 0.034 * open - 0.004 * bite;
-    const full = 1 - 0.45 * press + 0.25 * round;
+    const full = (woman ? 1.16 : 1) - 0.45 * press + 0.25 * round;
     const outer = lipShape.attributes.position;
     const inner = insideShape.attributes.position;
     for (let i = 0; i < POINTS; i++) {
@@ -290,14 +334,15 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
     const shoulder = new THREE.Group();
     shoulder.position.set(side * 0.3, 0.88, 0);
     body.add(shoulder);
-    add(shoulder, sphere(0.082, 18), COLORS.shirt);
-    add(shoulder, new THREE.CylinderGeometry(0.08, 0.088, 0.2, 24), COLORS.shirt, [0, -0.1, 0]);        // short sleeve
-    add(shoulder, new THREE.TorusGeometry(0.0865, 0.0045, 8, 28), COLORS.collar, [0, -0.19, 0]).rotation.x = Math.PI / 2;
+    add(shoulder, sphere(0.082, 18), cloth);
+    add(shoulder, new THREE.CylinderGeometry(0.08, 0.088, 0.2, 24), cloth, [0, -0.1, 0]);        // short sleeve
+    add(shoulder, new THREE.TorusGeometry(0.0865, 0.0045, 8, 28), woman ? COLORS.gold : COLORS.collar, [0, -0.19, 0]).rotation.x = Math.PI / 2;
     add(shoulder, new THREE.CapsuleGeometry(0.052, 0.22, 6, 16), COLORS.skin, [0, -0.19, 0]);
     const elbow = new THREE.Group();
     elbow.position.y = -0.32;
     shoulder.add(elbow);
     add(elbow, new THREE.CylinderGeometry(0.05, 0.034, 0.27, 20), COLORS.skin, [0, -0.135, 0]);
+    if (woman) for (const y of [-0.235, -0.25]) add(elbow, new THREE.TorusGeometry(0.0415, 0.0045, 8, 24), COLORS.gold, [0, y, 0]).rotation.x = Math.PI / 2;   // bangles
     const hand = new THREE.Group();
     hand.position.y = -0.3;
     elbow.add(hand);
@@ -324,6 +369,18 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   }
   const right = arm(-1);   // the teacher's right arm, on the left of the picture
   const left = arm(1);
+  return { body, torso, head, eyes, brows, right, left, shapeMouth };
+  }
+
+  const characters = {};
+  let who = null;               // the character on the stage
+  function showCharacter(kind) {
+    characters[kind] ||= buildCharacter(kind);
+    for (const [name, c] of Object.entries(characters)) c.body.visible = name === kind;
+    who = characters[kind];
+    revealFrom = null;          // project the figure again from the floor
+  }
+  let revealFrom = null;
 
   /* Hand shapes: bend of the index, middle, ring and little finger, and of the thumb (0 = straight) */
   const HANDS = {
@@ -412,6 +469,23 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   }));
   stage.add(dust);
 
+  /* ---- Hologram mode: bright orbits around the teacher, on black ---- */
+  const orbit = new THREE.Group();
+  orbit.position.y = 0.5;
+  orbit.visible = false;
+  [[0.74, 1.5, COLORS.accent, 4.2], [0.82, 1.42, 0x818cf8, 2.4], [0.9, 1.54, COLORS.accent, 1.1]].forEach(([radius, tilt, color, length]) => {
+    const holder = new THREE.Group();
+    holder.rotation.x = tilt;
+    const line = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.005, 6, 90, length), glow(color, 0.95));
+    const spark = new THREE.Mesh(sphere(0.02, 12), glow(0xffffff, 1));
+    spark.position.set(radius, 0, 0);
+    const turning = new THREE.Group();
+    turning.add(line, spark);
+    holder.add(turning);
+    orbit.add(holder);
+  });
+  scene.add(orbit);
+
   /* ---- State and drawing ---- */
   let state = "idle";
   let gesture = { name: "explain" };
@@ -473,6 +547,7 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
 
   /* seconds = time since the last picture; Infinity places everything at once. */
   function pose(t, seconds) {
+    const { body, torso, head, eyes, brows, right, left, shapeMouth } = who;
     const now = seconds === Infinity;
     const ease = (rate) => (now ? 1 : 1 - Math.exp(-seconds * rate));
     const speaking = state === "speaking";
@@ -524,6 +599,11 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
     const lift = listening || active === "question" ? 0.013 : speaking ? 0.008 * beat : 0;
     for (const brow of brows) brow.position.y += (0.295 + lift - brow.position.y) * ease(12);
 
+    // Projection effect: the figure is drawn from the floor upwards in under a second.
+    if (revealFrom === null) revealFrom = t;
+    reveal.value = now ? 3 : 0.1 + ((t - revealFrom) / 0.8) * 1.75 > 1.9 ? 3 : 0.1 + ((t - revealFrom) / 0.8) * 1.75;
+    orbit.children.forEach(({ children: [ring] }, k) => { ring.rotation.z = t * (0.5 + k * 0.23) * (k % 2 ? -1 : 1); });
+    orbit.rotation.y = Math.sin(t * 0.3) * 0.25;
     rings[0].scale.setScalar(1 + Math.sin(t * 2) * 0.012);
     dust.rotation.y = t * 0.06;
     time.value = t;
@@ -573,6 +653,7 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   screenWatch.observe(canvas);
   document.addEventListener("visibilitychange", updateVisibility);
 
+  showCharacter(character);
   pose(1, Infinity);
   refresh();
 
@@ -600,7 +681,9 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
       speech.char = char;
     },
     setCentred(on) { centred = on; refresh(); },
-    setHologram(on) { hologram = on; stage.visible = !on; refresh(); },
+    setCharacter(kind) { if (who !== characters[kind]) { showCharacter(kind); refresh(); } },
+    /* panel: an animated picture is shown beside the teacher */
+    setHologram(on, panel = false) { hologram = on && !panel; orbit.visible = on; beam.visible = !on; if (on) revealFrom = null; refresh(); },
     get quality() { return { pixelRatio, framesPerSecond: Math.round(1000 / frameGap) }; },
   };
 }
