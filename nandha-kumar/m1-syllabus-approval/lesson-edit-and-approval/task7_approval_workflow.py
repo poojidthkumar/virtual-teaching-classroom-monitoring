@@ -6,7 +6,7 @@ from typing import List, Optional
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-app = FastAPI(title="NEXUS Teacher Approval & Publish Workflow API", version="1.0")
+app = FastAPI(title="LearnX Teacher Approval & Publish Workflow API", version="1.0")
 
 LESSONS_DIR = os.path.join(os.path.dirname(__file__), "lessons_data")
 os.makedirs(LESSONS_DIR, exist_ok=True)
@@ -101,7 +101,7 @@ def create_draft_lesson(payload: DraftLessonCreate):
 def edit_lesson(lesson_id: str, edit_payload: InlineEditRequest):
     lesson_data = load_lesson(lesson_id)
 
-    # Approved & Locked பாடத்தை மாற்ற அனுமதிக்கக் கூடாது
+    # Do not allow editing an approved and locked lesson
     if lesson_data.get("status") == "APPROVED" or lesson_data.get("is_locked") is True:
         raise HTTPException(
             status_code=403,
