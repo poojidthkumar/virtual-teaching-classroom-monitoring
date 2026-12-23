@@ -62,6 +62,15 @@ The fixed phrases and the translation prompt use spoken Tamil (pechu thamizh). W
 "-கிறது" or "உள்ளது", the AI is asked once more. Raising `PROMPT_VERSIONS["ta"]` in `backend/app/services/translation.py`
 makes every stored Tamil lesson new the next time it is opened. The result still comes from an AI, so a Tamil reader should check it.
 
+## Every word is spoken
+
+- The Tamil and Telugu voices skip an English word that is joined to an Indian ending: "Python-ல" was heard as "ல". `speakable()`
+  in `backend/app/services/speech.py` puts a space between them for the voice only; the screen keeps the normal spelling.
+- Code symbols are spoken as words (`#` hash, `*args` star args, `>=` greater than or equal to). Older scripts had lost
+  symbols; they come back when only symbols differ from the lesson.
+- A failed or slow line is asked for again. In a language without a browser voice the player waits for it (up to 25 seconds)
+  instead of passing over it in silence.
+
 ## Limits in this module
 
 - The teacher is a cartoon character made from simple shapes. The final avatar model and rig are M3-G02.

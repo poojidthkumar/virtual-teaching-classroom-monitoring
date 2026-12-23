@@ -18,7 +18,10 @@ def estimate_tokens(text: str) -> int:
 
 def clean_for_speech(text: str) -> str:
     text = re.sub(r"->|=>|→", " then ", text)                 # arrows first, before '>' is removed
-    text = re.sub(r"[*#`>]", "", text)                       # markdown symbols (underscore kept for code like case _)
+    # Only markdown goes away. Symbols of the lesson (#, *args, x > 5) stay: the voice says them.
+    text = re.sub(r"^\s*#{1,6}\s+|^\s*>\s+", "", text, flags=re.MULTILINE)       # headings and quotes
+    text = re.sub(r"\*\*(\w(?:[^*]*\w)?)\*\*", r"\1", text)                    # bold
+    text = text.replace("`", "")
     text = re.sub(r"^\s*[-•]\s*", "", text, flags=re.MULTILINE)  # bullet points
     text = re.sub(r"\s+", " ", text).strip()
     return text
