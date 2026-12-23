@@ -5,6 +5,7 @@
  *
  *   const teacher = createTeacher(canvas, { reducedMotion });
  *   teacher.setState("idle" | "speaking" | "listening");
+ *   teacher.say(sentence, char, { speed, voice });   // moves the lips and picks a gesture
  *   teacher.setHologram(true);   // only the teacher, on pure black, for the hologram fan
  *
  * Kept light for lab PCs: no shadows or textures, at most 30 frames a second, and
@@ -12,10 +13,11 @@
  * drops first and then the frame rate, so the rest of the page stays quick.
  */
 import * as THREE from "./vendor/three.learnx.min.js";
+import { gestureFor, mouthAt, REST_MOUTH } from "./speech.js";
 
 const COLORS = {
   skin: 0xb0703f, hair: 0x261e24, shirt: 0x4a8df0, collar: 0x6ba6fb, button: 0xdbe9ff, accent: 0x22d3ee,
-  eye: 0x24130c, white: 0xffffff, mouth: 0x5e2028, lips: 0xa85a4c, mark: 0xf5c518, pen: 0x1f2a6b, cap: 0xe04444,
+  eye: 0x1a0d08, iris: 0x5b331d, white: 0xffffff, mouth: 0x5e2028, lips: 0xa85a4c, mark: 0xf5c518, pen: 0x1f2a6b, cap: 0xe04444,
 };
 
 const VERTEX = `
@@ -30,13 +32,17 @@ const VERTEX = `
     gl_Position = projectionMatrix * view;
   }`;
 
+const THIN = new Set([COLORS.collar, COLORS.lips, COLORS.mouth]);
+
 /* Soft two-light shading, a cyan rim and moving scan lines. uFront paints the shirt front. */
 const FRAGMENT = `
   uniform vec3 uColor; uniform vec3 uSkin; uniform vec3 uButton; uniform vec3 uAccent; uniform float uTime; uniform float uFront; uniform float uRim; uniform float uHair;
+  uniform float uGloss; uniform float uCloth; uniform float uInside; uniform vec2 uGap;
   varying vec3 vNormalV; varying vec3 vViewPos; varying vec3 vLocal; varying float vWorldY;
   void main() {
     vec3 n = normalize(vNormalV);
     vec3 v = normalize(-vViewPos);
+    if (dot(n, v) < 0.0) n = -n;
     vec3 base = uColor;
     if (uFront > 0.5 && vLocal.z > 0.0) {
       float x = vLocal.x;
@@ -53,14 +59,22 @@ const FRAGMENT = `
       vec3 p = vLocal * 14.0;
       base *= 0.82 + 0.5 * pow(0.5 + 0.5 * sin(p.y * 9.0 + sin(p.x * 1.6 + p.z) * 3.2), 3.0);
     }
+    if (uCloth > 0.5) base *= 1.0 - 0.06 * smoothstep(0.2, 1.0, sin(vLocal.y * 30.0 + sin(vLocal.x * 13.0 + vLocal.z * 9.0) * 2.4));   // folds
+    if (uInside > 0.5) {                                                              // teeth and tongue
+      if (uGap.x - uGap.y < 0.007) base = uColor;                                     // almost closed
+      else if (vLocal.y > uGap.x - 0.0095) base = vec3(0.93, 0.92, 0.88);
+      else if (vLocal.y < uGap.y + 0.0085) base = vec3(0.62, 0.22, 0.22);
+    }
     float key = max(dot(n, normalize(vec3(0.5, 0.7, 0.8))), 0.0);
     float fill = max(dot(n, normalize(vec3(-0.8, 0.1, 0.5))), 0.0);
     vec3 color = base * (0.42 + 0.68 * key + 0.24 * fill);
+    vec3 halfway = normalize(normalize(vec3(0.5, 0.7, 0.8)) + v);
+    color += vec3(pow(max(dot(n, halfway), 0.0), 26.0) * uGloss);
     float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6);
     color += uAccent * rim * uRim;
-    float scan = 0.94 + 0.06 * sin(vWorldY * 150.0 - uTime * 5.0);
+    float scan = 0.965 + 0.035 * sin(vWorldY * 150.0 - uTime * 5.0);
     float sweep = smoothstep(0.06, 0.0, abs(fract(vWorldY * 0.4 - uTime * 0.11) - 0.5) );
-    color = color * scan + uAccent * sweep * 0.10;
+    color = color * scan + uAccent * sweep * 0.05;
     gl_FragColor = vec4(color, smoothstep(0.02, 0.42, vWorldY));   // fades into the light beam
     #include <colorspace_fragment>
   }`;
@@ -71,18 +85,24 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 30);
   const time = { value: 0 };
   const materials = new Map();
+  const gap = new THREE.Vector2();       // top and bottom of the mouth opening, for the teeth
 
   function material(color, front = false) {
     const id = `${color}:${front}`;
     if (!materials.has(id)) {
       materials.set(id, new THREE.ShaderMaterial({
         vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true,
+        // Thin parts are seen from both sides. One pass keeps the drawing cheap.
+        side: THIN.has(color) ? THREE.DoubleSide : THREE.FrontSide, forceSinglePass: true,
         uniforms: {
           uColor: { value: new THREE.Color(color) }, uSkin: { value: new THREE.Color(COLORS.skin) },
           uButton: { value: new THREE.Color(COLORS.button) },
           uAccent: { value: new THREE.Color(COLORS.accent) }, uTime: time, uFront: { value: front ? 1 : 0 },
           uRim: { value: color === COLORS.hair ? 0.2 : color === COLORS.skin ? 0.42 : 0.7 },
           uHair: { value: color === COLORS.hair ? 1 : 0 },
+          uGloss: { value: { [COLORS.skin]: 0.1, [COLORS.lips]: 0.2, [COLORS.hair]: 0.03, [COLORS.eye]: 0.5 }[color] || 0 },
+          uCloth: { value: color === COLORS.shirt ? 1 : 0 },
+          uInside: { value: color === COLORS.mouth ? 1 : 0 }, uGap: { value: gap },
         },
       }));
     }
@@ -110,9 +130,6 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
 
   /* Shirt collar: a band around the neck and two folded points */
   const band = add(body, new THREE.CylinderGeometry(0.098, 0.135, 0.085, 32, 1, true, 0.55, Math.PI * 2 - 1.1), COLORS.collar, [0, 1.045, -0.004]);
-  band.material = band.material.clone();
-  band.material.uniforms.uTime = time;
-  band.material.side = THREE.DoubleSide;
   for (const side of [-1, 1]) {
     const point = new THREE.Shape();
     point.moveTo(0, 0);
@@ -162,7 +179,7 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   }
   add(head, sphere(0.2, 32), COLORS.hair, [0, 0.262, -0.035], [0.955, 1.03, 0.93]);                  // sides
   add(head, wavy(0.1, 0.06, 2), COLORS.hair, [0, 0.085, -0.115], [1.35, 0.95, 0.62]);                // nape
-  add(head, wavy(0.2, 0.05, 0, 56), COLORS.hair, [0.004, 0.415, -0.015], [1.1, 0.64, 1.04]);         // top
+  add(head, wavy(0.2, 0.05, 0, 44), COLORS.hair, [0.004, 0.415, -0.015], [1.1, 0.64, 1.04]);         // top
   /* Thick locks swept up and to the side: [x, y, z, size, turn] */
   const locks = [[-0.165, 0.395, 0.085, 0.062, 1.0], [-0.115, 0.4, 0.14, 0.064, 0.75], [-0.045, 0.405, 0.17, 0.064, 0.45],
     [0.035, 0.41, 0.175, 0.064, 0.2], [0.105, 0.405, 0.148, 0.064, -0.35], [0.165, 0.395, 0.09, 0.062, -0.8],
@@ -179,13 +196,18 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
 
   const eyes = [];
   const brows = [];
+  const moustache = [];
   for (const side of [-1, 1]) {
     const eye = new THREE.Group();
     eye.position.set(side * 0.072, 0.232, 0.17);
     eye.scale.set(1.2, 1.2, 1);
     add(eye, sphere(0.026, 18), COLORS.white, [0, 0, 0], [1.25, 0.72, 0.5]);
-    add(eye, sphere(0.0165, 16), COLORS.eye, [0, 0, 0.009], [1, 1, 0.5]);
-    add(eye, sphere(0.0045, 8), COLORS.white, [0.006, 0.006, 0.018]);
+    const look = new THREE.Group();
+    eye.add(look);
+    add(look, sphere(0.0165, 18), COLORS.iris, [0, 0, 0.0085], [1, 1, 0.5]);
+    add(look, sphere(0.0105, 14), COLORS.eye, [0, 0, 0.0125], [1, 1, 0.5]);
+    add(look, sphere(0.0042, 8), COLORS.white, [0.0055, 0.006, 0.0185]);
+    eye.look = look;
     const lid = add(eye, new THREE.TorusGeometry(0.031, 0.0036, 6, 18, 2.2), COLORS.hair, [0, -0.0095, 0.0085]);   // lashes
     lid.rotation.z = (Math.PI - 2.2) / 2;
     head.add(eye);
@@ -196,16 +218,72 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
     /* Moustache half */
     const half = add(head, new THREE.CapsuleGeometry(0.0085, 0.04, 4, 10), COLORS.hair, [side * 0.029, 0.139, 0.176], [1, 1, 0.55]);
     half.rotation.set(0, side * 0.2, Math.PI / 2 - side * 0.1);
+    moustache.push(half);
   }
   add(head, sphere(0.023, 16), COLORS.skin, [0, 0.181, 0.187], [1.0, 0.95, 0.85]);                  // nose tip
   add(head, new THREE.CapsuleGeometry(0.0125, 0.05, 4, 10), COLORS.skin, [0, 0.213, 0.1795]);          // nose bridge
   const mark = add(head, new THREE.CapsuleGeometry(0.0042, 0.012, 4, 8), COLORS.mark, [0, 0.322, 0.184], [1.2, 1.2, 0.5]);
   mark.rotation.z = Math.PI / 2;
-  const lips = add(head, sphere(0.04, 18), COLORS.lips, [0, 0.105, 0.157], [1, 0.3, 0.42]);
-  const mouth = add(head, sphere(0.032, 18), COLORS.mouth, [0, 0.105, 0.167], [1, 0.05, 0.4]);
-  const smile = add(head, new THREE.TorusGeometry(0.066, 0.0068, 8, 24, 1.35), COLORS.lips, [0, 0.168, 0.166]);
-  smile.rotation.z = Math.PI * 1.5 - 0.675;
-  smile.rotation.x = 0.12;
+
+  /* Mouth: a soft lip ring that is reshaped for every picture, with the inside behind it */
+  function faceDepth(x, y) {                       // front of the skull at a point of the face
+    const ly = (y - 0.23) / 1.14;
+    const ring = Math.sqrt(Math.max(0, 0.04 - ly * ly));
+    const across = x / (ring * (1 + Math.min(0, ly) * 0.72) * 0.92);
+    return ring * (1 + Math.min(0, ly) * 0.4) * 0.96 * Math.sqrt(Math.max(0, 1 - across * across));
+  }
+  const POINTS = 40;
+  const lipShape = new THREE.BufferGeometry();
+  const insideShape = new THREE.BufferGeometry();
+  lipShape.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(POINTS * 9), 3));
+  insideShape.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array((POINTS + 1) * 3), 3));
+  const lipFaces = [];
+  const insideFaces = [];
+  for (let i = 0; i < POINTS; i++) {
+    const j = (i + 1) % POINTS;
+    for (const ring of [0, POINTS]) lipFaces.push(ring + i, ring + j, ring + POINTS + i, ring + j, ring + POINTS + j, ring + POINTS + i);
+    insideFaces.push(POINTS, i, j);
+  }
+  lipShape.setIndex(lipFaces);
+  insideShape.setIndex(insideFaces);
+  const lips = add(head, lipShape, COLORS.lips);
+  const inside = add(head, insideShape, COLORS.mouth);
+  lips.frustumCulled = inside.frustumCulled = false;
+  const chin = add(head, sphere(0.042, 20), COLORS.skin, [0, 0.042, 0.05], [1.15, 0.9, 1]);
+  const MOUTH_Y = 0.1;
+
+  function shapeMouth({ open, wide, round, press, bite }, smile) {
+    const width = 0.043 * (1 + 0.2 * wide - 0.36 * round + 0.12 * smile);
+    const up = 0.013 * open;                                // the upper lip moves less than the jaw
+    const down = 0.034 * open - 0.004 * bite;
+    const full = 1 - 0.45 * press + 0.25 * round;
+    const outer = lipShape.attributes.position;
+    const inner = insideShape.attributes.position;
+    for (let i = 0; i < POINTS; i++) {
+      const angle = (i / POINTS) * Math.PI * 2;
+      const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+      const x = width * cos;
+      const curve = Math.sqrt(Math.abs(sin));
+      const bow = 1 - 0.24 * Math.exp(-((x / 0.0085) ** 2));   // the dip in the middle of the upper lip
+      const corner = smile * 0.011 * cos * cos;
+      const yOut = MOUTH_Y + corner + (sin > 0 ? up * sin + 0.0105 * full * curve * bow : -down * -sin - 0.0135 * full * curve);
+      const xIn = x * 0.88;
+      const yIn = MOUTH_Y + corner + (sin > 0 ? up * sin : down * sin) + 0.0006 * sin;
+      const [xMid, yMid] = [(x + xIn) / 2, (yOut + yIn) / 2];
+      outer.setXYZ(i, x, yOut, faceDepth(x, yOut) + 0.0004);
+      outer.setXYZ(POINTS + i, xMid, yMid, faceDepth(xMid, yMid) + (0.0075 + 0.007 * round - 0.003 * press) * (0.35 + 0.65 * curve));
+      outer.setXYZ(POINTS * 2 + i, xIn, yIn, faceDepth(xIn, yIn) + 0.0026);
+      inner.setXYZ(i, xIn, yIn, faceDepth(xIn, yIn) + 0.0022);
+    }
+    const middle = MOUTH_Y + (up - down) / 2;
+    inner.setXYZ(POINTS, 0, middle, faceDepth(0, middle) + 0.0022);
+    outer.needsUpdate = inner.needsUpdate = true;
+    lipShape.computeVertexNormals();
+    insideShape.computeVertexNormals();
+    gap.set(MOUTH_Y + up, MOUTH_Y - down);
+    chin.position.y = 0.042 - 0.011 * open;
+    for (const half of moustache) half.position.y = 0.137 + up * 0.6 + 0.0015 * smile;
+  }
 
   /* ---- Arms: shoulder -> elbow -> hand ---- */
   function arm(side) {
@@ -224,34 +302,80 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
     hand.position.y = -0.3;
     elbow.add(hand);
     add(hand, sphere(0.047, 16), COLORS.skin, [0, -0.005, 0], [0.95, 1.1, 0.55]);
-    for (let f = 0; f < 4; f++) {
-      const finger = add(hand, new THREE.CapsuleGeometry(0.0105, 0.05, 4, 8), COLORS.skin, [(f - 1.5) * 0.022, -0.068, 0]);
-      finger.rotation.z = (f - 1.5) * 0.1;
-    }
-    const thumb = add(hand, new THREE.CapsuleGeometry(0.012, 0.036, 4, 8), COLORS.skin, [-side * 0.05, -0.02, 0.01]);
-    thumb.rotation.z = -side * 0.75;
-    return { side, shoulder, elbow, hand };
+    /* Fingers from the index finger to the little finger, each with a joint that bends */
+    const fingers = [0, 1, 2, 3].map((f) => {
+      const base = new THREE.Group();
+      base.position.set(side * (f - 1.5) * 0.0225, -0.04, 0);
+      base.rotation.z = side * (f - 1.5) * 0.07;
+      hand.add(base);
+      const long = [1, 1.1, 1.04, 0.86][f];
+      add(base, new THREE.CapsuleGeometry(0.0108, 0.026 * long, 4, 10), COLORS.skin, [0, -0.016, 0]);
+      const joint = new THREE.Group();
+      joint.position.y = -0.034 * long;
+      base.add(joint);
+      add(joint, new THREE.CapsuleGeometry(0.0098, 0.026 * long, 4, 10), COLORS.skin, [0, -0.014, 0]);
+      return { base, joint };
+    });
+    const thumb = new THREE.Group();
+    thumb.position.set(-side * 0.036, 0.004, -0.004);
+    hand.add(thumb);
+    add(thumb, new THREE.CapsuleGeometry(0.0125, 0.042, 4, 10), COLORS.skin, [0, -0.026, 0]);
+    return { side, shoulder, elbow, hand, fingers, thumb, joints: new Map() };
   }
   const right = arm(-1);   // the teacher's right arm, on the left of the picture
   const left = arm(1);
 
-  /* Poses: [shoulder x, shoulder z (outwards), elbow x, elbow z, hand z] for each arm */
-  const REST = { r: [-0.12, 0.13, -0.3, 0, 0], l: [-0.12, 0.13, -0.3, 0, 0] };
-  const GESTURES = [
-    { r: [-0.45, 0.2, -1.55, -0.25, 0.1], l: [-0.45, 0.2, -1.45, -0.2, 0.1] },   // both hands open
-    { r: [-0.5, 0.42, -2.05, 0.2, 0], l: [-0.2, 0.14, -0.7, 0, 0] },            // right hand raised
-    { r: [-0.25, 0.14, -0.9, -0.1, 0], l: [-0.6, 0.45, -1.25, 0.3, -0.2] },     // shows the slide
-    { r: [-0.55, 0.05, -1.5, -0.55, 0], l: [-0.55, 0.05, -1.4, -0.55, 0] },     // hands together
-  ];
-  const LISTENING = { r: [-0.55, 0.05, -1.35, -0.6, 0], l: [-0.55, 0.34, -2.35, -0.3, 0] };
+  /* Hand shapes: bend of the index, middle, ring and little finger, and of the thumb (0 = straight) */
+  const HANDS = {
+    open: [0.12, 0.1, 0.14, 0.2, 0], soft: [0.4, 0.5, 0.58, 0.66, 0.3], point: [0.05, 1.5, 1.55, 1.6, 1],
+    1: [0.03, 1.5, 1.55, 1.6, 1], 2: [0.03, 0.03, 1.55, 1.6, 1], 3: [0.03, 0.03, 0.05, 1.6, 1], 4: [0.03, 0.03, 0.05, 0.08, 1],
+    pinch: [0.85, 0.5, 0.45, 0.4, 0.75],
+  };
+  /* Arms: [shoulder x, shoulder z (outwards), elbow x, elbow z, hand z, turn of the palm, hand] */
+  const DOWN = [-0.1, 0.12, -0.28, 0, 0, 0.5, "soft"];
+  const GESTURES = {
+    rest: { r: DOWN, l: DOWN },
+    explain: { r: [-0.42, 0.2, -1.4, 0.12, 0.1, 2.0, "open"], l: [-0.42, 0.2, -1.32, 0.12, 0.1, 2.0, "open"] },
+    emphasis: { r: [-0.5, 0.16, -1.72, -0.18, 0, 1.45, "pinch"], l: [-0.3, 0.14, -1.05, -0.2, 0, 1.2, "soft"] },
+    together: { r: [-0.5, 0.06, -1.42, -0.52, 0, 1.35, "soft"], l: [-0.5, 0.06, -1.34, -0.52, 0, 1.35, "soft"] },
+    slide: { r: [-0.22, 0.13, -0.85, -0.12, 0, 0.9, "soft"], l: [-0.5, 0.5, -1.18, 0.5, -0.15, 1.7, "open"] },
+    count: { r: [-0.5, 0.36, -2.1, 0.02, 0, 0.1, "1"], l: [-0.28, 0.13, -0.95, -0.2, 0, 1.1, "soft"] },
+    greet: { r: [-0.42, 0.55, -2.2, 0.28, 0, 0, "open"], l: DOWN },
+    no: { r: [-0.55, 0.3, -1.95, -0.05, 0, 0, "open"], l: [-0.25, 0.13, -0.8, -0.15, 0, 1, "soft"] },
+    question: { r: [-0.35, 0.34, -1.5, 0.34, 0.15, 2.4, "open"], l: [-0.35, 0.34, -1.5, 0.34, 0.15, 2.4, "open"] },
+    listen: { r: [-0.52, 0.06, -1.3, -0.62, 0, 1.2, "soft"], l: [-0.62, 0.2, -2.38, -0.42, 0, 1.0, "soft"] },
+  };
 
-  function applyArm(a, pose, k) {
-    const to = (obj, axis, value) => { obj.rotation[axis] += (value - obj.rotation[axis]) * k; };
-    to(a.shoulder, "x", pose[0]);
-    to(a.shoulder, "z", a.side * pose[1]);
-    to(a.elbow, "x", pose[2]);
-    to(a.elbow, "z", a.side * pose[3]);
-    to(a.hand, "z", a.side * pose[4]);
+  /* Each joint is a damped spring, so arms speed up, pass the goal a little and settle.
+   * Hands and fingers follow the arm slightly later, as real ones do. */
+  function moveJoint(arm, id, object, axis, goal, stiffness, seconds) {
+    if (!arm.joints.has(id)) arm.joints.set(id, 0);
+    if (seconds === Infinity) { object.rotation[axis] = goal; arm.joints.set(id, 0); return; }
+    let speed = arm.joints.get(id);
+    const damping = 1.55 * Math.sqrt(stiffness);
+    for (let left = seconds; left > 0; left -= 0.016) {
+      const step = Math.min(0.016, left);
+      speed += ((goal - object.rotation[axis]) * stiffness - speed * damping) * step;
+      object.rotation[axis] += speed * step;
+    }
+    arm.joints.set(id, speed);
+  }
+  function moveArm(arm, [sx, sz, ex, ez, hz, turn, handName], extra, seconds) {
+    const { side, shoulder, elbow, hand, fingers, thumb } = arm;
+    moveJoint(arm, "sx", shoulder, "x", sx + extra.shoulder, 42, seconds);
+    moveJoint(arm, "sz", shoulder, "z", side * sz, 42, seconds);
+    moveJoint(arm, "ex", elbow, "x", ex + extra.elbow, 60, seconds);
+    moveJoint(arm, "ez", elbow, "z", side * ez, 60, seconds);
+    moveJoint(arm, "hz", hand, "z", side * hz + extra.wave, 80, seconds);
+    moveJoint(arm, "hy", hand, "y", side * turn, 48, seconds);
+    moveJoint(arm, "hx", hand, "x", extra.wrist, 80, seconds);
+    const bend = HANDS[handName];
+    fingers.forEach(({ base, joint }, f) => {
+      moveJoint(arm, `b${f}`, base, "x", bend[f] * 0.95 + extra.fingers, 95 - f * 9, seconds);
+      moveJoint(arm, `j${f}`, joint, "x", bend[f] * 1.05, 95 - f * 9, seconds);
+    });
+    moveJoint(arm, "tz", thumb, "z", -side * (0.85 - bend[4] * 0.95), 90, seconds);
+    moveJoint(arm, "tx", thumb, "x", bend[4] * 0.7, 90, seconds);
   }
 
   /* ---- Projector base, beam and dust, hidden in hologram mode ---- */
@@ -290,7 +414,15 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
 
   /* ---- State and drawing ---- */
   let state = "idle";
-  let gesture = 0;
+  let gesture = { name: "explain" };
+  let gestureStart = 0;
+  let turn = 0;
+  const speech = { text: "", position: 0, speed: 1, voice: false, marks: false, limit: 0, half: false };
+  const lipsNow = { ...REST_MOUTH };
+  let smileNow = 1;
+  let beat = 0;                 // small push of the hand on a stressed word
+  let lastWord = -1;
+  let glance = { x: 0, y: 0, until: 0 };
   let hologram = false;
   let visible = true;
   let frame = 0;
@@ -299,7 +431,6 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   let slowFrames = 0;
   let frameGap = 1000 / 30;     // milliseconds between two pictures
   let nextBlink = 2.5;
-  let mouthOpen = 0;
 
   function resize() {
     const width = canvas.clientWidth;
@@ -317,40 +448,80 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
     camera.updateProjectionMatrix();
   }
 
-  function pose(t, k) {
-    const speaking = state === "speaking";
-    const target = state === "listening" ? LISTENING : speaking ? GESTURES[gesture % GESTURES.length] : REST;
-    applyArm(right, target.r, k);
-    applyArm(left, target.l, k);
-    if (speaking) {
-      right.elbow.rotation.x += Math.sin(t * 2.3) * 0.006;
-      left.elbow.rotation.x += Math.sin(t * 1.9 + 1) * 0.006;
+  function setGesture(next, t) { gesture = next; gestureStart = t; }
+
+  /* Where the voice is in the sentence. Between two player updates it moves on at speaking speed. */
+  function followSpeech(t, seconds) {
+    if (state !== "speaking" || !speech.text) return REST_MOUTH;
+    speech.position = Math.min(speech.position + seconds * 14 * speech.speed, speech.text.length, speech.marks ? speech.limit : Infinity);
+    if (speech.position >= speech.text.length || (speech.marks && speech.position >= speech.limit)) return REST_MOUTH;
+    const wordStart = speech.text.lastIndexOf(" ", Math.floor(speech.position)) + 1;
+    if (wordStart !== lastWord) {
+      lastWord = wordStart;
+      const length = (speech.text.indexOf(" ", wordStart) + 1 || speech.text.length + 1) - wordStart - 1;
+      if (length > 5) beat = 1;
     }
+    // A long sentence gets a second gesture half way.
+    if (!speech.half && speech.text.length > 75 && speech.position > speech.text.length / 2) {
+      speech.half = true;
+      turn += 1;
+      setGesture(gestureFor("", turn), t);
+    }
+    return mouthAt(speech.text, speech.position);
+  }
+
+  /* seconds = time since the last picture; Infinity places everything at once. */
+  function pose(t, seconds) {
+    const now = seconds === Infinity;
+    const ease = (rate) => (now ? 1 : 1 - Math.exp(-seconds * rate));
+    const speaking = state === "speaking";
+    const listening = state === "listening";
+    const mouth = followSpeech(t, now ? 0 : seconds);
+    // Lips close faster than they open, so m, b and p are visible.
+    for (const part of Object.keys(lipsNow)) lipsNow[part] += (mouth[part] - lipsNow[part]) * ease(part === "open" && mouth.open < lipsNow.open ? 30 : 22);
+    smileNow += ((speaking ? 0.25 : listening ? 0.4 : 0.85) - smileNow) * ease(5);
+    shapeMouth(lipsNow, smileNow);
+
+    /* Arms */
+    beat *= now ? 0 : Math.exp(-seconds * 7);
+    const active = listening ? "listen" : speaking ? gesture.name : "rest";
+    const { r, l } = GESTURES[active];
+    const age = t - gestureStart;
+    const sway = Math.sin(t * 1.3) * 0.02;
+    const wave = active === "greet" && age < 2.4 ? Math.sin(age * 9) * 0.32 : active === "no" && age < 2 ? Math.sin(age * 8) * 0.25 : 0;
+    const rightPose = active === "count" ? [...r.slice(0, 6), String(gesture.count || 1)] : r;
+    const live = speaking ? 1 : 0;
+    moveArm(right, rightPose, { shoulder: -0.03 * beat * live, elbow: sway + 0.13 * beat * live, wrist: 0.16 * beat * live, wave, fingers: 0.05 * Math.sin(t * 1.7) }, seconds);
+    moveArm(left, l, { shoulder: -0.02 * beat * live, elbow: -sway + 0.09 * beat * live, wrist: 0.12 * beat * live, wave: 0, fingers: 0.05 * Math.sin(t * 1.4 + 1) }, seconds);
+
+    /* Body: breathing and a slow change of weight */
     const breathe = Math.sin(t * 1.5);
     torso.scale.x = 1 + breathe * 0.006;
     body.position.y = breathe * 0.004;
-    body.rotation.y = Math.sin(t * 0.45) * 0.05;
-    const tilt = state === "listening" ? 0.13 : Math.sin(t * 0.7) * 0.02;
-    const nod = speaking ? Math.sin(t * 2.6) * 0.03 : Math.sin(t * 0.9) * 0.012;
-    head.rotation.z += (tilt - head.rotation.z) * k;
-    head.rotation.x += (nod - head.rotation.x) * k;
-    head.rotation.y += ((speaking ? Math.sin(t * 0.8) * 0.16 : Math.sin(t * 0.4) * 0.07) - head.rotation.y) * k;
+    body.rotation.y = Math.sin(t * 0.45) * 0.04 + (active === "slide" ? 0.09 : 0) * ease(3);
+    body.rotation.z = Math.sin(t * 0.33) * 0.008;
 
-    // The mouth follows a speech-like rhythm. Real lip sync is Module 3 (M3-G04).
-    const talk = speaking ? Math.max(0, 0.45 + 0.4 * Math.sin(t * 13) + 0.25 * Math.sin(t * 7.3 + 1)) : 0;
-    mouthOpen += (talk - mouthOpen) * Math.min(1, k * 4);
-    mouth.scale.y = 0.05 + mouthOpen * 0.5;
-    mouth.scale.x = 1 - mouthOpen * 0.18;
-    lips.scale.y = 0.3 + mouthOpen * 0.42;
-    const closed = mouthOpen < 0.06 && !speaking;      // a smile while not talking
-    smile.visible = closed;
-    lips.visible = mouth.visible = !closed;
-
-    if (t > nextBlink + 0.16) nextBlink = t + 2.4 + (Math.sin(t * 9) + 1) * 1.4;
+    /* Head and eyes: look at the slide when showing it, otherwise at the student */
+    if (t > glance.until) {
+      const away = Math.sin(t * 7.7) > 0.55;
+      glance = { x: away ? Math.sin(t * 5.1) * 0.006 : 0, y: away ? Math.sin(t * 3.7) * 0.003 : 0, until: t + 0.7 + (Math.sin(t * 11) + 1) * 0.8 };
+    }
+    const atSlide = !hologram && active === "slide" && age > 0.2 && age < 1.6;
+    const headTurn = atSlide ? 0.42 : active === "no" && age < 1.8 ? Math.sin(age * 7) * 0.16 : Math.sin(t * 0.8) * (speaking ? 0.08 : 0.05);
+    const tilt = listening ? 0.13 : active === "question" ? -0.1 : Math.sin(t * 0.7) * 0.02;
+    const nod = speaking ? 0.05 * beat + Math.sin(t * 1.3) * 0.015 : listening ? Math.max(0, Math.sin(t * 2.2)) * 0.04 : Math.sin(t * 0.9) * 0.012;
+    head.rotation.y += (headTurn - head.rotation.y) * ease(6);
+    head.rotation.z += (tilt - head.rotation.z) * ease(4);
+    head.rotation.x += (nod - head.rotation.x) * ease(10);
+    if (t > nextBlink + 0.16) nextBlink = t + 2.2 + (Math.sin(t * 9) + 1) * 1.5;
     const lid = t > nextBlink ? Math.max(0.1, Math.abs((t - nextBlink) / 0.08 - 1)) : 1;
-    for (const eye of eyes) eye.scale.y = 1.2 * Math.min(1, lid);
-    const lift = state === "listening" ? 0.012 : speaking ? Math.max(0, Math.sin(t * 1.1)) * 0.008 : 0;
-    for (const brow of brows) brow.position.y = 0.295 + lift;
+    for (const eye of eyes) {
+      eye.scale.y = 1.2 * Math.min(1, lid);
+      eye.look.position.x += ((atSlide ? 0.008 : glance.x) - eye.look.position.x) * ease(25);
+      eye.look.position.y += (glance.y - eye.look.position.y) * ease(25);
+    }
+    const lift = listening || active === "question" ? 0.013 : speaking ? 0.008 * beat : 0;
+    for (const brow of brows) brow.position.y += (0.295 + lift - brow.position.y) * ease(12);
 
     rings[0].scale.setScalar(1 + Math.sin(t * 2) * 0.012);
     dust.rotation.y = t * 0.06;
@@ -364,7 +535,7 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
     if (last && delta < frameGap - 4) { schedule(); return; }
     last = now;
     const begun = performance.now();
-    pose(now / 1000, 1 - Math.exp(-Math.min(delta, 100) / 220));
+    pose(now / 1000, Math.min(delta, 200) / 1000);
     renderer.render(scene, camera);
     // Slow computer: late pictures, or pictures that keep the processor busy.
     const busy = performance.now() - begun;
@@ -381,7 +552,7 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   }
   /* One still picture, used when the system asks for reduced motion. */
   function still() {
-    pose(1, 1);
+    pose(1, Infinity);
     renderer.render(scene, camera);
   }
   function refresh() {
@@ -401,12 +572,32 @@ export function createTeacher(canvas, { reducedMotion = false } = {}) {
   screenWatch.observe(canvas);
   document.addEventListener("visibilitychange", updateVisibility);
 
-  pose(1, 1);
+  pose(1, Infinity);
   refresh();
 
   return {
     setState(next) { state = next; if (reducedMotion) still(); },
-    nextGesture() { gesture += 1; if (reducedMotion) still(); },
+    /* char: the player's place in the sentence. voice: a real voice is speaking, so "char" moves word by word. */
+    say(text, char, { speed = 1, voice = false } = {}) {
+      if (text !== speech.text) {
+        Object.assign(speech, { text, position: char, marks: false, half: false });
+        lastWord = -1;
+        turn += 1;
+        setGesture(gestureFor(text, turn), last ? last / 1000 : 0);
+        if (reducedMotion) still();
+      }
+      speech.speed = speed;
+      if (voice) {
+        if (char > 0 && char !== speech.char) {
+          speech.marks = true;                      // this voice reports each word: wait at its end
+          speech.position = char;
+          speech.limit = text.indexOf(" ", char) < 0 ? text.length : text.indexOf(" ", char);
+        }
+      } else if (Math.abs(speech.position - char) > 3) {
+        speech.position = char;
+      }
+      speech.char = char;
+    },
     setHologram(on) { hologram = on; stage.visible = !on; refresh(); },
     get quality() { return { pixelRatio, framesPerSecond: Math.round(1000 / frameGap) }; },
   };
