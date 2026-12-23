@@ -9,7 +9,7 @@ app = FastAPI()
 
 # Configuration
 UPLOAD_DIR = Path("uploads/syllabi")
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)  # Folder illana automatic-aa create aagum
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)  # Create folder automatically if it does not exist
 
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB limit
 ALLOWED_EXTENSIONS = {".pdf", ".docx"}
@@ -63,6 +63,6 @@ async def upload_syllabus(file: UploadFile = File(...)):
         "size_bytes": len(contents)
     }
 
-# VS Code Run Button (▶) vazhiya direct-aa run panna
+# Run directly via the VS Code Run button (▶)
 if __name__ == "__main__":
     uvicorn.run("task1:app", host="127.0.0.1", port=8000, reload=True)
