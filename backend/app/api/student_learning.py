@@ -24,8 +24,10 @@ from app.schemas.student import (
     StudentCourseLessons,
     StudentDashboard,
     StudentLesson,
+    StudentLessonOut,
     StudentUnit,
 )
+from app.services.lesson_content import read_content
 
 router = APIRouter(
     prefix="/api/student",
@@ -191,19 +193,48 @@ def course_lessons(course_id: int, current_user: User = Depends(get_current_user
     )
 
 
+def _available_lesson(db: Session, lesson_id: int, student_id: int) -> tuple[Lesson, Topic]:
+    """An approved lesson of a course the student is enrolled in, else 404."""
+    row = db.execute(approved_lessons_query().where(Lesson.id == lesson_id)).first()
+    if row is None or _enrollment(db, row[1].course_id, student_id) is None:
+        raise HTTPException(404, "Lesson not found")
+    return row
+
+
+def _progress(db: Session, lesson_id: int, student_id: int) -> LessonProgress:
+    """The student's progress record for a lesson, created on first use."""
+    progress = db.scalar(select(LessonProgress).where(
+        LessonProgress.lesson_id == lesson_id, LessonProgress.student_id == student_id))
+    if progress is None:
+        progress = LessonProgress(lesson_id=lesson_id, student_id=student_id)
+        db.add(progress)
+    return progress
+
+
+@router.get("/lessons/{lesson_id}", response_model=StudentLessonOut,
+            responses={404: {"description": "Lesson not available"}})
+def open_lesson(lesson_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Content of an approved lesson (M2-K05). Records it as the last opened lesson."""
+    lesson, topic = _available_lesson(db, lesson_id, current_user.id)
+    progress = _progress(db, lesson_id, current_user.id)
+    progress.last_opened_at = datetime.now(timezone.utc)
+    db.commit()
+    course = db.get(Course, topic.course_id)
+    return StudentLessonOut(
+        id=lesson.id, course_id=course.id, course_name=course.course_name,
+        teacher_name=db.get(User, course.teacher_id).name, unit_name=topic.unit_name, topic_name=topic.topic_name,
+        lesson_title=lesson.lesson_title, completed=progress.completed_at is not None, content=read_content(lesson),
+    )
+
+
 @router.post("/lessons/{lesson_id}/complete", status_code=status.HTTP_204_NO_CONTENT,
              responses={404: {"description": "Lesson not available"}})
 def complete_lesson(lesson_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Mark an approved lesson of an enrolled course as completed (idempotent)."""
-    row = db.execute(approved_lessons_query().where(Lesson.id == lesson_id)).first()
-    if row is None or _enrollment(db, row[1].course_id, current_user.id) is None:
-        raise HTTPException(404, "Lesson not found")
-    progress = db.scalar(select(LessonProgress).where(
-        LessonProgress.lesson_id == lesson_id, LessonProgress.student_id == current_user.id))
+    _available_lesson(db, lesson_id, current_user.id)
+    progress = _progress(db, lesson_id, current_user.id)
     now = datetime.now(timezone.utc)
-    if progress is None:
-        progress = LessonProgress(lesson_id=lesson_id, student_id=current_user.id, last_opened_at=now)
-        db.add(progress)
+    progress.last_opened_at = progress.last_opened_at or now
     progress.completed_at = progress.completed_at or now
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -8,10 +8,10 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | Status | Count |
 |---|---|
 | Completed | 0 |
-| Under Review | 13 |
+| Under Review | 17 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 35 |
+| Not Started | 31 |
 | **Total** | **48** |
 
 
@@ -31,7 +31,6 @@ Fill **Done on** with the date you finished, and add evidence screenshots in `m1
 | 4 | M1-K04 | 10-12 | Create SQL seed scripts with sample teacher, student & course records | Under Review | 23-12 | seed-data/; m1-database/evidence/M1-K04-seed-users.png, M1-K04-seed-lessons.png |
 | 5 | M1-K05 | 11-12 | Verify foreign keys, indexing & query performance on MySQL DB | Under Review | 23-12 | queries-and-indexes/M1-K05_*.sql; m1-database/evidence/M1-K05-foreign-keys.png, M1-K05-indexes.png, M1-K05-explain.png |
 | 6 | M1-K06 | 14-12 | Write SQL queries to filter Approved vs Pending lessons per course | Under Review | 23-12 | queries-and-indexes/M1-K06_*.sql; m1-database/evidence/M1-K06-approved-pending.png |
-
 | 7 | M1-K07 | 15-12 | Test student lesson-fetch queries ensuring unapproved drafts stay hidden | Under Review | 23-12 | queries-and-indexes/M1-K07_*.sql; m1-database/evidence/M1-K07-student-tests.png |
 | 8 | M1-K08 | 16-12 | Backup MySQL schema & document database dictionary for team reference | Under Review | 23-12 | backup-and-data-dictionary/; m1-database/evidence/M1-K08-dictionary.png, M1-K08-backup.png |
 | 9 | M1-K09 | 17-12 | Fix DB/query bugs found during Module 1 integration testing | Under Review | 23-12 | integration-fixes/FIXES.md; m1-database/evidence/M1-K09-checks.png |
@@ -44,11 +43,10 @@ Fill **Done on** with the date you finished, and add evidence screenshots in `m1
 | 11 | M2-K02 | 21-12 | Connect Login UI to backend auth API & handle token/role redirects | Under Review | 21-12 | m2-student-frontend/login-ui/login.js, evidence/M2-K02-wrong-password.png, M2-K02-role-mismatch.png, M2-K02-teacher-redirect.png; implemented by Poojidth (guide approved) |
 | 12 | M2-K03 | 22-12 | Build Student Dashboard UI (Continue Learning bar & course cards grid) | Under Review | 22-12 | m2-student-frontend/student-dashboard/dashboard.js, evidence/M2-K03-continue-learning.png, M2-K03-dashboard-enrolled.png, M2-K03-mobile.png; implemented by Poojidth (guide approved) |
 | 13 | M2-K04 | 23-12 | Implement course enrollment & approved-only filter on Student Dashboard | Under Review | 22-12 | m2-student-frontend/student-dashboard/enroll.js, evidence/M2-K04-browse-before-enroll.png; implemented by Poojidth (guide approved) |
-| 14 | M2-K05 | 24-12 | Build Student Lesson View UI (virtual teacher preview box & playback controls) | Not Started |  |  |
-| 15 | M2-K06 | 25-12 | Build Lesson Outline sidebar & Live Transcript box on Student Lesson View | Not Started |  |  |
-| 16 | M2-K07 | 28-12 | Add Ask a Doubt trigger button & class status badges (Mic/Cam On) | Not Started |  |  |
-| 17 | M2-K08 | 29-12 | Connect Student Lesson View controls (Prev, Next, Pause, Speed) to state | Not Started |  |  |
-
+| 14 | M2-K05 | 24-12 | Build Student Lesson View UI (virtual teacher preview box & playback controls) | Under Review | 23-12 | m2-student-frontend/student-lesson-view/teacher3d.js, evidence/M2-K05-lesson-view.png, M2-K05-hologram-mode.png, M2-K05-mobile.png; implemented by Poojidth (guide approved) |
+| 15 | M2-K06 | 25-12 | Build Lesson Outline sidebar & Live Transcript box on Student Lesson View | Under Review | 23-12 | m2-student-frontend/student-lesson-view/lesson.js, evidence/M2-K06-outline-transcript.png; implemented by Poojidth (guide approved) |
+| 16 | M2-K07 | 28-12 | Add Ask a Doubt trigger button & class status badges (Mic/Cam On) | Under Review | 23-12 | m2-student-frontend/student-lesson-view/device-status.js, evidence/M2-K07-ask-a-doubt.png, M2-K07-mic-cam-on.png; implemented by Poojidth (guide approved) |
+| 17 | M2-K08 | 29-12 | Connect Student Lesson View controls (Prev, Next, Pause, Speed) to state | Under Review | 23-12 | m2-student-frontend/student-lesson-view/player.js, evidence/M2-K08-quiz-check.png; implemented by Poojidth (guide approved) |
 | 18 | M2-K09 | 30-12 | Test complete student flow (Login -> Select Course -> Open Approved Lesson) | Not Started |  |  |
 | 19 | M2-K10 | 31-12 | Document frontend setup & screen navigation guide | Not Started |  |  |
 
@@ -65,7 +63,6 @@ Fill **Done on** with the date you finished, and add evidence screenshots in `m1
 | 26 | M3-K07 | 11-01 | Test continuous 15-minute playback stability on hologram hardware | Not Started |  |  |
 | 27 | M3-K08 | 12-01 | Capture photo/video evidence of virtual teacher teaching on 42-inch hologram | Not Started |  |  |
 | 28 | M3-K09 | 13-01 | Verify hologram & speaker reconnection recovery if Wi-Fi drops | Not Started |  |  |
-
 | 29 | M3-K10 | 14-01 | Document hologram hardware setup & safety checklist | Not Started |  |  |
 
 ## M4: Classroom Monitoring (Computer Vision & Audio) (15-01-2027 to 27-01-2027)

@@ -1,0 +1,363 @@
+/*
+ * Student Lesson View (M2-K05 to M2-K08).
+ * URL: ?course=1&lesson=5. Without a lesson it opens the first unfinished one,
+ * and without a course it continues the lesson from the student's dashboard.
+ * Data: GET /api/student/courses/{id}/lessons, GET /api/student/lessons/{id}.
+ */
+import { api, ApiError } from "/ui/core/js/api.js";
+import { requireRole } from "/ui/core/js/auth.js";
+import { renderShell, escapeHtml } from "/ui/core/js/layout.js";
+import { urlFor } from "/ui/core/js/routes.js";
+import { createPlayer, findSections, splitSentences, SPEEDS } from "./player.js";
+import { setupDeviceBadge } from "./device-status.js";
+
+const $ = (id) => document.getElementById(id);
+const page = { course: null, lesson: null, sentences: [], sections: [], shownIndex: -1, opening: 0 };
+let teacher = null;       // the 3D teacher, once it has loaded
+let resumeAfterDoubt = false;
+
+function showError(err) {
+  const message = err instanceof ApiError ? err.message : String(err || "");
+  $("page-alert").textContent = message;
+  $("page-alert").hidden = !message;
+}
+
+const allLessons = () => page.course.units.flatMap((u) => u.lessons);
+
+/* ---------- Outline (M2-K06) ---------- */
+function renderOutline() {
+  const { course, lesson, sections } = page;
+  $("course-percent").textContent = `${course.percent}%`;
+  $("course-bar").setAttribute("aria-valuenow", String(course.percent));
+  $("course-bar").firstElementChild.style.width = `${course.percent}%`;
+  $("outline").innerHTML = course.units.map((unit) => `
+    <h3 class="lv-unit">${escapeHtml(unit.unit_name)}</h3>
+    <ul>${unit.lessons.map((l) => {
+      const current = lesson && l.id === lesson.id;
+      return `<li>
+        <a href="${urlFor("lessonView", { course: course.course_id, lesson: l.id })}" data-lesson="${l.id}" ${current ? 'aria-current="page"' : ""}>
+          <span class="lv-tick" data-done="${l.completed}" role="img" aria-label="${l.completed ? "Completed" : "Not completed"}">✓</span>
+          <span>${escapeHtml(l.lesson_title)}</span></a>
+        ${current && sections.length > 1 ? `<ul class="lv-sections">${sections.map((s) => `
+          <li><button type="button" data-seek="${s.start}">${escapeHtml(s.title)}</button></li>`).join("")}</ul>` : ""}
+      </li>`;
+    }).join("")}</ul>`).join("");
+  const index = allLessons().findIndex((l) => lesson && l.id === lesson.id);
+  $("prev-btn").disabled = index <= 0;
+  $("next-btn").disabled = index < 0 || index >= allLessons().length - 1;
+}
+
+function markSection(index) {
+  const current = page.sections.findLast((s) => s.start <= index);
+  for (const b of $("outline").querySelectorAll("[data-seek]")) {
+    if (current && Number(b.dataset.seek) === current.start) b.setAttribute("aria-current", "true");
+    else b.removeAttribute("aria-current");
+  }
+  return current;
+}
+
+/* ---------- Transcript (M2-K06) ---------- */
+function renderTranscript() {
+  $("transcript").innerHTML = page.sentences.map((s, i) =>
+    `<button type="button" class="lv-line" data-seek="${i}">${escapeHtml(s)}</button>`).join("")
+    || '<p class="lx-muted lx-regular">This lesson has no script yet.</p>';
+}
+
+/* Mark the words already spoken in the current sentence. */
+function markWords(line, sentence, char) {
+  const space = sentence.indexOf(" ", char);
+  const end = char <= 0 ? 0 : space < 0 ? sentence.length : space;
+  line.innerHTML = `<span class="lv-said">${escapeHtml(sentence.slice(0, end))}</span>${escapeHtml(sentence.slice(end))}`;
+}
+
+function showSentence(state) {
+  const { sentences } = page;
+  const lines = $("transcript").children;
+  const sentence = sentences[state.index];
+  if (sentence === undefined) return;
+  const line = lines[state.index];
+  if (page.shownIndex !== state.index) {
+    const old = lines[page.shownIndex];
+    if (old) { old.textContent = sentences[page.shownIndex]; old.removeAttribute("aria-current"); }
+    for (let i = 0; i < lines.length; i++) lines[i].classList.toggle("lv-past", i < state.index);
+    line.setAttribute("aria-current", "true");
+    // Scroll only inside the transcript box, never the whole page.
+    const box = $("transcript");
+    box.scrollTo({ top: line.offsetTop - box.clientHeight / 2 + line.offsetHeight / 2, behavior: "smooth" });
+    page.shownIndex = state.index;
+    const section = markSection(state.index);
+    $("slide-section").textContent = section ? section.title : "";
+    $("slide-text").textContent = sentence.replace(/^Example \d+\.\s*/i, "");
+    $("position").textContent = `${state.index + 1} of ${sentences.length}`;
+    $("seek").value = String(state.index);
+    $("seek").setAttribute("aria-valuetext", `Sentence ${state.index + 1} of ${sentences.length}`);
+    $("seek").style.setProperty("--lv-pos", `${sentences.length > 1 ? (state.index * 100) / (sentences.length - 1) : 0}%`);
+    if (state.playing) teacher?.nextGesture();
+  }
+  markWords(line, sentence, state.char);
+}
+
+/* ---------- Player state to screen (M2-K08) ---------- */
+let completing = false;
+async function completeLesson() {
+  const { lesson } = page;
+  if (lesson.completed || completing) return;
+  completing = true;
+  try {
+    await api.post(`/api/student/lessons/${lesson.id}/complete`);
+    lesson.completed = true;
+    page.course = await api.get(`/api/student/courses/${lesson.course_id}/lessons`);
+    if (page.lesson === lesson) $("done-badge").hidden = false;
+    renderOutline();
+    markSection(player.state.index);
+  } catch (err) {
+    showError(err);
+  } finally {
+    completing = false;
+  }
+}
+
+const player = createPlayer({
+  onChange(state) {
+    showSentence(state);
+    $("play-btn").textContent = state.playing ? "⏸ Pause" : state.ended ? "↻ Replay" : "▶ Play";
+    $("voice-btn").setAttribute("aria-pressed", String(state.voice && state.voiceAvailable));
+    $("voice-btn").firstChild.textContent = state.voice && state.voiceAvailable ? "🔊" : "🔇";
+    $("voice-btn").disabled = !state.voiceAvailable;
+    $("voice-btn").title = state.voiceAvailable ? "Turn the voice on or off" : "This browser has no speech voice. The transcript still plays.";
+    $("stage").classList.toggle("lv-speaking", state.playing);
+    teacher?.setState(state.playing ? "speaking" : $("doubt-panel").hidden ? "idle" : "listening");
+    if (state.ended) completeLesson();
+  },
+});
+
+/* ---------- Activities and quiz ---------- */
+function renderPractice(content) {
+  $("activities-card").hidden = !content.activities.length;
+  $("activities").innerHTML = content.activities.map((a) => `<li>${escapeHtml(a)}</li>`).join("");
+  $("quiz-card").hidden = !content.quiz.length;
+  $("quiz-score").textContent = `${content.quiz.length} question${content.quiz.length === 1 ? "" : "s"}`;
+  $("quiz").innerHTML = content.quiz.map((q, i) => `
+    <fieldset class="lv-question" data-question="${i}">
+      <legend>${i + 1}. ${escapeHtml(q.question)}</legend>
+      <div class="lv-options">${q.options.map((o, j) =>
+        `<button type="button" class="lv-option" data-option="${j}"><b>${"ABCD"[j]}</b><span>${escapeHtml(o)}</span></button>`).join("")}</div>
+      <p class="lv-feedback" role="status"></p>
+    </fieldset>`).join("");
+}
+
+$("quiz").addEventListener("click", (e) => {
+  const option = e.target.closest(".lv-option");
+  if (!option || option.getAttribute("aria-disabled") === "true") return;
+  const box = option.closest(".lv-question");
+  const question = page.lesson.content.quiz[Number(box.dataset.question)];
+  const correct = Number(option.dataset.option) === question.answer;
+  box.dataset.result = correct ? "right" : "wrong";
+  for (const b of box.querySelectorAll(".lv-option")) {
+    b.setAttribute("aria-disabled", "true");
+    if (Number(b.dataset.option) === question.answer) b.classList.add("lv-right");
+  }
+  if (!correct) option.classList.add("lv-wrong");
+  box.querySelector(".lv-feedback").textContent = correct ? "Correct!"
+    : `Not quite. The answer is ${"ABCD"[question.answer]}: ${question.options[question.answer]}`;
+  const answered = $("quiz").querySelectorAll("[data-result]").length;
+  const right = $("quiz").querySelectorAll('[data-result="right"]').length;
+  $("quiz-score").textContent = `${right} of ${answered} correct`;
+});
+
+/* ---------- Open a lesson ---------- */
+function scriptOf(content) {
+  if (content.spoken_script.trim()) return content.spoken_script;
+  return [content.explanation, ...content.examples.map((e, i) => `Example ${i + 1}. ${e}`)].join(" ");
+}
+
+async function openLesson(id, { push = true, autoplay = false } = {}) {
+  const request = ++page.opening;
+  player.pause();
+  closeDoubt();
+  showError("");
+  try {
+    const lesson = await api.get(`/api/student/lessons/${id}`);
+    if (request !== page.opening) return;            // another lesson was chosen meanwhile
+    page.lesson = lesson;
+    page.sentences = splitSentences(scriptOf(lesson.content));
+    page.sections = findSections(page.sentences);
+    page.shownIndex = -1;
+    if (push) history.pushState({ lesson: id }, "", urlFor("lessonView", { course: lesson.course_id, lesson: id }));
+    document.title = `${lesson.lesson_title} · LearnX`;
+    $("lesson-title").textContent = lesson.lesson_title;
+    $("crumb").textContent = `${lesson.course_name} › ${lesson.unit_name} · ${lesson.teacher_name}`;
+    $("slide-title").textContent = lesson.lesson_title;
+    $("done-badge").hidden = !lesson.completed;
+    $("seek").max = String(Math.max(0, page.sentences.length - 1));
+    renderOutline();
+    renderTranscript();
+    renderPractice(lesson.content);
+    $("lesson").hidden = false;
+    player.load(page.sentences);
+    if (autoplay) player.play();
+  } catch (err) {
+    if (request === page.opening) showError(err);
+  }
+}
+
+function step(offset) {
+  const lessons = allLessons();
+  const next = lessons[lessons.findIndex((l) => l.id === page.lesson.id) + offset];
+  if (next) openLesson(next.id, { autoplay: player.state.playing });
+}
+
+/* ---------- Ask a Doubt (M2-K07) ---------- */
+function openDoubt() {
+  resumeAfterDoubt = player.state.playing;
+  $("doubt-panel").hidden = false;
+  $("doubt-btn").setAttribute("aria-expanded", "true");
+  player.pause();
+  teacher?.setState("listening");
+  const sentence = page.sentences[player.state.index] || "";
+  $("doubt-at").textContent = `Stopped at: “${sentence}”`;
+  $("resume-btn").textContent = resumeAfterDoubt ? "▶ Resume lesson" : "Close";
+  $("doubt-panel").focus();
+  document.dispatchEvent(new CustomEvent("lx:ask-doubt", {
+    detail: { lessonId: page.lesson.id, sentence, container: $("doubt-chat") },
+  }));
+}
+function closeDoubt({ resume = false } = {}) {
+  if ($("doubt-panel").hidden) return;
+  $("doubt-panel").hidden = true;
+  $("doubt-btn").setAttribute("aria-expanded", "false");
+  teacher?.setState("idle");
+  if (resume && resumeAfterDoubt) player.play();
+  resumeAfterDoubt = false;
+}
+
+/* ---------- Hologram mode: only the teacher, on black, full screen ---------- */
+let hintTimer = 0;
+function setHologram(on) {
+  $("stage").classList.toggle("lv-holo", on);
+  document.body.classList.toggle("lv-holo-open", on);
+  teacher?.setHologram(on);
+  $("holo-hint").hidden = !on;
+  clearTimeout(hintTimer);
+  if (on) hintTimer = setTimeout(() => { $("holo-hint").hidden = true; }, 3500);
+  else $("holo-btn").focus();
+}
+async function enterHologram() {
+  loadTeacher();
+  setHologram(true);
+  try { await $("stage").requestFullscreen(); } catch { /* the page still shows it over everything */ }
+}
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && $("stage").classList.contains("lv-holo")) setHologram(false);
+});
+
+/* ---------- 3D teacher ----------
+ * The page opens with a still picture of the teacher. The 3D teacher replaces it at
+ * the first mouse, touch, scroll or key action, so opening a lesson stays fast. */
+const FIRST_ACTIONS = ["pointermove", "pointerdown", "touchstart", "wheel", "keydown"];
+let teacherRequested = false;
+async function loadTeacher() {
+  if (teacherRequested) return;
+  teacherRequested = true;
+  for (const type of FIRST_ACTIONS) window.removeEventListener(type, loadTeacher);
+  try {
+    const { createTeacher } = await import("./teacher3d.js");
+    teacher = createTeacher($("teacher"), { reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });
+    window.learnxTeacher = teacher;      // for checking teacher.quality in the browser console
+    teacher.setHologram($("stage").classList.contains("lv-holo"));
+    teacher.setState(player.state.playing ? "speaking" : "idle");
+    $("stage").classList.add("lv-ready");
+  } catch (err) {
+    // No WebGL on this computer: the still picture of the teacher stays.
+    teacher = null;
+    console.info("3D teacher not available, showing the picture instead:", err.message);
+  }
+}
+
+/* ---------- Events ---------- */
+function readSpeed() {
+  try { return Number(localStorage.getItem("learnx.speed")) || 1; } catch { return 1; }
+}
+
+function bindEvents() {
+  const speed = SPEEDS.includes(readSpeed()) ? readSpeed() : 1;
+  $("speed").innerHTML = SPEEDS.map((s) => `<option value="${s}" ${s === speed ? "selected" : ""}>${s}x</option>`).join("");
+  player.setSpeed(speed);
+  $("speed").addEventListener("change", () => {
+    player.setSpeed(Number($("speed").value));
+    try { localStorage.setItem("learnx.speed", $("speed").value); } catch { /* private window */ }
+  });
+  $("play-btn").addEventListener("click", () => { loadTeacher(); closeDoubt(); player.toggle(); });
+  $("voice-btn").addEventListener("click", () => player.setVoice(!player.state.voice));
+  $("prev-btn").addEventListener("click", () => step(-1));
+  $("next-btn").addEventListener("click", () => step(1));
+  $("seek").addEventListener("input", () => player.seek(Number($("seek").value)));
+  $("holo-btn").addEventListener("click", enterHologram);
+  $("doubt-btn").addEventListener("click", () => { if ($("doubt-panel").hidden) openDoubt(); else closeDoubt({ resume: true }); });
+  $("resume-btn").addEventListener("click", () => { closeDoubt({ resume: true }); $("doubt-btn").focus(); });
+  for (const box of [$("transcript"), $("outline")]) {
+    box.addEventListener("click", (e) => {
+      const seek = e.target.closest("[data-seek]");
+      const link = e.target.closest("[data-lesson]");
+      if (seek) player.seek(Number(seek.dataset.seek));
+      else if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        e.preventDefault();
+        openLesson(Number(link.dataset.lesson));
+      }
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    const holo = $("stage").classList.contains("lv-holo");
+    if (e.key === "Escape" && holo && !document.fullscreenElement) setHologram(false);
+    // Space plays and pauses, unless a control that uses Space has the focus.
+    if (e.key === " " && (holo || !e.target.closest("button, a, input, select, textarea, video"))) {
+      e.preventDefault();
+      player.toggle();
+    }
+  });
+  window.addEventListener("popstate", () => {
+    const id = Number(new URLSearchParams(location.search).get("lesson"));
+    if (id) openLesson(id, { push: false });
+  });
+  window.addEventListener("pagehide", () => player.stop());
+  setupDeviceBadge($("mic-btn"), "audio", { onError: showError });
+  setupDeviceBadge($("cam-btn"), "video", { onError: showError, preview: $("self-view") });
+}
+
+function showEmpty(text) {
+  $("empty-text").textContent = text;
+  $("empty-link").href = urlFor("studentHome");
+  $("empty").hidden = false;
+}
+
+async function start() {
+  const params = new URLSearchParams(location.search);
+  let courseId = Number(params.get("course"));
+  let lessonId = Number(params.get("lesson"));
+  try {
+    if (!courseId) {
+      const { continue_learning: next, courses } = await api.get("/api/student/dashboard");
+      courseId = next ? next.course_id : courses.find((c) => c.approved_lessons)?.id;
+      lessonId = next ? next.lesson_id : 0;
+      if (!courseId) { showEmpty("Open a course from your dashboard to start a lesson."); return; }
+    }
+    page.course = await api.get(`/api/student/courses/${courseId}/lessons`);
+    const lessons = allLessons();
+    if (!lessons.length) { showEmpty("This course has no approved lessons yet. Your teacher is still reviewing them."); return; }
+    if (!lessonId) lessonId = (lessons.find((l) => !l.completed) || lessons[0]).id;
+    await openLesson(lessonId, { push: false });
+    if (!page.lesson) { showEmpty("This lesson is not available. Choose another one from your dashboard."); return; }
+    history.replaceState({ lesson: lessonId }, "", urlFor("lessonView", { course: courseId, lesson: lessonId }));
+    for (const type of FIRST_ACTIONS) window.addEventListener(type, loadTeacher, { passive: true });
+  } catch (err) {
+    showError(err);
+    showEmpty("Choose a course from your dashboard.");
+  }
+}
+
+const user = requireRole("student");
+if (user) {
+  renderShell({ user, active: "lessonView", title: "Lesson View" });
+  bindEvents();
+  start();
+}
