@@ -31,6 +31,23 @@ function renderStats(c) {
   $("stat-approved").textContent = c.approved_lessons;
   $("stat-topics").textContent = c.topics;
   $("stat-lessons-sub").textContent = `${c.lessons} lessons generated`;
+  const percent = c.lessons ? Math.round((c.approved_lessons * 100) / c.lessons) : 0;
+  $("approved-percent").textContent = `${percent}%`;
+  $("approved-ring").style.setProperty("--p", percent);
+  $("approved-ring").setAttribute("aria-label", `${percent}% of the lessons approved`);
+  $("hero-note").textContent = c.pending_approvals
+    ? `${c.pending_approvals} lesson${c.pending_approvals === 1 ? " is" : "s are"} waiting for your review.`
+    : "Nothing is waiting for your review.";
+  const steps = [
+    ["upload", "Topics from the syllabus", c.topics, c.topics],
+    ["spark", "Lessons written by the AI", c.lessons, c.topics],
+    ["review", "Approved by you", c.approved_lessons, c.topics],
+  ];
+  $("flow").innerHTML = steps.map(([icon, label, value, all]) => {
+    const part = all ? Math.min(100, Math.round((value * 100) / all)) : 0;
+    return `<li><i class="lx-i" data-icon="${icon}" aria-hidden="true"></i><span>${label}</span><b>${value}</b>
+      <span class="td-flow-bar" aria-hidden="true"><span style="width:${part}%"></span></span></li>`;
+  }).join("");
 }
 
 function progressCell(course) {
@@ -125,6 +142,7 @@ function init() {
 const user = requireRole("teacher");
 if (user) {
   renderShell({ user, active: "teacherHome", title: "Dashboard" });
+  $("hero-review").href = urlFor("lessonReview");
   document.getElementById("greeting").textContent = `Welcome, ${user.name}`;
   init();
 }

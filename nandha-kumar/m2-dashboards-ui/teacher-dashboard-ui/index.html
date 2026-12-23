@@ -10,22 +10,33 @@
 </head>
 <body>
 <main id="lx-main">
-  <div class="lx-page-head">
-    <div>
+  <header class="lx-hero">
+    <div class="lx-hero-body">
       <h1 id="greeting">Welcome</h1>
-      <p class="lx-regular">Your courses, lessons waiting for review, and alerts.</p>
+      <p id="hero-note">Your courses, lessons waiting for review, and alerts.</p>
+      <div class="lx-row td-hero-actions">
+        <button class="lx-btn lx-btn-primary" id="new-course-btn" type="button">+ New course</button>
+        <a class="lx-btn td-hero-link" id="hero-review">Review lessons</a>
+      </div>
     </div>
-    <button class="lx-btn lx-btn-primary" id="new-course-btn" type="button">+ New course</button>
-  </div>
+    <div class="lx-ring" id="approved-ring" role="img" aria-label="Lessons approved"><span><b id="approved-percent">&ndash;</b><small>approved</small></span></div>
+    <img class="lx-hero-teacher" src="/ui/student/student-lesson-view/img/teacher-male.webp" width="960" height="540" alt="">
+  </header>
 
   <div id="page-alert" class="lx-alert lx-alert-error" role="alert" hidden></div>
 
   <!-- Stats cards -->
   <section class="lx-grid lx-grid-4" aria-label="Summary">
-    <div class="lx-card lx-stat td-stat"><span class="lx-stat-label">📚 Courses</span><span class="lx-stat-value" id="stat-courses">&ndash;</span><span class="lx-muted lx-regular td-sub" id="stat-courses-sub"></span></div>
-    <div class="lx-card lx-stat td-stat td-stat-warn"><span class="lx-stat-label">⏳ Pending approvals</span><span class="lx-stat-value" id="stat-pending">&ndash;</span><span class="lx-muted lx-regular td-sub">Draft or submitted lessons</span></div>
-    <div class="lx-card lx-stat td-stat td-stat-ok"><span class="lx-stat-label">✅ Approved lessons</span><span class="lx-stat-value" id="stat-approved">&ndash;</span><span class="lx-muted lx-regular td-sub">Visible to students</span></div>
-    <div class="lx-card lx-stat td-stat"><span class="lx-stat-label">🧩 Topics</span><span class="lx-stat-value" id="stat-topics">&ndash;</span><span class="lx-muted lx-regular td-sub" id="stat-lessons-sub"></span></div>
+    <div class="lx-card lx-stat td-stat" data-tone="indigo"><span class="lx-tile"><i class="lx-i" data-icon="book"></i></span><span class="lx-stat-label">Courses</span><span class="lx-stat-value" id="stat-courses">&ndash;</span><span class="lx-muted lx-regular td-sub" id="stat-courses-sub"></span></div>
+    <div class="lx-card lx-stat td-stat td-stat-warn" data-tone="amber"><span class="lx-tile"><i class="lx-i" data-icon="clock"></i></span><span class="lx-stat-label">Pending approvals</span><span class="lx-stat-value" id="stat-pending">&ndash;</span><span class="lx-muted lx-regular td-sub">Draft or submitted lessons</span></div>
+    <div class="lx-card lx-stat td-stat td-stat-ok" data-tone="green"><span class="lx-tile"><i class="lx-i" data-icon="check"></i></span><span class="lx-stat-label">Approved lessons</span><span class="lx-stat-value" id="stat-approved">&ndash;</span><span class="lx-muted lx-regular td-sub">Visible to students</span></div>
+    <div class="lx-card lx-stat td-stat" data-tone="violet"><span class="lx-tile"><i class="lx-i" data-icon="topics"></i></span><span class="lx-stat-label">Topics</span><span class="lx-stat-value" id="stat-topics">&ndash;</span><span class="lx-muted lx-regular td-sub" id="stat-lessons-sub"></span></div>
+  </section>
+
+  <!-- How far the lessons are: topics, drafts, approved -->
+  <section class="lx-card td-flow" aria-labelledby="flow-title">
+    <h2 class="td-flow-title" id="flow-title">From syllabus to students</h2>
+    <ol id="flow"></ol>
   </section>
 
   <div class="td-layout">
