@@ -1,33 +1,28 @@
 /* Student Dashboard (M2-K03, M2-K04). */
-.sd-continue {
-  display: flex; align-items: center; gap: 18px; margin-bottom: var(--lx-gap);
-  padding: 18px 22px; border-radius: var(--lx-radius-lg); background: var(--lx-gradient-soft);
-  border: 1.5px solid var(--lx-indigo-100); box-shadow: var(--lx-shadow);
-}
-.sd-continue-icon { font-size: 2.2rem; }
-.sd-continue-body { flex: 1; min-width: 0; }
-.sd-kicker { font-size: var(--lx-fs-xs); color: var(--lx-indigo-600); text-transform: uppercase; letter-spacing: .1em; }
-.sd-continue-lesson { font-size: 1.3rem; }
-.sd-continue-meta { font-size: var(--lx-fs-sm); margin-bottom: 8px; }
-.sd-bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,.8); overflow: hidden; max-width: 520px; }
+.sd-kicker { font-size: var(--lx-fs-xs); color: #a5f3fc; text-transform: uppercase; letter-spacing: .1em; }
+.sd-continue-lesson { font-size: 1.7rem; }
+.lx-hero .sd-continue-meta { margin-bottom: 16px; }
+.sd-bar { height: 8px; border-radius: 999px; background: var(--lx-indigo-50); overflow: hidden; max-width: 520px; }
 .sd-bar span { display: block; height: 100%; width: 0; background: var(--lx-gradient); transition: width .5s; }
 .sd-stats { margin-bottom: 26px; }
 .sd-section-head { justify-content: space-between; margin-bottom: 12px; }
 .sd-section-head h2 { margin: 0; }
 .sd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: var(--lx-gap); }
-.sd-card { display: flex; flex-direction: column; gap: 10px; border-top: 5px solid var(--lx-indigo); }
-.sd-card:nth-child(3n+2) { border-top-color: var(--lx-cyan); }
-.sd-card:nth-child(3n) { border-top-color: #a855f7; }
+.sd-card { --c1: #4f46e5; --c2: #22d3ee; position: relative; display: flex; flex-direction: column; gap: 10px; padding-top: 86px; overflow: hidden; transition: transform var(--lx-base) var(--lx-ease), box-shadow var(--lx-base); }
+.sd-card:hover { transform: translateY(-4px); box-shadow: var(--lx-shadow-hover); }
+.sd-card:nth-child(3n+2) { --c1: #0e7490; --c2: #34d399; }
+.sd-card:nth-child(3n) { --c1: #7c3aed; --c2: #f472b6; }
+/* Cover of the course: circles of light on a gradient */
+.sd-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 70px; background: radial-gradient(circle at 82% 120%, rgba(255, 255, 255, 0.35) 0 34px, transparent 35px), radial-gradient(circle at 92% 0%, rgba(255, 255, 255, 0.2) 0 44px, transparent 45px), linear-gradient(110deg, var(--c1), var(--c2)); }
 .sd-card h3 { margin: 0; }
 .sd-card-meta { font-size: var(--lx-fs-sm); color: var(--lx-muted); font-weight: 400; }
 .sd-card-progress { display: flex; align-items: center; gap: 10px; }
 .sd-card-progress .sd-bar { flex: 1; background: var(--lx-indigo-50); }
 .sd-card-foot { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
-@media (max-width: 700px) { .sd-continue { flex-direction: column; align-items: flex-start; } }
 
 /* M2-K04: enrollment and approved-only lesson list */
 .sd-catalog { margin-top: 34px; }
-.sd-catalog .sd-card { border-top-color: var(--lx-border-strong); background: var(--lx-surface-2); }
+.sd-catalog .sd-card { --c1: #64748b; --c2: #a5b4fc; }
 .sd-lessons { margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--lx-border); }
 .sd-lessons-unit { margin: 8px 0 4px; font-size: var(--lx-fs-xs); color: var(--lx-muted); text-transform: uppercase; letter-spacing: .05em; }
 .sd-lessons ul { list-style: none; margin: 0; padding: 0; }

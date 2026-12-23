@@ -26,12 +26,18 @@
       teacher-approved lessons, a holographic virtual teacher delivers them, and computer
       vision helps the teacher follow the class.
     </p>
-    <ol class="login-features">
-      <li><b>AI Syllabus Engine</b><span>Extracts topics from PDF / DOCX and drafts lessons for teacher approval.</span></li>
-      <li><b>Hologram Delivery</b><span>A virtual teacher on the 42-inch hologram fan.</span></li>
-      <li><b>CV Live Monitoring</b><span>Detects hand raises, speaking and phone use for the teacher.</span></li>
-      <li><b>Instant Doubt AI</b><span>Voice and text questions answered and logged for analytics.</span></li>
-    </ol>
+    <!-- The 3D virtual teacher greets the visitor; the picture stays when 3D is not available -->
+    <div class="login-stage" id="login-stage">
+      <img src="/ui/student/student-lesson-view/img/teacher-female.webp" width="960" height="540" alt="">
+      <canvas id="login-teacher" aria-hidden="true"></canvas>
+      <p class="login-bubble" id="login-bubble" aria-hidden="true">Hello! Welcome to LearnX.</p>
+    </div>
+    <ul class="login-features">
+      <li><i class="lx-i" data-icon="spark"></i>AI lessons from your syllabus</li>
+      <li><i class="lx-i" data-icon="review"></i>Approved by your teacher</li>
+      <li><i class="lx-i" data-icon="voice"></i>English, Tamil, Telugu</li>
+      <li><i class="lx-i" data-icon="camera"></i>Live classroom monitoring</li>
+    </ul>
   </section>
 
   <!-- Right half: login panel (wireframe: RIGHT HALF) -->
@@ -72,5 +78,6 @@
   </section>
 </div>
 <script type="module" src="login.js"></script>
+<script type="module" src="greeter.js"></script>
 </body>
 </html>

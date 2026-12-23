@@ -20,23 +20,23 @@
   <div id="page-alert" class="lx-alert lx-alert-error" role="alert" hidden></div>
 
   <!-- Continue Learning bar -->
-  <section class="sd-continue" id="continue" aria-labelledby="continue-title" hidden>
-    <div class="sd-continue-icon" aria-hidden="true">🎓</div>
-    <div class="sd-continue-body">
+  <section class="lx-hero sd-continue" id="continue" aria-labelledby="continue-title" hidden>
+    <div class="lx-hero-body">
       <div class="sd-kicker" id="continue-title">Continue learning</div>
-      <div class="sd-continue-lesson" id="continue-lesson"></div>
-      <div class="lx-muted lx-regular sd-continue-meta" id="continue-meta"></div>
-      <div class="sd-bar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" id="continue-bar"><span></span></div>
+      <h2 class="sd-continue-lesson" id="continue-lesson"></h2>
+      <p class="sd-continue-meta" id="continue-meta"></p>
+      <a class="lx-btn lx-btn-primary" id="continue-btn">Continue ▶</a>
     </div>
-    <a class="lx-btn lx-btn-primary" id="continue-btn">Continue ▶</a>
+    <div class="lx-ring" id="continue-bar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100"><span><b id="continue-percent"></b><small>of the course</small></span></div>
+    <img class="lx-hero-teacher" id="continue-teacher" src="/ui/student/student-lesson-view/img/teacher-male.webp" width="960" height="540" alt="">
   </section>
 
   <!-- Stats -->
   <section class="lx-grid lx-grid-4 sd-stats" aria-label="My progress">
-    <div class="lx-card lx-stat"><span class="lx-stat-label">📚 Enrolled courses</span><span class="lx-stat-value" id="st-courses">&ndash;</span></div>
-    <div class="lx-card lx-stat"><span class="lx-stat-label">📖 Lessons available</span><span class="lx-stat-value" id="st-lessons">&ndash;</span></div>
-    <div class="lx-card lx-stat"><span class="lx-stat-label">✅ Completed</span><span class="lx-stat-value" id="st-done">&ndash;</span></div>
-    <div class="lx-card lx-stat"><span class="lx-stat-label">📈 Overall progress</span><span class="lx-stat-value" id="st-percent">&ndash;</span></div>
+    <div class="lx-card lx-stat" data-tone="indigo"><span class="lx-tile"><i class="lx-i" data-icon="book"></i></span><span class="lx-stat-label">Enrolled courses</span><span class="lx-stat-value" id="st-courses">&ndash;</span></div>
+    <div class="lx-card lx-stat" data-tone="cyan"><span class="lx-tile"><i class="lx-i" data-icon="play"></i></span><span class="lx-stat-label">Lessons available</span><span class="lx-stat-value" id="st-lessons">&ndash;</span></div>
+    <div class="lx-card lx-stat" data-tone="green"><span class="lx-tile"><i class="lx-i" data-icon="check"></i></span><span class="lx-stat-label">Completed</span><span class="lx-stat-value" id="st-done">&ndash;</span></div>
+    <div class="lx-card lx-stat" data-tone="violet"><span class="lx-tile"><i class="lx-i" data-icon="trend"></i></span><span class="lx-stat-label">Overall progress</span><span class="lx-stat-value" id="st-percent">&ndash;</span></div>
   </section>
 
   <!-- Course cards grid -->
