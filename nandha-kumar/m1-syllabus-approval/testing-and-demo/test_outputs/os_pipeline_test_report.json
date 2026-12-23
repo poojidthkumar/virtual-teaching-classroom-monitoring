@@ -1,9 +1,9 @@
 {
     "test_name": "M1-N08 Operating Systems End-to-End Pipeline Test",
-    "executed_at": "2026-12-16T13:21:47.663683",
+    "executed_at": "2026-12-21T14:13:47.502196",
     "status": "ALL_CHECKS_PASSED",
     "syllabus_summary": {
-        "syllabus_id": "SYL-OS-A88E05",
+        "syllabus_id": "SYL-OS-B389D6",
         "subject_name": "Operating Systems",
         "total_units": 5,
         "units": [
@@ -81,8 +81,8 @@
     },
     "published_lessons": [
         {
-            "lesson_id": "LES-OS-2-888D",
-            "syllabus_id": "SYL-OS-A88E05",
+            "lesson_id": "LES-OS-2-0FE3",
+            "syllabus_id": "SYL-OS-B389D6",
             "subject_name": "Operating Systems",
             "unit_number": 2,
             "unit_title": "INTRODUCTION TO OPERATING SYSTEMS",
@@ -163,13 +163,13 @@
                     ]
                 }
             ],
-            "updated_at": "2026-12-16T13:21:47.662814",
+            "updated_at": "2026-12-21T14:13:47.501876",
             "approved_by": "Prof. Nandha Kumar",
-            "approved_at": "2026-12-16T13:21:47.662970"
+            "approved_at": "2026-12-21T14:13:47.502017"
         },
         {
-            "lesson_id": "LES-OS-3-C563",
-            "syllabus_id": "SYL-OS-A88E05",
+            "lesson_id": "LES-OS-3-786E",
+            "syllabus_id": "SYL-OS-B389D6",
             "subject_name": "Operating Systems",
             "unit_number": 3,
             "unit_title": "PROCESS MANAGEMENT",
@@ -233,11 +233,11 @@
                 }
             ],
             "approved_by": "Prof. Nandha Kumar",
-            "approved_at": "2026-12-16T13:21:47.662981"
+            "approved_at": "2026-12-21T14:13:47.502030"
         },
         {
-            "lesson_id": "LES-OS-4-8760",
-            "syllabus_id": "SYL-OS-A88E05",
+            "lesson_id": "LES-OS-4-7F2D",
+            "syllabus_id": "SYL-OS-B389D6",
             "subject_name": "Operating Systems",
             "unit_number": 4,
             "unit_title": "PROCESS SYNCHRONIZATION AND DEADLOCKS",
@@ -310,11 +310,11 @@
                 }
             ],
             "approved_by": "Prof. Nandha Kumar",
-            "approved_at": "2026-12-16T13:21:47.662987"
+            "approved_at": "2026-12-21T14:13:47.502038"
         },
         {
-            "lesson_id": "LES-OS-5-46EA",
-            "syllabus_id": "SYL-OS-A88E05",
+            "lesson_id": "LES-OS-5-0A39",
+            "syllabus_id": "SYL-OS-B389D6",
             "subject_name": "Operating Systems",
             "unit_number": 5,
             "unit_title": "MEMORY MANAGEMENT",
@@ -414,11 +414,11 @@
                 }
             ],
             "approved_by": "Prof. Nandha Kumar",
-            "approved_at": "2026-12-16T13:21:47.662991"
+            "approved_at": "2026-12-21T14:13:47.502047"
         },
         {
-            "lesson_id": "LES-OS-6-63B7",
-            "syllabus_id": "SYL-OS-A88E05",
+            "lesson_id": "LES-OS-6-9E0B",
+            "syllabus_id": "SYL-OS-B389D6",
             "subject_name": "Operating Systems",
             "unit_number": 6,
             "unit_title": "STORAGE AND FILE SYSTEMS",
@@ -509,7 +509,7 @@
                 }
             ],
             "approved_by": "Prof. Nandha Kumar",
-            "approved_at": "2026-12-16T13:21:47.662996"
+            "approved_at": "2026-12-21T14:13:47.502052"
         }
     ]
 }

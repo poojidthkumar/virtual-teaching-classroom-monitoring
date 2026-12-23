@@ -1,0 +1,54 @@
+{
+  "lesson_id": "LES-96584EE1",
+  "syllabus_id": "SYL-C7E6AC81",
+  "unit_number": 2,
+  "unit_title": "PROCESS MANAGEMENT",
+  "status": "REJECTED",
+  "teacher_notes": "",
+  "created_at": "2026-12-17T14:27:13",
+  "topics": [
+    {
+      "topic_name": "Process Concept",
+      "explanation": "[Draft] Explain Process Concept in Operating Systems.",
+      "example": "[Draft] Add an example for Process Concept.",
+      "key_points": [
+        "[Draft] Key point of Process Concept"
+      ]
+    },
+    {
+      "topic_name": "Process Scheduling",
+      "explanation": "[Draft] Explain Process Scheduling in Operating Systems.",
+      "example": "[Draft] Add an example for Process Scheduling.",
+      "key_points": [
+        "[Draft] Key point of Process Scheduling"
+      ]
+    },
+    {
+      "topic_name": "Threads",
+      "explanation": "[Draft] Explain Threads in Operating Systems.",
+      "example": "[Draft] Add an example for Threads.",
+      "key_points": [
+        "[Draft] Key point of Threads"
+      ]
+    },
+    {
+      "topic_name": "CPU Scheduling Algorithms",
+      "explanation": "[Draft] Explain CPU Scheduling Algorithms in Operating Systems.",
+      "example": "[Draft] Add an example for CPU Scheduling Algorithms.",
+      "key_points": [
+        "[Draft] Key point of CPU Scheduling Algorithms"
+      ]
+    },
+    {
+      "topic_name": "Deadlocks",
+      "explanation": "[Draft] Explain Deadlocks in Operating Systems.",
+      "example": "[Draft] Add an example for Deadlocks.",
+      "key_points": [
+        "[Draft] Key point of Deadlocks"
+      ]
+    }
+  ],
+  "decided_by": "Test Teacher",
+  "remarks": "",
+  "decided_at": "2026-12-17T14:27:13"
+}

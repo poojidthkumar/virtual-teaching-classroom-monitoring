@@ -1,0 +1,27 @@
+{
+    "lesson_id": "LES-C6E8666D",
+    "syllabus_id": "SYL-0B05E4A1",
+    "subject_name": "Operating Systems",
+    "unit_number": 1,
+    "unit_title": "INTRODUCTION TO OPERATING SYSTEMS",
+    "status": "DRAFT",
+    "is_locked": false,
+    "approved_by": null,
+    "approved_at": null,
+    "approval_remarks": "",
+    "rejection_reason": "",
+    "teacher_notes": "",
+    "topics": [
+        {
+            "topic_name": "Concept of Operating Systems",
+            "explanation": "An Operating System acts as an intermediary between user and computer hardware.",
+            "example": "Windows, Linux, macOS",
+            "key_points": [
+                "Resource Manager",
+                "Control Program"
+            ]
+        }
+    ],
+    "created_at": "2026-12-15T14:05:49.287980",
+    "updated_at": "2026-12-15T14:05:49.287980"
+}

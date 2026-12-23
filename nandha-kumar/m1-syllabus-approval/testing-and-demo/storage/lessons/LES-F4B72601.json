@@ -1,0 +1,55 @@
+{
+  "lesson_id": "LES-F4B72601",
+  "syllabus_id": "SYL-C7E6AC81",
+  "unit_number": 1,
+  "unit_title": "INTRODUCTION",
+  "status": "APPROVED",
+  "teacher_notes": "checked",
+  "created_at": "2026-12-17T14:27:13",
+  "topics": [
+    {
+      "topic_name": "Computer System",
+      "explanation": "[Draft] Explain Computer System in Operating Systems.",
+      "example": "[Draft] Add an example for Computer System.",
+      "key_points": [
+        "[Draft] Key point of Computer System"
+      ]
+    },
+    {
+      "topic_name": "Elements and organization",
+      "explanation": "[Draft] Explain Elements and organization in Operating Systems.",
+      "example": "[Draft] Add an example for Elements and organization.",
+      "key_points": [
+        "[Draft] Key point of Elements and organization"
+      ]
+    },
+    {
+      "topic_name": "Operating System Overview",
+      "explanation": "[Draft] Explain Operating System Overview in Operating Systems.",
+      "example": "[Draft] Add an example for Operating System Overview.",
+      "key_points": [
+        "[Draft] Key point of Operating System Overview"
+      ]
+    },
+    {
+      "topic_name": "Objectives and Functions",
+      "explanation": "[Draft] Explain Objectives and Functions in Operating Systems.",
+      "example": "[Draft] Add an example for Objectives and Functions.",
+      "key_points": [
+        "[Draft] Key point of Objectives and Functions"
+      ]
+    },
+    {
+      "topic_name": "System Calls",
+      "explanation": "[Draft] Explain System Calls in Operating Systems.",
+      "example": "[Draft] Add an example for System Calls.",
+      "key_points": [
+        "[Draft] Key point of System Calls"
+      ]
+    }
+  ],
+  "updated_at": "2026-12-17T14:27:13",
+  "decided_by": "Test Teacher",
+  "remarks": "",
+  "decided_at": "2026-12-17T14:27:13"
+}

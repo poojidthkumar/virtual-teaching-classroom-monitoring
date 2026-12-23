@@ -1,0 +1,24 @@
+## Summary
+
+| Status | Count |
+|---|---|
+| Completed | 9 |
+| Under Review | 0 |
+| In Progress | 0 |
+| Blocked | 0 |
+| Not Started | 39 |
+| **Total** | **48** |
+
+## M1: Syllabus Analysis, AI Lesson Generation & Teacher Approval (07-12-2026 to 17-12-2026)
+
+| # | Task ID | Planned | Task | Status | Done on | Evidence |
+|---|---|---|---|---|---|---|
+| 1 | M1-N01 | 07-12 | Finalize SRS architecture, folder structure & project workflow rules | Completed | 07-12 | [README.md](./m1-syllabus-approval/srs-and-workflow-rules/README.md) |
+| 2 | M1-N02 | 08-12 | Build syllabus file upload handler (PDF/DOCX validation & storage) | Completed | 12-12 | [task1.py](./m1-syllabus-approval/syllabus-upload-and-parser/task1.py), [Evidence](./m1-syllabus-approval/evedence/) |
+| 3 | M1-N03 | 09-12 | Implement PDF/DOCX text & unit-wise syllabus parser script | Completed | 12-12 | [task2.py](./m1-syllabus-approval/syllabus-upload-and-parser/task2.py), [Evidence](./m1-syllabus-approval/evedence/) |
+| 4 | M1-N04 | 10-12 | Convert parsed syllabus text into structured JSON topic hierarchy | Completed | 14-12 | [task4_json_builder.py](./m1-syllabus-approval/syllabus-upload-and-parser/task4_json_builder.py), [Evidence](./m1-syllabus-approval/evedence/) |
+| 5 | M1-N05 | 11-12 | Build API endpoint to trigger syllabus parsing & store extracted units | Completed | 15-12 | [task5_parse_api.py](./m1-syllabus-approval/syllabus-upload-and-parser/task5_parse_api.py), [Evidence](./m1-syllabus-approval/evedence/) |
+| 6 | M1-N06 | 14-12 | Build teacher lesson review & inline content editing API (Draft state) | Completed | 15-12 | [task6_review_edit_api.py](./m1-syllabus-approval/lesson-edit-and-approval/task6_review_edit_api.py), [Evidence](./m1-syllabus-approval/evedence/) |
+| 7 | M1-N07 | 15-12 | Implement teacher approval & publish workflow (Draft -> Approved lock) | Completed | 15-12 | [task7_approval_workflow.py](./m1-syllabus-approval/lesson-edit-and-approval/task7_approval_workflow.py), [Evidence](./m1-syllabus-approval/evedence/) |
+| 8 | M1-N08 | 16-12 | Test full syllabus-to-lesson pipeline with Operating Systems sample syllabus | Completed | 16-12 | [test_os_syllabus_pipeline.py](./m1-syllabus-approval/testing-and-demo/test_os_syllabus_pipeline.py), [Evidence](./m1-syllabus-approval/evedence/) |
+| 9 | M1-N09 | 17-12 | Conduct Module 1 review demo & sign-off checklist with Project Guide | Completed | 22-12 | [MODULE1_SIGNOFF.md](./m1-syllabus-approval/MODULE1_SIGNOFF.md), [Evidence](./m1-syllabus-approval/evedence/task9.1.png) |
