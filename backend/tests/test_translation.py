@@ -8,7 +8,8 @@ from app.db.session import SessionLocal
 from app.main import app
 from app.models import Lesson, LessonApproval, Topic
 from app.services.llm_client import LLMAuthError
-from app.services.translation import split_sentences, translate_script
+from app.services.teaching import PHRASES, prepare_translations
+from app.services.translation import LANGUAGES, split_sentences, translate_script
 from tests.conftest import auth_header
 
 SCRIPT = ("Today's lesson is Processes. A process is a running program, e.g. a browser. It needs memory. It uses the CPU. "
@@ -74,11 +75,14 @@ def test_split_sentences():
 def test_translation_is_made_once_and_keeps_the_order(client, tokens, lesson, use_llm):
     fake = use_llm(FakeLLM())
     body = get(client, tokens, lesson[0]).json()
-    assert [s["source"] for s in body["sentences"]] == split_sentences(SCRIPT)
-    assert body["sentences"][5]["text"] == "உதாரணம் 1. த A music player runs."
+    script = [s for s in body["sentences"] if s["kind"] in ("topic", "teach", "example")]
+    assert [s["source"] for s in script] == split_sentences(SCRIPT)
+    assert script[5]["text"] == "உதாரணம் 1. த A music player runs."
+    assert [s["kind"] for s in body["sentences"]] == [
+        "greet", "topic", "listen", "teach", "teach", "teach", "teach", "link", "example", "example", "check"]
     assert len(fake.calls) == 2                                   # 7 sentences in groups of 4
     assert get(client, tokens, lesson[0]).json() == body and len(fake.calls) == 2      # stored
-    assert get(client, tokens, lesson[0], "te").json()["sentences"][6]["text"].startswith("ఉదాహరణ 2. ")
+    assert get(client, tokens, lesson[0], "te").json()["sentences"][9]["text"].startswith("ఉదాహరణ 2. ")
 
 
 def test_only_approved_lessons_and_known_languages(client, tokens, lesson, use_llm):
@@ -105,3 +109,30 @@ def test_rejected_api_key(client, tokens, lesson, use_llm):
 def test_group_must_be_in_the_language():
     with pytest.raises(ValueError, match="not in Telugu"):
         translate_script(FakeLLM([json.dumps({"sentences": ["த"]})] * 2), "One sentence.", "te")
+
+
+def test_english_lines_of_the_opened_lesson(client, tokens, lesson):
+    lines = client.get(f"/api/student/lessons/{lesson[0]}", headers=auth_header(tokens["student"])).json()["lines"]
+    assert lines[0]["text"].startswith("Hello everyone") and lines[1]["kind"] == "topic"
+    assert all(line["source"] == line["text"] for line in lines)
+    assert "close" not in [line["kind"] for line in lines]        # this lesson has no activities or quiz
+
+
+def test_fixed_phrases_exist_in_every_language():
+    for kind, texts in PHRASES.items():
+        assert set(texts) == {"en", *LANGUAGES}, kind
+        for code, (_, first, last, _) in LANGUAGES.items():
+            assert any(first <= letter <= last for letter in texts[code]), (kind, code)
+
+
+def test_translations_are_prepared_after_approval(client, tokens, lesson, use_llm, monkeypatch):
+    queued = []
+    monkeypatch.setattr("app.api.lesson_review.queue_translations", lambda lesson_id, llm: queued.append(lesson_id))
+    assert client.post(f"/api/teacher/lessons/{lesson[1]}/approve", headers=auth_header(tokens["teacher"])).status_code == 200
+    assert queued == [lesson[1]]
+    prepare_translations(lesson[1], FakeLLM())
+    fake = use_llm(FakeLLM())
+    for language in LANGUAGES:
+        assert get(client, tokens, lesson[1], language).status_code == 200
+    assert fake.calls == []                                       # nothing left to translate
+    prepare_translations(lesson[0], FakeLLM(["bad"] * 8))         # a failure is only logged

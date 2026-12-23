@@ -58,6 +58,13 @@ class StudentCourseLessons(BaseModel):
     units: list[StudentUnit]
 
 
+class TeachingLine(BaseModel):
+    """One line the virtual teacher speaks."""
+    kind: str            # greet, topic, listen, teach, link, example, check or close
+    source: str          # English
+    text: str            # the chosen language
+
+
 class StudentLessonOut(BaseModel):
     """One approved lesson, opened in the Student Lesson View."""
     id: int
@@ -69,15 +76,17 @@ class StudentLessonOut(BaseModel):
     lesson_title: str
     completed: bool
     content: LessonContent
-
-
-class TranslatedSentence(BaseModel):
-    source: str
-    text: str
+    lines: list[TeachingLine]     # what the virtual teacher says, in order
 
 
 class LessonTranslationOut(BaseModel):
     """AI translation of the approved script, sentence by sentence."""
     lesson_id: int
     language: str
-    sentences: list[TranslatedSentence]
+    sentences: list[TeachingLine]
+
+
+class SentenceSpeech(BaseModel):
+    """Sound of one sentence and the time of each word."""
+    audio: str                    # MP3, base64
+    marks: list[list[int]]        # [milliseconds, position in the sentence]
