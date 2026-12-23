@@ -9,7 +9,7 @@ from app.main import app
 from app.models import Lesson, LessonApproval, Topic
 from app.services.llm_client import LLMAuthError
 from app.services.teaching import PHRASES, prepare_translations
-from app.services.translation import LANGUAGES, split_sentences, translate_script
+from app.services.translation import _BOOK_TAMIL, LANGUAGES, split_sentences, translate_script
 from tests.conftest import auth_header
 
 SCRIPT = ("Today's lesson is Processes. A process is a running program, e.g. a browser. It needs memory. It uses the CPU. "
@@ -136,3 +136,18 @@ def test_translations_are_prepared_after_approval(client, tokens, lesson, use_ll
         assert get(client, tokens, lesson[1], language).status_code == 200
     assert fake.calls == []                                       # nothing left to translate
     prepare_translations(lesson[0], FakeLLM(["bad"] * 8))         # a failure is only logged
+
+
+def test_book_tamil_is_asked_again_in_spoken_tamil():
+    book, spoken = (json.dumps({"sentences": [s]}, ensure_ascii=False) for s in
+                    ("இது நினைவகத்தை பயன்படுத்துகிறது.", "இது memory-அ use பண்ணும்."))
+    fake = FakeLLM([book, spoken])
+    assert translate_script(fake, "It uses memory.", "ta")[0]["text"] == "இது memory-அ use பண்ணும்."
+    assert "pechu thamizh" in fake.calls[0][0]["content"] and "textbook" in fake.calls[1][-1]["content"]
+    # Still book Tamil, or a broken second answer: the correct first answer is kept.
+    for second in (book, "not json"):
+        assert "பயன்படுத்துகிறது" in translate_script(FakeLLM([book, second]), "It uses memory.", "ta")[0]["text"]
+
+
+def test_fixed_tamil_phrases_are_spoken_tamil():
+    assert not [kind for kind, texts in PHRASES.items() if _BOOK_TAMIL.search(texts["ta"])]

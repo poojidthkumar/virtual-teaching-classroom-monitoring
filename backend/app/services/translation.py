@@ -20,7 +20,25 @@ ATTEMPTS = 2
 _ABBREVIATION = re.compile(r"\b(?:e\.g|i\.e|etc|vs|Dr|Mr|Mrs|Ms|Prof|Fig|No)\.$", re.IGNORECASE)
 _EXAMPLE = re.compile(r"^Example (\d+)\.\s*", re.IGNORECASE)
 
-PROMPT_VERSION = "2"      # change it to translate stored lessons again
+# Change a number to translate the stored lessons of that language again.
+PROMPT_VERSIONS = {"ta": "3", "te": "2"}
+
+# How a teacher really talks in class. Tamil needs this most, because its written
+# and spoken forms are very different.
+SPOKEN_STYLE = {
+    "ta": """
+- Use spoken Tamil (pechu thamizh), as a friendly teacher in Tamil Nadu talks to students, not book Tamil.
+  Endings to use: -னா, -ல, -க்கு, -ங்க, இருக்கு, பண்ணும், பண்ணுது, சொல்றேன், பாக்கலாம், இதனால.
+  Never use book endings such as -கிறது, -கின்றன, உள்ளது, ஆகும், வேண்டும், என்பது.
+- Stay respectful. No slang and no words of only one district.
+- Examples:
+  "A process is a running program." -> "Process-னா, ஓடிட்டு இருக்குற ஒரு program தாங்க."
+  "The operating system decides which program runs first." -> "எந்த program முதல்ல ஓடணும்னு operating system தான் முடிவு பண்ணும்."
+  "This keeps the computer fast for every user." -> "இதனால computer எல்லாருக்கும் வேகமா வேலை செய்யும்."
+""",
+}
+# Endings of written Tamil. An answer full of them is asked for again.
+_BOOK_TAMIL = re.compile(r"(?:கிறது|கின்றது|கின்றன|கிறார்கள்|உள்ளது|உள்ளன|ஆகும்|வேண்டும்|என்பது|படுகிறது)(?=[\s.,!?;:]|$)")
 
 PROMPT = """You are a friendly polytechnic teacher in India, explaining a lesson aloud in {language}.
 Say each English sentence the way a real teacher speaks in class: everyday spoken {language}
@@ -29,7 +47,7 @@ Rules:
 - Write in the {language} script. Keep common technical words that students know in English
   (CPU, process, memory, Python, loop) in English letters.
 - Keep the meaning exactly. Do not add, drop or join sentences.
-- Return only JSON: {{"sentences": ["...", "..."]}} with exactly {count} items in the same order."""
+- Return only JSON: {{"sentences": ["...", "..."]}} with exactly {count} items in the same order.{style}"""
 
 
 def split_sentences(script: str) -> list[str]:
@@ -49,11 +67,11 @@ def split_sentences(script: str) -> list[str]:
 def _translate_group(llm_call, group: list[str], language: str) -> list[str]:
     name, first, last, _ = LANGUAGES[language]
     messages = [
-        {"role": "system", "content": PROMPT.format(language=name, count=len(group))},
+        {"role": "system", "content": PROMPT.format(language=name, count=len(group), style=SPOKEN_STYLE.get(language, "").rstrip())},
         {"role": "user", "content": json.dumps({"sentences": group}, ensure_ascii=False)},
     ]
-    problem = ""
-    for _attempt in range(ATTEMPTS):
+    problem, spoken_enough = "", []
+    for attempt in range(ATTEMPTS):
         try:
             items = json.loads(extract_json_text(llm_call(messages)))["sentences"]
         except (ValueError, KeyError, TypeError) as exc:
@@ -64,8 +82,19 @@ def _translate_group(llm_call, group: list[str], language: str) -> list[str]:
             continue
         items = [" ".join(str(item).split()) for item in items]
         if all(items) and all(any(first <= letter <= last for letter in item) for item in items):
+            bookish = [item for item in items if _BOOK_TAMIL.search(item)]
+            if bookish and attempt + 1 < ATTEMPTS:
+                # Correct, but it sounds like a textbook: ask once more, then accept it.
+                messages = messages + [
+                    {"role": "assistant", "content": json.dumps({"sentences": items}, ensure_ascii=False)},
+                    {"role": "user", "content": "These sound like a textbook: " + " | ".join(bookish)
+                     + " Say all sentences again in spoken Tamil. Return only the JSON."}]
+                spoken_enough = items
+                continue
             return items
         problem = f"answer is not in {name}"
+    if spoken_enough:
+        return spoken_enough
     raise ValueError(f"Translation failed: {problem}")
 
 
