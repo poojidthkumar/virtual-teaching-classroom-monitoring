@@ -1,0 +1,153 @@
+/* Student Lesson View (M2-K05 to M2-K08). Shared styles: /ui/design/css/learnx.css */
+.lv-crumb { margin: 0 0 2px; font-size: var(--lx-fs-sm); color: var(--lx-muted); }
+.lv-status { flex-wrap: wrap; }
+.lv-device { min-height: 34px; padding: 4px 14px; cursor: pointer; font-family: inherit; }
+.lv-device:hover { border-color: var(--lx-border-strong); }
+.lv-device.lx-badge-success { border: 1px solid transparent; }
+
+.lv-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--lx-gap); align-items: start; }
+.lv-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lx-gap); }
+.lv-layout h2 { margin: 0; font-size: 1.05rem; }
+
+/* ---------- Virtual teacher preview box ---------- */
+.lv-player {
+  overflow: hidden;
+  border: 1.5px solid var(--lx-border);
+  border-radius: var(--lx-radius-lg);
+  background: #fff;
+  box-shadow: var(--lx-shadow);
+}
+.lv-stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-height: 62vh;
+  width: 100%;
+  overflow: hidden;
+  background: radial-gradient(ellipse 60% 70% at 32% 78%, #10295c 0%, #0a1230 48%, #060a1c 100%);
+}
+.lv-canvas, .lv-poster { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lv-poster { object-fit: cover; transition: opacity var(--lx-slow); }
+.lv-canvas { opacity: 0; transition: opacity var(--lx-slow); }
+.lv-ready .lv-canvas { opacity: 1; }
+.lv-ready .lv-poster { opacity: 0; }
+
+/* Slide beside the teacher: section, lesson title and the current sentence */
+.lv-slide {
+  position: absolute;
+  right: 3%;
+  top: 50%;
+  width: 40%;
+  max-height: 84%;
+  overflow: hidden;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 8px;
+  padding: 20px 22px;
+  color: #f1f5ff;
+  background: rgba(20, 34, 84, 0.72);
+  border: 1px solid rgba(125, 226, 255, 0.35);
+  border-radius: var(--lx-radius);
+}
+.lv-slide-kicker { font-size: var(--lx-fs-xs); letter-spacing: 0.08em; text-transform: uppercase; color: #67e8f9; }
+.lv-slide-title { font-size: 1.25rem; line-height: 1.25; }
+.lv-slide-text { font-weight: 400; line-height: 1.5; color: #dbe6ff; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.lv-self { position: absolute; left: 14px; top: 14px; width: 132px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--lx-radius-sm); border: 2px solid #fff; transform: scaleX(-1); }
+
+/* ---------- Controls ---------- */
+.lv-seek {
+  --lv-pos: 0%;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  cursor: pointer;
+  background: linear-gradient(90deg, var(--lx-indigo), var(--lx-cyan)) 0 50% / var(--lv-pos) 5px no-repeat,
+    linear-gradient(var(--lx-border), var(--lx-border)) 0 50% / 100% 5px no-repeat;
+}
+.lv-seek::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--lx-indigo-600); border: 2px solid #fff; box-shadow: var(--lx-shadow-hover); }
+.lv-seek::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--lx-indigo-600); border: 2px solid #fff; }
+.lv-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px 14px; }
+.lv-controls .lx-btn { padding-left: 13px; padding-right: 13px; }
+.lv-controls .lv-play { min-width: 104px; }
+.lv-speed { width: 82px; }
+.lv-doubt { margin-left: auto; color: #7c2d12; background: #ffedd5; border-color: #fdba74; }
+.lv-doubt:hover { background: #fed7aa; }
+.lv-doubt-panel { margin: 0 16px 16px; padding: 14px 16px; border-left: 4px solid #fb923c; border-radius: var(--lx-radius-sm); background: #fff7ed; animation: lx-rise var(--lx-base) var(--lx-ease); }
+.lv-doubt-panel p { margin: 6px 0 10px; }
+
+/* ---------- Transcript ---------- */
+.lv-transcript { position: relative; max-height: 260px; overflow-y: auto; }
+.lv-line {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0 var(--lx-radius-sm) var(--lx-radius-sm) 0;
+  background: none;
+  color: var(--lx-ink-2);
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  line-height: 1.55;
+  cursor: pointer;
+}
+.lv-line:hover { background: var(--lx-surface-2); }
+.lv-line.lv-past { color: var(--lx-muted); }
+.lv-line[aria-current="true"] { border-left-color: var(--lx-indigo); background: var(--lx-indigo-50); color: var(--lx-ink); }
+.lv-said { color: var(--lx-indigo-600); }
+
+/* ---------- Activities and quiz ---------- */
+.lv-activities { margin: 10px 0 0; padding-left: 22px; font-weight: 400; line-height: 1.6; }
+.lv-activities li::marker { font-weight: 700; color: var(--lx-indigo-600); }
+.lv-question { margin: 16px 0 0; padding: 0; border: 0; min-width: 0; }
+.lv-question legend { padding: 0; margin-bottom: 8px; }
+.lv-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.lv-option { display: flex; gap: 10px; min-height: 44px; padding: 10px 12px; align-items: center; border: 1.5px solid var(--lx-border); border-radius: var(--lx-radius-sm); background: #fff; color: var(--lx-ink-2); font: inherit; font-weight: 400; text-align: left; cursor: pointer; transition: border-color var(--lx-fast), background var(--lx-fast); }
+.lv-option:hover:not([aria-disabled="true"]) { border-color: var(--lx-indigo); background: var(--lx-indigo-50); }
+.lv-option[aria-disabled="true"] { cursor: default; }
+.lv-option.lv-right { border-color: var(--lx-success); background: var(--lx-success-50); color: var(--lx-success-ink); }
+.lv-option.lv-wrong { border-color: var(--lx-danger); background: var(--lx-danger-50); color: var(--lx-danger-ink); }
+.lv-feedback { min-height: 1.4em; margin: 6px 0 0; font-size: var(--lx-fs-sm); color: var(--lx-danger-ink); }
+[data-result="right"] .lv-feedback { color: var(--lx-success-ink); }
+
+/* ---------- Outline ---------- */
+.lv-outline { position: sticky; top: calc(var(--lx-topbar-h) + 20px); max-height: calc(100vh - var(--lx-topbar-h) - 40px); overflow-y: auto; }
+.lv-bar { height: 6px; margin: 4px 0 8px; border-radius: 99px; overflow: hidden; background: var(--lx-indigo-50); }
+.lv-bar span { display: block; height: 100%; border-radius: 99px; background: var(--lx-gradient); transition: width var(--lx-slow) var(--lx-ease); }
+.lv-unit { margin: 14px 0 4px; font-size: var(--lx-fs-xs); letter-spacing: 0.04em; text-transform: uppercase; color: var(--lx-muted); }
+.lv-outline ul { list-style: none; margin: 0; padding: 0; }
+.lv-outline a { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: var(--lx-radius-sm); color: var(--lx-ink-2); font-size: var(--lx-fs-sm); text-decoration: none; }
+.lv-outline a:hover { background: var(--lx-surface-2); }
+.lv-outline a[aria-current="page"] { background: var(--lx-indigo-50); color: var(--lx-indigo-600); }
+.lv-tick { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--lx-border-strong); font-size: 0.7rem; color: transparent; background: #fff; }
+.lv-tick[data-done="true"] { border-color: var(--lx-success-ink); background: var(--lx-success-ink); color: #fff; }
+.lv-sections { margin: 2px 0 6px 19px !important; border-left: 1.5px solid var(--lx-indigo-100); }
+.lv-sections button { width: 100%; min-height: 32px; padding: 5px 12px; border: 0; background: none; color: var(--lx-muted); font: inherit; font-weight: 400; font-size: var(--lx-fs-sm); text-align: left; cursor: pointer; }
+.lv-sections button:hover { color: var(--lx-ink); }
+.lv-sections button[aria-current="true"] { color: var(--lx-indigo-600); font-weight: 700; box-shadow: -2px 0 0 var(--lx-indigo); }
+
+/* ---------- Hologram mode: the fan shows black as empty air ---------- */
+.lv-stage.lv-holo { position: fixed; inset: 0; z-index: 200; width: 100vw; height: 100vh; max-height: none; aspect-ratio: auto; background: #000; cursor: none; }
+.lv-holo .lv-slide, .lv-holo .lv-self { display: none; }
+.lv-holo-open { overflow: hidden; }
+/* Fixed elements are placed inside an animated parent otherwise. */
+.lv-holo-open .lx-main > *, .lv-holo-open .lv-player { animation: none; transform: none; overflow: visible; }
+.lv-holo-hint { position: absolute; left: 0; right: 0; bottom: 5vh; margin: 0; text-align: center; color: #94a3b8; font-weight: 400; }
+
+@media (max-width: 1100px) {
+  .lv-layout { grid-template-columns: minmax(0, 1fr); }
+  .lv-outline { position: static; max-height: none; }
+}
+@media (max-width: 700px) {
+  .lv-stage:not(.lv-holo) { aspect-ratio: 4 / 5; max-height: 72vh; }
+  .lv-poster { object-position: 26% 50%; }     /* the teacher stands left of centre in the picture */
+  .lv-slide { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; transform: none; padding: 12px 14px; gap: 4px; }
+  .lv-slide-title { font-size: 1rem; }
+  .lv-slide-text { font-size: var(--lx-fs-sm); -webkit-line-clamp: 3; }
+  .lv-controls { gap: 8px; padding: 8px 12px 14px; }
+  .lv-label { display: none; }
+  .lv-doubt { margin-left: 0; flex: 1; }
+  .lv-options { grid-template-columns: minmax(0, 1fr); }
+}

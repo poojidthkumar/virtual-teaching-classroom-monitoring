@@ -8,10 +8,10 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | Status | Count |
 |---|---|
 | Completed | 0 |
-| Under Review | 13 |
+| Under Review | 17 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 35 |
+| Not Started | 31 |
 | **Total** | **48** |
 
 **Status values:** Not Started, In Progress, Under Review, Completed, Blocked.  
@@ -42,10 +42,10 @@ Fill **Done on** with the date you finished, and add evidence screenshots in `m1
 | 11 | M2-K02 | 21-12 | Connect Login UI to backend auth API & handle token/role redirects | Under Review | 21-12 | m2-student-frontend/login-ui/login.js, evidence/M2-K02-wrong-password.png, M2-K02-role-mismatch.png, M2-K02-teacher-redirect.png; implemented by Poojidth (guide approved) |
 | 12 | M2-K03 | 22-12 | Build Student Dashboard UI (Continue Learning bar & course cards grid) | Under Review | 22-12 | m2-student-frontend/student-dashboard/dashboard.js, evidence/M2-K03-continue-learning.png, M2-K03-dashboard-enrolled.png, M2-K03-mobile.png; implemented by Poojidth (guide approved) |
 | 13 | M2-K04 | 23-12 | Implement course enrollment & approved-only filter on Student Dashboard | Under Review | 22-12 | m2-student-frontend/student-dashboard/enroll.js, evidence/M2-K04-browse-before-enroll.png; implemented by Poojidth (guide approved) |
-| 14 | M2-K05 | 24-12 | Build Student Lesson View UI (virtual teacher preview box & playback controls) | Not Started |  |  |
-| 15 | M2-K06 | 25-12 | Build Lesson Outline sidebar & Live Transcript box on Student Lesson View | Not Started |  |  |
-| 16 | M2-K07 | 28-12 | Add Ask a Doubt trigger button & class status badges (Mic/Cam On) | Not Started |  |  |
-| 17 | M2-K08 | 29-12 | Connect Student Lesson View controls (Prev, Next, Pause, Speed) to state | Not Started |  |  |
+| 14 | M2-K05 | 24-12 | Build Student Lesson View UI (virtual teacher preview box & playback controls) | Under Review | 23-12 | m2-student-frontend/student-lesson-view/teacher3d.js, evidence/M2-K05-lesson-view.png, M2-K05-hologram-mode.png, M2-K05-mobile.png; implemented by Poojidth (guide approved) |
+| 15 | M2-K06 | 25-12 | Build Lesson Outline sidebar & Live Transcript box on Student Lesson View | Under Review | 23-12 | m2-student-frontend/student-lesson-view/lesson.js, evidence/M2-K06-outline-transcript.png; implemented by Poojidth (guide approved) |
+| 16 | M2-K07 | 28-12 | Add Ask a Doubt trigger button & class status badges (Mic/Cam On) | Under Review | 23-12 | m2-student-frontend/student-lesson-view/device-status.js, evidence/M2-K07-ask-a-doubt.png, M2-K07-mic-cam-on.png; implemented by Poojidth (guide approved) |
+| 17 | M2-K08 | 29-12 | Connect Student Lesson View controls (Prev, Next, Pause, Speed) to state | Under Review | 23-12 | m2-student-frontend/student-lesson-view/player.js, evidence/M2-K08-quiz-check.png; implemented by Poojidth (guide approved) |
 | 18 | M2-K09 | 30-12 | Test complete student flow (Login -> Select Course -> Open Approved Lesson) | Not Started |  |  |
 | 19 | M2-K10 | 31-12 | Document frontend setup & screen navigation guide | Not Started |  |  |
 

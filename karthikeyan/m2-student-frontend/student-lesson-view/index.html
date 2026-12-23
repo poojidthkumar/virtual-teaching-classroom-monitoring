@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson View · LearnX</title>
+  <link rel="icon" href="/ui/design/img/logo-mark.svg">
+  <link rel="stylesheet" href="/ui/design/css/learnx.css">
+  <link rel="stylesheet" href="lesson.css">
+</head>
+<body>
+<main id="lx-main">
+  <div class="lx-page-head">
+    <div>
+      <p class="lv-crumb lx-regular" id="crumb">&nbsp;</p>
+      <h1 id="lesson-title">Lesson View</h1>
+    </div>
+    <!-- Status badges (M2-K07) -->
+    <div class="lx-row lv-status" role="group" aria-label="Class status">
+      <span class="lx-badge lx-badge-success" id="done-badge" hidden>✓ Completed</span>
+      <button class="lx-badge lv-device" id="mic-btn" type="button" title="Turn the microphone on or off. Nothing is recorded or sent."></button>
+      <button class="lx-badge lv-device" id="cam-btn" type="button" title="Turn the camera on or off. Nothing is recorded or sent."></button>
+    </div>
+  </div>
+
+  <div id="page-alert" class="lx-alert lx-alert-error" role="alert" hidden></div>
+  <div id="empty" class="lx-placeholder" hidden>
+    <div>
+      <p id="empty-text">Open a course from your dashboard to start a lesson.</p>
+      <a class="lx-btn lx-btn-primary" id="empty-link">Go to My Dashboard</a>
+    </div>
+  </div>
+
+  <div class="lv-layout" id="lesson" hidden>
+    <div class="lv-main">
+      <!-- Virtual teacher preview box and playback controls (M2-K05, M2-K08) -->
+      <section class="lv-player" aria-label="Virtual teacher">
+        <div class="lv-stage" id="stage">
+          <img class="lv-poster" id="poster" src="img/teacher-poster.webp" alt="" width="960" height="540">
+          <canvas class="lv-canvas" id="teacher" role="img" aria-label="3D virtual teacher"></canvas>
+          <div class="lv-slide" aria-hidden="true">
+            <span class="lv-slide-kicker" id="slide-section"></span>
+            <strong class="lv-slide-title" id="slide-title"></strong>
+            <span class="lv-slide-text" id="slide-text"></span>
+          </div>
+          <video class="lv-self" id="self-view" autoplay muted playsinline hidden aria-label="Your camera"></video>
+          <p class="lv-holo-hint" id="holo-hint" hidden>Hologram mode · Space: play or pause · Esc: exit</p>
+        </div>
+        <input class="lv-seek" id="seek" type="range" min="0" value="0" aria-label="Position in the lesson">
+        <div class="lv-controls">
+          <button class="lx-btn lx-btn-secondary" id="prev-btn" type="button" aria-label="Previous lesson">⏮<span class="lv-label"> Prev</span></button>
+          <button class="lx-btn lx-btn-primary lv-play" id="play-btn" type="button">▶ Play</button>
+          <button class="lx-btn lx-btn-secondary" id="next-btn" type="button" aria-label="Next lesson"><span class="lv-label">Next </span>⏭</button>
+          <select class="lx-select lv-speed" id="speed" aria-label="Playback speed" title="Playback speed"></select>
+          <button class="lx-btn lx-btn-secondary" id="voice-btn" type="button" aria-pressed="true">🔊<span class="lv-label"> Voice</span></button>
+          <button class="lx-btn lx-btn-secondary" id="holo-btn" type="button" title="Shows only the teacher on black, for the hologram fan">✨ Hologram</button>
+          <button class="lx-btn lv-doubt" id="doubt-btn" type="button" aria-expanded="false" aria-controls="doubt-panel">✋ Ask a Doubt</button>
+        </div>
+        <!-- Ask a Doubt trigger (M2-K07); the chat bubble (M2-G07) goes into #doubt-chat -->
+        <div class="lv-doubt-panel" id="doubt-panel" role="region" aria-label="Ask a Doubt" tabindex="-1" hidden>
+          <strong>Lesson paused for your doubt</strong>
+          <p class="lx-regular" id="doubt-at"></p>
+          <div id="doubt-chat"><p class="lx-regular lx-muted">Ask your teacher in class for now. AI answers will appear here when the doubt-solving screen is added.</p></div>
+          <button class="lx-btn lx-btn-primary lx-btn-sm" id="resume-btn" type="button">▶ Resume lesson</button>
+        </div>
+      </section>
+
+      <!-- Live transcript (M2-K06) -->
+      <section class="lx-card" aria-labelledby="transcript-title">
+        <div class="lx-card-title">
+          <h2 id="transcript-title">Live transcript</h2>
+          <span class="lx-badge lx-badge-muted" id="position"></span>
+        </div>
+        <div class="lv-transcript" id="transcript" tabindex="0" role="group" aria-label="Transcript. Select a sentence to continue from there."></div>
+      </section>
+
+      <section class="lx-card" id="activities-card" aria-labelledby="activities-title" hidden>
+        <h2 id="activities-title">Class activities</h2>
+        <ol class="lv-activities" id="activities"></ol>
+      </section>
+
+      <section class="lx-card" id="quiz-card" aria-labelledby="quiz-title" hidden>
+        <div class="lx-card-title">
+          <h2 id="quiz-title">Check your understanding</h2>
+          <span class="lx-badge" id="quiz-score" aria-live="polite"></span>
+        </div>
+        <div id="quiz"></div>
+      </section>
+    </div>
+
+    <!-- Lesson outline (M2-K06) -->
+    <aside class="lx-card lv-outline" aria-labelledby="outline-title">
+      <div class="lx-card-title">
+        <h2 id="outline-title">Lesson outline</h2>
+        <span class="lx-badge" id="course-percent"></span>
+      </div>
+      <div class="lv-bar" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="100" id="course-bar"><span></span></div>
+      <nav id="outline" aria-label="Lessons in this course"></nav>
+    </aside>
+  </div>
+</main>
+<script type="module" src="lesson.js"></script>
+</body>
+</html>

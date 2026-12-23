@@ -1,15 +1,43 @@
-# student-lesson-view
+# Student Lesson View (M2-K05 to M2-K08)
 
-**Owner:** Karthikeyan G  
-**Module:** M2 - Teacher & Student Dashboards  
-**Tasks:** M2-K05, M2-K06, M2-K07, M2-K08
+URL: `/ui/student/student-lesson-view/?course=1&lesson=5` (Student only). Without a lesson it
+opens the first unfinished one; without a course it continues from the student dashboard.
 
-Lesson view UI, outline sidebar, Ask a Doubt, playback controls
+| File | Task | Purpose |
+|---|---|---|
+| `teacher3d.js`, `vendor/` | M2-K05 | 3D virtual teacher (Three.js, bundled in the repository, works offline) |
+| `img/teacher-poster.webp` | M2-K05 | Still picture shown first, and on computers without WebGL |
+| `index.html`, `lesson.css`, `lesson.js` | M2-K05, M2-K06 | Page, lesson outline and live transcript |
+| `device-status.js` | M2-K07 | Mic / Cam badges |
+| `player.js` | M2-K08 | Playback state: play, pause, seek, speed, voice |
 
-## Checklist
-- [ ] M2-K05
-- [ ] M2-K06
-- [ ] M2-K07
-- [ ] M2-K08
+## How it works
 
-Commit format: `M2-K05: short message`
+- **Data:** `GET /api/student/courses/{id}/lessons` for the outline and
+  `GET /api/student/lessons/{id}` for the content. Only approved lessons of enrolled courses are returned.
+- **Playback:** the spoken script is split into sentences. The browser's speech voice reads them;
+  without a voice, a timer moves the transcript at reading speed. Prev and Next change the lesson.
+  Space plays and pauses. The end of the script marks the lesson as completed.
+- **Hologram mode:** full screen, only the teacher on pure black. The 42-inch hologram fan shows
+  black as empty air. Space plays or pauses, Esc exits.
+- **Ask a Doubt:** pauses the lesson, shows the sentence where it stopped, and sends the
+  `lx:ask-doubt` event (`lessonId`, `sentence`, `container`). The answer chat bubble (M2-G07) plugs in there.
+- **Mic / Cam badges:** "On" only while the browser receives that device. Nothing is recorded or sent.
+
+## Limits in this module
+
+- The mouth follows a speech-like rhythm, not the real sound. Lip sync is M3-G04.
+- The voice depends on the voices installed on the computer. The final voice comes in Modules 3 and 5.
+- AI answers to doubts come with M2-G07 and Module 5.
+- Hologram mode was checked on a normal screen only; the real fan test is M3-N04.
+
+## Checked (23-12-2026, headless Chrome)
+
+- Continue, play, pause, Space, speed, sections, Ask a Doubt and resume, Mic / Cam, completion,
+  quiz check, Prev / Next, Back button, hologram mode, unapproved lesson blocked, no-WebGL picture,
+  reduced motion, 360 px width.
+- Voice path with a test speech engine only, because the test computer has no speech voice.
+- Lighthouse (slow 4G, 4x CPU slowdown): 100 for performance, accessibility and best practices on opening.
+- While playing with a 4x slower processor and no graphics card: 30 frames a second, 2% long tasks.
+
+Implemented by Poojidth Kumar S (guide approved).
