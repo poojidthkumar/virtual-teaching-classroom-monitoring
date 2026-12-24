@@ -5,7 +5,7 @@ Completion % = completed approved lessons / approved lessons.
 """
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy import DateTime, ForeignKey, Integer, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import BaseModel
@@ -27,3 +27,14 @@ class LessonProgress(BaseModel):
     student_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     last_opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+
+class LessonPosition(BaseModel):
+    """The line where the student stopped, so the lesson can continue from there."""
+
+    __tablename__ = "lesson_positions"
+    __table_args__ = (UniqueConstraint("lesson_id", "student_id", name="uq_position_lesson_student"),)
+
+    lesson_id: Mapped[int] = mapped_column(ForeignKey("lessons.id", ondelete="CASCADE"), index=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    line: Mapped[int] = mapped_column(Integer, default=0)

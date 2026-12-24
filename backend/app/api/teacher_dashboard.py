@@ -12,6 +12,7 @@ from app.core.deps import AUTH_RESPONSES, get_current_user, require_roles
 from app.core.roles import ROLE_TEACHER
 from app.db.session import get_db
 from app.models.course import SYLLABUS_PENDING, Course
+from app.models.enrollment import Enrollment
 from app.models.lesson import (
     LESSON_APPROVED,
     LESSON_AWAITING_REVIEW,
@@ -73,6 +74,10 @@ def teacher_dashboard_summary(
     db: Session = Depends(get_db),
 ):
     rows = _course_rows(db, current_user.id)
+    own = select(Course.id).where(Course.teacher_id == current_user.id)
+    enrolled = dict(db.execute(select(Enrollment.course_id, func.count(Enrollment.id))
+                               .where(Enrollment.course_id.in_(own)).group_by(Enrollment.course_id)).all())
+    students = db.scalar(select(func.count(func.distinct(Enrollment.student_id))).where(Enrollment.course_id.in_(own)))
 
     courses: list[DashboardCourse] = []
     alerts: list[DashboardAlert] = []
@@ -112,6 +117,7 @@ def teacher_dashboard_summary(
                 lesson_count=lessons,
                 pending_count=pending,
                 approved_count=approved,
+                enrolled_count=enrolled.get(course.id, 0),
                 updated_at=course.updated_at,
             ))
 
@@ -127,6 +133,7 @@ def teacher_dashboard_summary(
             pending_approvals=totals["pending"],
             approved_lessons=totals["approved"],
             rejected_lessons=totals["rejected"],
+            enrolled_students=students or 0,
         ),
         courses=courses,
         alerts=alerts,

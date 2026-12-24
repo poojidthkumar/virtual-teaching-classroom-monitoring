@@ -157,3 +157,41 @@ def test_generation_waits_for_the_ai_limit_and_goes_on(client, tokens, llm):
         job = db.get(GenerationJob, job_id)
         assert (job.status, job.done_topics, job.failed_topics) == ("completed", 3, 1)      # only the bad topic
 
+
+def test_teacher_chooses_topics_method_and_quiz(client, tokens):
+    prompts = []
+
+    def llm(messages):
+        prompts.append(messages[-1]["content"])
+        if "activities" in prompts[-1]:
+            return json.dumps({"activities": ["Draw", "Discuss", "Explain"],
+                               "quiz": [{"question": f"Q{i}?", "options": ["a", "b", "c", "d"], "answer": 1} for i in range(5)]})
+        return fake_llm(messages)
+
+    app.dependency_overrides[get_llm_call] = lambda: llm
+    try:
+        h = auth_header(tokens["teacher"])
+        cid = course_with_topics(client, tokens["teacher"])
+        topics = [t["id"] for u in client.get(f"/api/teacher/courses/{cid}/topics", headers=h).json()["units"] for t in u["topics"]]
+        options = {"method": "story", "quiz_questions": 5, "quiz_level": "hard"}
+        url = f"/api/teacher/courses/{cid}"
+        assert client.get(f"{url}/lesson-options", headers=h).json() == {"method": "standard", "quiz_questions": 3, "quiz_level": "mixed"}
+
+        r = client.post(f"{url}/generate", json={"topic_ids": topics[:2], "options": options}, headers=h)
+        assert r.status_code == 202 and r.json()["total_topics"] == 2
+        assert client.get(f"{url}/lesson-options", headers=h).json() == options
+        assert "one short story" in prompts[0]
+        assert "exactly 5 multiple-choice questions" in prompts[1] and "All questions are hard" in prompts[1]
+        with SessionLocal() as db:
+            lessons = db.query(Lesson).all()
+            assert sorted(l.topic_id for l in lessons) == topics[:2]
+            assert len(json.loads(lessons[0].lesson_content)["quiz"]) == 5
+            lesson_id = lessons[0].id
+
+        assert client.post(f"{url}/generate", json={"topic_ids": topics[:1]}, headers=h).status_code == 409   # has a lesson
+        assert client.post(f"{url}/generate", json={"options": {"quiz_questions": 11}}, headers=h).status_code == 422
+        prompts.clear()
+        assert client.post(f"/api/teacher/lessons/{lesson_id}/regenerate", headers=h).status_code == 200
+        assert "one short story" in prompts[0]          # the choice also holds for Regenerate
+    finally:
+        app.dependency_overrides.pop(get_llm_call, None)

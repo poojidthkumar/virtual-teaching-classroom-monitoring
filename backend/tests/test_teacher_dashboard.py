@@ -42,6 +42,7 @@ def test_counts_courses_and_alerts(client, tokens):
     assert c == {
         "courses": 2, "courses_without_syllabus": 1, "topics": 1, "lessons": 4,
         "pending_approvals": 2, "approved_lessons": 1, "rejected_lessons": 1,
+        "enrolled_students": 0,
     }
     os_row = next(x for x in body["courses"] if x["id"] == os_id)
     assert (os_row["lesson_count"], os_row["pending_count"], os_row["approved_count"]) == (4, 2, 1)

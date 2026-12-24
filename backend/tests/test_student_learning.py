@@ -4,7 +4,7 @@ import json
 import pytest
 
 from app.db.session import SessionLocal
-from app.models import Lesson, LessonApproval, Topic
+from app.models import Course, Lesson, LessonApproval, Topic
 from tests.conftest import auth_header
 
 STATUSES = ["approved", "approved", "draft", "rejected", "approved"]
@@ -37,6 +37,38 @@ def S(tokens):
     return auth_header(tokens["student"])
 
 
+def test_catalog_shows_courses_in_review_as_coming_soon(client, tokens, course):
+    before = client.get("/api/student/courses/catalog", headers=S(tokens)).json()
+    assert [c["course_name"] for c in before] == ["Operating Systems"]     # no syllabus yet: not listed
+    with SessionLocal() as db:
+        db.get(Course, course["drafts"]).syllabus_status = "analyzed"
+        db.commit()
+    catalog = client.get("/api/student/courses/catalog", headers=S(tokens)).json()
+    assert [(c["course_name"], c["coming_soon"]) for c in catalog] == [("Operating Systems", False), ("Drafts Only", True)]
+    r = client.post(f"/api/student/courses/{course['drafts']}/enroll", headers=S(tokens))
+    assert r.status_code == 409 and "coming soon" in r.json()["detail"]
+
+
+def test_enrollment_count_is_shown_to_students_and_teacher(client, tokens, course):
+    client.post(f"/api/student/courses/{course['os']}/enroll", headers=S(tokens))
+    assert client.get("/api/student/courses/catalog", headers=S(tokens)).json()[0]["enrolled_count"] == 1
+    d = client.get("/api/teacher/dashboard/summary", headers=auth_header(tokens["teacher"])).json()
+    assert d["counts"]["enrolled_students"] == 1
+    assert {c["course_name"]: c["enrolled_count"] for c in d["courses"]} == {"Operating Systems": 1, "Drafts Only": 0}
+
+
+def test_lesson_continues_where_the_student_stopped(client, tokens, course):
+    first, _, draft, _, _ = course["lessons"]
+    client.post(f"/api/student/courses/{course['os']}/enroll", headers=S(tokens))
+    url = f"/api/student/lessons/{first}"
+    assert client.get(url, headers=S(tokens)).json()["position"] == 0
+    for line in (4, 7):
+        assert client.put(f"{url}/position", json={"line": line}, headers=S(tokens)).status_code == 204
+    assert client.get(url, headers=S(tokens)).json()["position"] == 7
+    assert client.put(f"{url}/position", json={"line": -1}, headers=S(tokens)).status_code == 422
+    assert client.put(f"/api/student/lessons/{draft}/position", json={"line": 1}, headers=S(tokens)).status_code == 404
+
+
 def test_catalog_lists_only_courses_with_approved_lessons(client, tokens, course):
     catalog = client.get("/api/student/courses/catalog", headers=S(tokens)).json()
     assert [c["course_name"] for c in catalog] == ["Operating Systems"]
@@ -64,10 +96,6 @@ def test_lessons_are_approved_only_and_need_enrollment(client, tokens, course):
     body = client.get(url, headers=S(tokens)).json()
     titles = [l["lesson_title"] for u in body["units"] for l in u["lessons"]]
     assert titles == ["Lesson 0", "Lesson 1", "Lesson 4"]                  # draft and rejected hidden
-
-    # A draft-only course can be enrolled but shows no lessons
-    client.post(f"/api/student/courses/{course['drafts']}/enroll", headers=S(tokens))
-    assert client.get(f"/api/student/courses/{course['drafts']}/lessons", headers=S(tokens)).json()["units"] == []
 
 
 def test_completion_percent(client, tokens, course):

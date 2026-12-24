@@ -42,7 +42,7 @@ from app.schemas.lesson import (
     UnitLessons,
 )
 from app.services.lesson_content import read_content
-from app.services.lesson_generation import generate_topic_package
+from app.services.lesson_generation import generate_topic_package, options_of
 from app.services.llm_client import call_llm
 from app.services.teaching import stored_translation
 from app.services.translation import LANGUAGES
@@ -203,7 +203,8 @@ def regenerate_lesson(
     lesson = _own_lesson(db, lesson_id, current_user)
     _ensure_editable(lesson)
     try:
-        package = generate_topic_package(llm_call, lesson.topic.course.course_name, lesson.topic)
+        package = generate_topic_package(llm_call, lesson.topic.course.course_name, lesson.topic,
+                                         options_of(db, lesson.topic.course_id))
     except (ValueError, RuntimeError) as exc:
         raise HTTPException(502, f"The AI could not regenerate this lesson: {exc}") from exc
     lesson.lesson_title = str(package.get("title") or lesson.lesson_title)[:200]
@@ -214,3 +215,12 @@ def regenerate_lesson(
     db.commit()
     db.refresh(lesson)
     return _out(lesson)
+
+
+@router.delete("/lessons/{lesson_id}", status_code=204, responses={409: {"description": "Lesson is locked"}})
+def remove_lesson(lesson_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Remove a lesson that is not published. Its topic stays, so a new lesson can be generated."""
+    lesson = _own_lesson(db, lesson_id, current_user)
+    _ensure_editable(lesson)
+    db.delete(lesson)
+    db.commit()
