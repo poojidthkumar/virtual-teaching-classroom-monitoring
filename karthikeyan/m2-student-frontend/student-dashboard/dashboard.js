@@ -34,7 +34,7 @@ function renderContinue(c) {
   try {
     // Show the teacher chosen in the lesson view
     const teacher = localStorage.getItem("learnx.teacher");
-    if (teacher === "female" || teacher === "male") {
+    if (["male", "female", "photo"].includes(teacher)) {
       $("continue-teacher").src = $("continue-teacher").src.replace("teacher-hologram", `teacher-${teacher}`);
     }
   } catch { /* storage is blocked: keep the default teacher */ }

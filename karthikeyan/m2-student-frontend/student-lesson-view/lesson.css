@@ -238,7 +238,7 @@
 .lv-in-popup .lv-slide, .lv-in-mini .lv-slide { display: none; }
 
 /* Teacher choice */
-.lv-teachers { display: flex; padding: 3px; border: 1.5px solid var(--lx-border); border-radius: 99px; background: var(--lx-surface-2); }
+.lv-teachers { display: flex; flex-wrap: wrap; padding: 3px; border: 1.5px solid var(--lx-border); border-radius: 22px; background: var(--lx-surface-2); }
 .lv-teachers button { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 14px 0 4px; border: 0; border-radius: 99px; background: none; color: var(--lx-muted); font: inherit; font-size: var(--lx-fs-sm); cursor: pointer; transition: background var(--lx-base), color var(--lx-base); }
 .lv-teachers button[aria-pressed="true"] { background: #fff; color: var(--lx-indigo-600); box-shadow: var(--lx-shadow); }
 .lv-teachers img, .lv-who img { width: 30px; height: 30px; border-radius: 50%; background: #0a1234; }
