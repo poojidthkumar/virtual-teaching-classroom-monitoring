@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_url: str = "https://api.groq.com/openai/v1/chat/completions"
     llm_model: str = "openai/gpt-oss-120b"
+    # Used in this order when the limit of llm_model is reached. On free plans every
+    # model has its own limit, so three models give three times the lessons a day.
+    llm_fallback_models: str = "qwen/qwen3.8-27b,openai/gpt-oss-20b"
 
     # Voice of the virtual teacher (online service, see app/services/speech.py)
     tts_enabled: bool = True

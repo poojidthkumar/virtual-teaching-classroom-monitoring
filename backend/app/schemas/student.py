@@ -80,10 +80,13 @@ class StudentLessonOut(BaseModel):
 
 
 class LessonTranslationOut(BaseModel):
-    """AI translation of the approved script, sentence by sentence."""
+    """AI translation of the approved script, sentence by sentence.
+    ready=false: still being prepared; message says why, and the page asks again."""
     lesson_id: int
     language: str
-    sentences: list[TeachingLine]
+    ready: bool = True
+    message: str = ""
+    sentences: list[TeachingLine] = []
 
 
 class SentenceSpeech(BaseModel):

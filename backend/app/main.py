@@ -28,6 +28,8 @@ from app.db.base import Base
 from app.db.session import engine, get_db
 from app.frontend import mount_frontend
 from app.services.lesson_generation import fail_interrupted_jobs
+from app.services.llm_client import call_llm
+from app.services.translation_queue import queue_missing_translations
 
 settings = get_settings()
 setup_logging(settings.log_level, settings.log_file)
@@ -44,6 +46,9 @@ async def lifespan(_: FastAPI):
     interrupted = fail_interrupted_jobs()
     if interrupted:
         logger.warning("Marked %s interrupted lesson generation job(s) as failed", interrupted)
+    missing = queue_missing_translations(call_llm)
+    if missing:
+        logger.info("Preparing %s missing lesson translation(s) in the background", missing)
     logger.info("Application started (env=%s)", settings.app_env)
     yield
     logger.info("Application stopped")

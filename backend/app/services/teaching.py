@@ -7,9 +7,7 @@ language, so only the script itself is translated by the AI.
 """
 import hashlib
 import json
-import logging
 import re
-from concurrent.futures import ThreadPoolExecutor
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -22,7 +20,6 @@ from app.services.lesson_content import read_content
 from app.services.spoken_script import build_spoken_script
 from app.services.translation import LANGUAGES, PROMPT_VERSIONS, split_sentences, translate_script
 
-logger = logging.getLogger("app.translation")
 
 PHRASES = {
     "greet": {
@@ -106,11 +103,11 @@ def stored_translation(db: Session, lesson: Lesson, language: str) -> list[dict[
     return json.loads(saved.sentences) if saved is not None and saved.source_hash == source_hash else None
 
 
-def get_translation(db: Session, lesson: Lesson, language: str, llm_call) -> list[dict[str, str]]:
+def get_translation(db: Session, lesson: Lesson, language: str, llm_call, done: dict | None = None) -> list[dict[str, str]]:
     """Translated script sentences: the stored ones, or new ones from the LLM."""
     saved, source_hash = _find(db, lesson, language)
     if saved is None or saved.source_hash != source_hash:
-        sentences = json.dumps(translate_script(llm_call, lesson_script(lesson), language), ensure_ascii=False)
+        sentences = json.dumps(translate_script(llm_call, lesson_script(lesson), language, done), ensure_ascii=False)
         if saved is None:
             saved = LessonTranslation(lesson_id=lesson.id, language=language)
             db.add(saved)
@@ -121,25 +118,3 @@ def get_translation(db: Session, lesson: Lesson, language: str, llm_call) -> lis
             db.rollback()
             saved, _ = _find(db, lesson, language)
     return json.loads(saved.sentences)
-
-
-def prepare_translations(lesson_id: int, llm_call) -> None:
-    """Translate a lesson into every language, so students can switch at once."""
-    for language in LANGUAGES:
-        try:
-            with SessionLocal() as db:
-                lesson = db.get(Lesson, lesson_id)
-                if lesson is not None:
-                    get_translation(db, lesson, language, llm_call)
-        except (ValueError, RuntimeError, OSError) as exc:
-            # Not fatal: the first student who asks for the language starts it again.
-            logger.warning("Lesson %s: %s translation not prepared: %s", lesson_id, language, exc)
-
-
-# One worker: approving many lessons must not flood the LLM's request limit.
-_queue = ThreadPoolExecutor(max_workers=1, thread_name_prefix="translation")
-
-
-def queue_translations(lesson_id: int, llm_call) -> None:
-    if get_settings().llm_api_key:
-        _queue.submit(prepare_translations, lesson_id, llm_call)
