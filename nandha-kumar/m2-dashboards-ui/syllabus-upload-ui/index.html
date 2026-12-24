@@ -53,9 +53,27 @@
       </div>
       <div id="topics-loading" class="lx-loading" hidden><span class="lx-spinner"></span>Reading the syllabus...</div>
       <div id="topics-empty" class="lx-placeholder">Units and topics appear here after extraction.</div>
+      <label class="su-all" id="all-box" hidden><input type="checkbox" id="all"> <b>Choose all units and topics</b></label>
       <div id="units"></div>
       <div class="su-generate" id="generate-box" hidden>
-        <p class="lx-regular lx-muted" id="generate-note"></p>
+        <div class="su-options">
+          <div><label class="lx-label" for="method">Teaching method</label>
+            <select class="lx-select" id="method">
+              <option value="standard">Step by step (standard)</option>
+              <option value="story">Story from daily life</option>
+              <option value="practical">Practical, learning by doing</option>
+              <option value="questions">Question and answer</option>
+              <option value="exam">Board exam preparation</option>
+              <option value="simple">Very simple, for beginners</option>
+            </select></div>
+          <div><label class="lx-label" for="quiz-count">Quiz questions per lesson</label>
+            <input class="lx-input" id="quiz-count" type="number" min="1" max="10" value="3"></div>
+          <div><label class="lx-label" for="quiz-level">Quiz level</label>
+            <select class="lx-select" id="quiz-level">
+              <option value="mixed">Mixed</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
+            </select></div>
+        </div>
+        <p class="lx-regular lx-muted" id="generate-note" aria-live="polite"></p>
         <button class="lx-btn lx-btn-success" id="generate-btn" type="button"><i class="lx-i" data-icon="spark" aria-hidden="true"></i> Generate lessons with AI</button>
       </div>
     </section>

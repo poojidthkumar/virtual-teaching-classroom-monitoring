@@ -56,16 +56,45 @@ function renderTopics(data) {
   $("topic-count").textContent = `${has ? data.topic_count : 0} topics`;
   $("units").innerHTML = has ? data.units.map((u, i) => `
     <details class="su-unit" ${i === 0 ? "open" : ""}>
-      <summary><b>${escapeHtml(u.unit_name)}</b><span class="lx-badge lx-badge-muted">${u.topics.length}</span></summary>
-      <ul>${u.topics.map((t) => `<li>${escapeHtml(t.topic_name)}${t.lesson_count ? '<span class="lx-badge lx-badge-success">lesson ready</span>' : ""}</li>`).join("")}</ul>
+      <summary><input type="checkbox" data-unit aria-label="Choose all topics of ${escapeHtml(u.unit_name)}" ${u.topics.every((t) => t.lesson_count) ? "disabled" : ""}>
+        <b>${escapeHtml(u.unit_name)}</b><span class="lx-badge lx-badge-muted">${u.topics.length}</span></summary>
+      <ul>${u.topics.map((t) => `<li><label><input type="checkbox" data-topic="${t.id}" ${t.lesson_count ? "disabled" : "checked"}>
+        <span>${escapeHtml(t.topic_name)}</span></label>${t.lesson_count ? '<span class="lx-badge lx-badge-success">lesson ready</span>' : ""}</li>`).join("")}</ul>
     </details>`).join("") : "";
 
-  const pending = has ? data.units.flatMap((u) => u.topics).filter((t) => !t.lesson_count).length : 0;
   $("generate-box").hidden = !has;
-  $("generate-btn").disabled = pending === 0;
-  $("generate-note").textContent = pending
-    ? `${pending} topic${pending === 1 ? "" : "s"} without a lesson. The AI drafts one lesson per topic for your review.`
-    : "Every topic already has a lesson.";
+  showChoice();
+}
+
+/* ---------- Choice of units and topics ---------- */
+const openTopics = (box) => [...box.querySelectorAll("[data-topic]:not(:disabled)")];
+function setTick(tick, topics) {
+  const on = topics.filter((t) => t.checked).length;
+  tick.checked = topics.length > 0 && on === topics.length;
+  tick.indeterminate = on > 0 && on < topics.length;
+}
+function showChoice() {
+  const topics = openTopics($("units"));
+  for (const unit of $("units").children) setTick(unit.querySelector("[data-unit]"), openTopics(unit));
+  setTick($("all"), topics);
+  $("all-box").hidden = !topics.length;
+  const chosen = topics.filter((t) => t.checked).length;
+  $("generate-btn").disabled = chosen === 0;
+  $("generate-note").textContent = !topics.length ? "Every topic already has a lesson."
+    : chosen ? `${chosen} of ${topics.length} topics chosen. The AI drafts one lesson per topic for your review.`
+      : "Tick at least one topic.";
+}
+function changeChoice(e) {
+  if (e.target.id === "all") for (const t of openTopics($("units"))) t.checked = e.target.checked;
+  if (e.target.matches("[data-unit]")) for (const t of openTopics(e.target.closest(".su-unit"))) t.checked = e.target.checked;
+  showChoice();
+}
+
+async function loadOptions(id) {
+  const o = await api.get(`/api/teacher/courses/${id}/lesson-options`);
+  $("method").value = o.method;
+  $("quiz-count").value = o.quiz_questions;
+  $("quiz-level").value = o.quiz_level;
 }
 
 async function loadTopics() {
@@ -74,6 +103,7 @@ async function loadTopics() {
   if (!id) return;
   try {
     renderTopics(await api.get(`/api/teacher/courses/${id}/topics`));
+    await loadOptions(id);
   } catch (err) {
     pageError(err);
   }
@@ -129,10 +159,15 @@ async function extract() {
 
 async function generate() {
   pageError(null);
+  const quiz = Number($("quiz-count").value);
+  if (!Number.isInteger(quiz) || quiz < 1 || quiz > 10) return pageError("Choose 1 to 10 quiz questions per lesson.");
   const button = $("generate-btn");
   button.disabled = true;
   try {
-    const job = await api.post(`/api/teacher/courses/${courseId()}/generate`);
+    const job = await api.post(`/api/teacher/courses/${courseId()}/generate`, {
+      topic_ids: openTopics($("units")).filter((t) => t.checked).map((t) => Number(t.dataset.topic)),
+      options: { method: $("method").value, quiz_questions: quiz, quiz_level: $("quiz-level").value },
+    });
     window.location.href = urlFor("aiProgress", { job: job.id });
   } catch (err) {
     pageError(err);
@@ -164,5 +199,7 @@ if (user) {
   $("paste").addEventListener("input", () => { if ($("paste").value.trim() && chosenFile) setFile(null); });
   $("extract-btn").addEventListener("click", extract);
   $("generate-btn").addEventListener("click", generate);
+  $("units").addEventListener("change", changeChoice);
+  $("all").addEventListener("change", changeChoice);
   loadCourses();
 }

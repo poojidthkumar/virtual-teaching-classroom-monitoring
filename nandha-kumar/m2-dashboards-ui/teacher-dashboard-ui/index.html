@@ -19,7 +19,6 @@
         <a class="lx-btn td-hero-link" id="hero-review">Review lessons</a>
       </div>
     </div>
-    <div class="lx-ring" id="approved-ring" role="img" aria-label="Lessons approved"><span><b id="approved-percent">&ndash;</b><small>approved</small></span></div>
     <img class="lx-hero-teacher" src="/ui/student/student-lesson-view/img/teacher-male.webp" width="960" height="540" alt="">
   </header>
 
@@ -30,13 +29,7 @@
     <div class="lx-card lx-stat td-stat" data-tone="indigo"><span class="lx-tile"><i class="lx-i" data-icon="book"></i></span><span class="lx-stat-label">Courses</span><span class="lx-stat-value" id="stat-courses">&ndash;</span><span class="lx-muted lx-regular td-sub" id="stat-courses-sub"></span></div>
     <div class="lx-card lx-stat td-stat td-stat-warn" data-tone="amber"><span class="lx-tile"><i class="lx-i" data-icon="clock"></i></span><span class="lx-stat-label">Pending approvals</span><span class="lx-stat-value" id="stat-pending">&ndash;</span><span class="lx-muted lx-regular td-sub">Draft or submitted lessons</span></div>
     <div class="lx-card lx-stat td-stat td-stat-ok" data-tone="green"><span class="lx-tile"><i class="lx-i" data-icon="check"></i></span><span class="lx-stat-label">Approved lessons</span><span class="lx-stat-value" id="stat-approved">&ndash;</span><span class="lx-muted lx-regular td-sub">Visible to students</span></div>
-    <div class="lx-card lx-stat td-stat" data-tone="violet"><span class="lx-tile"><i class="lx-i" data-icon="topics"></i></span><span class="lx-stat-label">Topics</span><span class="lx-stat-value" id="stat-topics">&ndash;</span><span class="lx-muted lx-regular td-sub" id="stat-lessons-sub"></span></div>
-  </section>
-
-  <!-- How far the lessons are: topics, drafts, approved -->
-  <section class="lx-card td-flow" aria-labelledby="flow-title">
-    <h2 class="td-flow-title" id="flow-title">From syllabus to students</h2>
-    <ol id="flow"></ol>
+    <div class="lx-card lx-stat td-stat" data-tone="violet"><span class="lx-tile"><i class="lx-i" data-icon="people"></i></span><span class="lx-stat-label">Students enrolled</span><span class="lx-stat-value" id="stat-students">&ndash;</span><span class="lx-muted lx-regular td-sub">In all your courses</span></div>
   </section>
 
   <div class="td-layout">
@@ -50,10 +43,6 @@
           <input class="lx-input" id="course-name" maxlength="150" placeholder="Operating Systems" aria-describedby="course-name-error">
           <div class="lx-field-error" id="course-name-error"></div>
         </div>
-        <div class="lx-field">
-          <label class="lx-label" for="course-desc">Description (optional)</label>
-          <input class="lx-input" id="course-desc" maxlength="2000" placeholder="Semester 5, Computer Engineering">
-        </div>
         <div class="lx-row">
           <button class="lx-btn lx-btn-primary lx-btn-sm" type="submit" id="course-save">Create course</button>
           <button class="lx-btn lx-btn-secondary lx-btn-sm" type="button" id="course-cancel">Cancel</button>
@@ -65,7 +54,7 @@
       <div class="lx-table-wrap">
         <table class="lx-table" id="courses-table" hidden>
           <thead>
-            <tr><th>Course</th><th>Syllabus</th><th>Topics</th><th>Lessons</th><th>Review progress</th></tr>
+            <tr><th>Course</th><th>Syllabus</th><th>Topics</th><th>Lessons</th><th>Students</th><th aria-label="Remove"></th></tr>
           </thead>
           <tbody id="courses-body"></tbody>
         </table>

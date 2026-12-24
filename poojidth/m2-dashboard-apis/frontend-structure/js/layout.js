@@ -48,12 +48,26 @@ function setupCounters(main) {
   }
 }
 
-/* On small screens the sidebar is a drawer opened by the menu button. */
+/* The menu button hides the sidebar on large screens. On small screens it opens it as a drawer. */
 function setupDrawer(app, main) {
   const button = app.querySelector("#lx-menu");
   const sidebar = app.querySelector("#lx-sidebar");
   const scrim = app.querySelector(".lx-scrim");
   const isOpen = () => app.classList.contains("lx-menu-open");
+  const wide = window.matchMedia("(min-width: 901px)");
+  const CLOSED = "learnx.sidebar-closed";
+
+  function setClosed(closed) {
+    app.classList.toggle("lx-side-closed", closed);
+    if (wide.matches) button.setAttribute("aria-expanded", String(!closed));
+    button.setAttribute("aria-label", closed ? "Show menu" : "Hide menu");
+    try { localStorage.setItem(CLOSED, closed ? "1" : ""); } catch { /* private window */ }
+  }
+  if (wide.matches) {
+    let closed = false;
+    try { closed = localStorage.getItem(CLOSED) === "1"; } catch { /* private window */ }
+    setClosed(closed);
+  }
 
   function setOpen(open) {
     app.classList.toggle("lx-menu-open", open);
@@ -65,13 +79,15 @@ function setupDrawer(app, main) {
     if (open) (sidebar.querySelector('[aria-current="page"]') || sidebar.querySelector("a"))?.focus();
   }
 
-  button.addEventListener("click", () => setOpen(!isOpen()));
+  button.addEventListener("click", () => {
+    if (wide.matches) setClosed(!app.classList.contains("lx-side-closed")); else setOpen(!isOpen());
+  });
   scrim.addEventListener("click", () => setOpen(false));
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && isOpen()) { setOpen(false); button.focus(); }
   });
   // Leaving the small-screen layout must not leave the page inert.
-  window.matchMedia("(min-width: 901px)").addEventListener("change", (e) => { if (e.matches) setOpen(false); });
+  wide.addEventListener("change", (e) => { if (e.matches) setOpen(false); });
   // A page restored with the Back button starts with the drawer closed.
   window.addEventListener("pageshow", (e) => { if (e.persisted) setOpen(false); });
 }

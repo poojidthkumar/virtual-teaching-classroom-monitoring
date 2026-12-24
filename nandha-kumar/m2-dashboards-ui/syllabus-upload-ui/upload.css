@@ -16,3 +16,14 @@
 .su-unit li .lx-badge { margin-left: 6px; }
 .su-generate { margin-top: 14px; padding: 14px; border-radius: var(--lx-radius-sm); background: var(--lx-success-50); }
 @media (max-width: 1100px) { .su-layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* Choice of units and topics, and how the AI teaches */
+.su-layout input[type="checkbox"] { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--lx-indigo-600); }
+.su-all { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer; }
+.su-unit summary { align-items: center; }
+.su-unit summary b { flex: 1; }
+.su-unit ul { list-style: none; padding-left: 14px; }
+.su-unit li { display: flex; align-items: center; }
+.su-unit li label { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 30px; cursor: pointer; }
+.su-options { display: grid; grid-template-columns: 1.6fr 1fr 1fr; align-items: end; gap: 12px; }
+@media (max-width: 560px) { .su-options { grid-template-columns: minmax(0, 1fr); } }

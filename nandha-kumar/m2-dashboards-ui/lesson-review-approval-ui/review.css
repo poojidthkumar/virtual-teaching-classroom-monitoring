@@ -42,3 +42,6 @@
 .rv-editor { scroll-margin-top: calc(var(--lx-topbar-h) + 16px); }
 @media (max-width: 560px) { .rv-script summary { padding: 8px 0; } }
 .rv-translations { margin-bottom: 16px; }
+.rv-q-head { display: flex; justify-content: space-between; align-items: center; }
+.rv-quiz > .lx-btn { margin-top: 10px; }
+.rv-remove { color: var(--lx-danger-ink); }
