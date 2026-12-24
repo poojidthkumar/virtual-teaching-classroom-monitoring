@@ -14,7 +14,7 @@ LANGUAGES = {
     "ta": ("Tamil", "\u0b80", "\u0bff", "உதாரணம்"),
     "te": ("Telugu", "\u0c00", "\u0c7f", "ఉదాహరణ"),
 }
-GROUP_SIZE = 4          # keeps each answer well inside the token limit
+GROUP_SIZE = 10          # sentences per request: free plans also count requests
 ATTEMPTS = 2
 
 _ABBREVIATION = re.compile(r"\b(?:e\.g|i\.e|etc|vs|Dr|Mr|Mrs|Ms|Prof|Fig|No)\.$", re.IGNORECASE)
@@ -112,13 +112,32 @@ def _translate_group(llm_call, group: list[str], language: str) -> list[str]:
     raise ValueError(f"Translation failed: {problem}")
 
 
-def translate_script(llm_call, script: str, language: str) -> list[dict[str, str]]:
-    """[{"source": English sentence, "text": translated sentence}, ...]"""
+def _translate_all(llm_call, sentences: list[str], language: str) -> list[str]:
+    """One request for the sentences; two smaller ones when the answer is not usable."""
+    try:
+        return _translate_group(llm_call, sentences, language)
+    except ValueError:
+        if len(sentences) < 4:
+            raise
+        half = (len(sentences) + 1) // 2
+        return _translate_all(llm_call, sentences[:half], language) + _translate_all(llm_call, sentences[half:], language)
+
+
+def translate_script(llm_call, script: str, language: str, done: dict | None = None) -> list[dict[str, str]]:
+    """[{"source": English sentence, "text": translated sentence}, ...]
+    done keeps finished parts, so a translation that was interrupted goes on where it stopped."""
     source = split_sentences(script)
     bodies = [_EXAMPLE.sub("", sentence) for sentence in source]
     translated: list[str] = []
     for start in range(0, len(bodies), GROUP_SIZE):
-        translated += _translate_group(llm_call, bodies[start:start + GROUP_SIZE], language)
+        part = bodies[start:start + GROUP_SIZE]
+        key = (language, PROMPT_VERSIONS[language], tuple(part))
+        texts = done.get(key) if done is not None else None
+        if texts is None:
+            texts = _translate_all(llm_call, part, language)
+            if done is not None:
+                done[key] = texts
+        translated += texts
     result = []
     for sentence, text in zip(source, translated):
         example = _EXAMPLE.match(sentence)

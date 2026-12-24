@@ -49,10 +49,27 @@ export async function loadQueue() {
   try {
     const data = await api.get(`/api/teacher/courses/${state.courseId}/lessons`);
     renderQueue(data.units);
+    showTranslations();
   } catch (err) {
     $("queue-loading").hidden = true;
     showError("page-alert", err);
   }
+}
+
+/* Approved lessons are translated in the background; the line disappears when all are ready. */
+let translationTimer = 0;
+async function showTranslations() {
+  clearTimeout(translationTimer);
+  const courseId = state.courseId;
+  try {
+    const t = await api.get(`/api/teacher/courses/${courseId}/translations`);
+    if (courseId !== state.courseId) return;
+    const left = t.approved * 2 - t.tamil - t.telugu;
+    $("translations").hidden = !left;
+    $("translations").textContent = `Student languages: Tamil ${t.tamil} of ${t.approved}, Telugu ${t.telugu} of ${t.approved} lessons ready. `
+      + (t.message || (t.waiting ? "The others are being prepared." : "The others are prepared when a student asks for them."));
+    if (left && t.waiting) translationTimer = setTimeout(showTranslations, 10000);
+  } catch { $("translations").hidden = true; }        // only extra information
 }
 
 /* ---------- Editor ---------- */

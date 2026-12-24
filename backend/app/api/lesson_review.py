@@ -33,6 +33,7 @@ from app.models.lesson import (
 from app.models.user import User
 from app.schemas.lesson import (
     CourseLessonsOut,
+    CourseTranslationsOut,
     LessonContent,
     LessonOut,
     LessonSummary,
@@ -43,7 +44,9 @@ from app.schemas.lesson import (
 from app.services.lesson_content import read_content
 from app.services.lesson_generation import generate_topic_package
 from app.services.llm_client import call_llm
-from app.services.teaching import queue_translations
+from app.services.teaching import stored_translation
+from app.services.translation import LANGUAGES
+from app.services.translation_queue import approved_lessons, queue_translations, translations
 
 router = APIRouter(
     prefix="/api/teacher",
@@ -112,6 +115,17 @@ def course_lessons(course_id: int, current_user: User = Depends(get_current_user
         course_id=course.id, course_name=course.course_name, counts=counts,
         units=[UnitLessons(unit_name=n, lessons=items) for n, items in units.items()],
     )
+
+
+@router.get("/courses/{course_id}/translations", response_model=CourseTranslationsOut)
+def course_translations(course_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """How many approved lessons are ready in Tamil and Telugu."""
+    course = _get_own_course(course_id, current_user, db)
+    lessons = approved_lessons(db, course.id)
+    ready = {language: sum(stored_translation(db, lesson, language) is not None for lesson in lessons) for language in LANGUAGES}
+    return CourseTranslationsOut(
+        approved=len(lessons), tamil=ready["ta"], telugu=ready["te"],
+        waiting=translations.waiting({lesson.id for lesson in lessons}), message=translations.message())
 
 
 @router.get("/lessons/{lesson_id}", response_model=LessonOut)

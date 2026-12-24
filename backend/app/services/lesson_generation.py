@@ -6,6 +6,7 @@ progress in generation_jobs (polled by M2-P03).
 """
 import json
 import logging
+import time
 from datetime import datetime, timezone
 
 from sqlalchemy import select, update
@@ -15,11 +16,13 @@ from app.models.course import Course
 from app.models.generation import JOB_ACTIVE, JOB_COMPLETED, JOB_FAILED, JOB_RUNNING, GenerationJob
 from app.models.lesson import LESSON_DRAFT, Lesson, LessonApproval, Topic
 from app.services.activities_quiz import generate_lesson_package
-from app.services.llm_client import LLMAuthError
+from app.services.llm_client import LLMAuthError, LLMBusyError, minutes
 from app.services.spoken_script import build_classroom_script
 
 logger = logging.getLogger("app.generation")
 ATTEMPTS_PER_TOPIC = 2
+MAX_WAIT_FOR_LIMIT = 12 * 3600.0      # a big course may need more than one day limit
+LOOK_AGAIN_SECONDS = 300.0
 
 
 def _now() -> datetime:
@@ -44,14 +47,33 @@ def generate_topic_package(llm_call, course_name: str, topic: Topic) -> dict:
             package["spoken_script"] = build_classroom_script(llm_call, package)
             package["objectives"] = objectives
             return package
-        except LLMAuthError:
-            raise                       # retrying cannot help
+        except (LLMAuthError, LLMBusyError):
+            raise                       # retrying at once cannot help
         except (ValueError, RuntimeError) as exc:
             last_error = exc
     raise last_error  # type: ignore[misc]
 
 
-def run_generation_job(job_id: int, llm_call) -> None:
+def _package_when_free(db, job: GenerationJob, llm_call, course_name: str, topic: Topic, sleep) -> dict:
+    """The lesson package. When the AI limit is reached, wait and go on instead of failing the topic."""
+    waited = 0.0
+    while True:
+        try:
+            return generate_topic_package(llm_call, course_name, topic)
+        except LLMBusyError as exc:
+            if waited >= MAX_WAIT_FOR_LIMIT:
+                raise
+            pause = min(exc.wait, LOOK_AGAIN_SECONDS)
+            waited += pause
+            note = f" (AI limit reached, goes on in about {minutes(exc.wait)})"
+            job.current_topic = topic.topic_name[:200 - len(note)] + note
+            db.commit()
+            sleep(pause)
+            job.current_topic = topic.topic_name[:200]
+            db.commit()
+
+
+def run_generation_job(job_id: int, llm_call, sleep=time.sleep) -> None:
     """Background task: generate one draft lesson per topic that has none."""
     with SessionLocal() as db:
         job = db.get(GenerationJob, job_id)
@@ -68,7 +90,7 @@ def run_generation_job(job_id: int, llm_call) -> None:
             job.current_topic = topic.topic_name[:200]
             db.commit()
             try:
-                package = generate_topic_package(llm_call, course.course_name, topic)
+                package = _package_when_free(db, job, llm_call, course.course_name, topic, sleep)
             except LLMAuthError as exc:   # a rejected key fails every topic: stop now
                 job.failed_topics = len(topics) - job.done_topics
                 job.error = str(exc)

@@ -23,6 +23,8 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.db.base import Base  # noqa: E402
+from app.services.llm_client import forget_limits  # noqa: E402
+from app.services.translation_queue import translations  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models.user import User  # noqa: E402
@@ -34,6 +36,8 @@ ADMIN_PASSWORD = "Admin#12345"
 
 @pytest.fixture(autouse=True)
 def fresh_database():
+    translations.reset()
+    forget_limits()
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     yield
