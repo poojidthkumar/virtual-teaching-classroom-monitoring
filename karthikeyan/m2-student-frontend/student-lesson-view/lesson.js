@@ -19,7 +19,7 @@ const $ = (id) => document.getElementById(id);
 const TEACHERS = { hologram: "male", male: "male", female: "female", photo: "male" };
 const FIRST_TEACHER = "hologram";
 /* lines: what the teacher says ({ kind, source: English, text }); sentences: the text in the chosen language. */
-const page = { course: null, lesson: null, language: "en", character: FIRST_TEACHER, panel: true, lines: [], sentences: [], sections: [], translations: new Map(), shownIndex: -1, opening: 0 };
+const page = { course: null, lesson: null, language: "en", wanted: "en", character: FIRST_TEACHER, panel: true, lines: [], sentences: [], sections: [], translations: new Map(), shownIndex: -1, opening: 0 };
 let teacher = null;       // the 3D teacher, once it has loaded
 let resumeAfterDoubt = false;
 const visuals = createVisuals($("visual"), { reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });
@@ -221,39 +221,61 @@ function loadScript(translated, index = 0) {
   const at = lessons.findIndex((l) => l.id === lesson.id);
   video.load({ title: lesson.lesson_title, sentences: page.sentences, sections: page.sections, language: page.language,
     hasPrev: at > 0, hasNext: at < lessons.length - 1, hasQuiz: lesson.content.quiz.length > 0 });
+  if (page.wanted !== page.language) video.showLanguage(page.wanted);
   player.load(page.sentences, { kinds: page.lines.map((line) => line.kind), language: page.language, index });
 }
 
+/* The translation, or { ready: false, message } while the server still prepares it. */
+async function askTranslation(lesson, language) {
+  const id = `${lesson.id}:${language}`;
+  if (!page.translations.has(id)) {
+    const answer = await api.get(`/api/student/lessons/${lesson.id}/translation?language=${language}`);
+    if (!answer.ready) return answer;
+    page.translations.set(id, answer.sentences);
+    if (page.lesson === lesson) serverVoice.addLanguage(language);
+  }
+  return { ready: true, sentences: page.translations.get(id) };
+}
+
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+const ASK_AGAIN_MS = 8000;
+
 /* Fetch both translations quietly after a lesson opens, so changing the language takes no time. */
 async function prepareLanguages(lesson) {
-  for (const language of ["ta", "te"]) {
-    const id = `${lesson.id}:${language}`;
-    if (page.lesson !== lesson) return;
-    try {
-      if (!page.translations.has(id)) page.translations.set(id, (await api.get(`/api/student/lessons/${lesson.id}/translation?language=${language}`)).sentences);
-      if (page.lesson !== lesson) return;
-      serverVoice.addLanguage(language);
-      const { index, gender } = player.state;
-      if (language !== page.language) serverVoice.prepare({ index, count: index + 1, language, gender });
-    } catch { return; }                               // asked for again when the student chooses the language
+  const missing = new Set(["ta", "te"]);
+  while (missing.size && page.lesson === lesson) {
+    for (const language of [...missing]) {
+      try {
+        const { ready } = await askTranslation(lesson, language);
+        if (page.lesson !== lesson) return;
+        if (!ready) continue;
+        missing.delete(language);
+        const { index, gender } = player.state;
+        if (language !== page.language) serverVoice.prepare({ index, count: index + 1, language, gender });
+      } catch { missing.delete(language); }           // asked for again when the student chooses the language
+    }
+    if (missing.size) await pause(ASK_AGAIN_MS * 2);
   }
 }
 
-async function getTranslation(lesson, language) {
-  const id = `${lesson.id}:${language}`;
-  if (!page.translations.has(id)) {
-    const wait = `Translating the lesson into ${ENGLISH_NAMES[language]}. The first time can take a minute.`;
-    video.notice(wait);
-    $("language-note").textContent = wait;
-    $("language-note").hidden = false;
-    try {
-      page.translations.set(id, (await api.get(`/api/student/lessons/${lesson.id}/translation?language=${language}`)).sentences);
-    } finally {
-      video.notice("");
-      $("language-note").hidden = true;
-    }
+function tellAboutLanguage(text, seconds = 0) {
+  $("language-note").textContent = text;
+  $("language-note").hidden = !text;
+  video.notice(text, seconds);
+}
+
+/* The chosen language is not ready yet: the lesson goes on in the present one, and
+ * changes by itself as soon as the translation is there. */
+async function waitForLanguage(lesson, language) {
+  const present = ENGLISH_NAMES[page.language];
+  while (true) {
+    const answer = await askTranslation(lesson, language);
+    if (page.lesson !== lesson || page.wanted !== language) return null;      // the student chose something else
+    if (answer.ready) { tellAboutLanguage(""); return answer.sentences; }
+    tellAboutLanguage(`${answer.message} The lesson goes on in ${present} and changes to ${ENGLISH_NAMES[language]} by itself.`);
+    await pause(ASK_AGAIN_MS);
+    if (page.lesson !== lesson || page.wanted !== language) return null;
   }
-  return page.translations.get(id);
 }
 
 /* Without a voice for the language the lesson still plays, with captions. */
@@ -269,6 +291,7 @@ function setCharacter(character) {
 
 /* The student always sees why the teacher sounds different, or is silent. */
 function tellAboutVoice() {
+  if (page.wanted !== page.language) return;          // the note says when the language is ready
   const { source, playing, voice, voiceAvailable } = player.state;
   page.toldSource = playing ? source : "";       // told once, not for every line
   if (!voice || (playing ? source === "server" || !source : voiceAvailable)) { $("language-note").hidden = true; return; }
@@ -285,29 +308,42 @@ function tellAboutVoice() {
   video.notice(text, 7);
 }
 
-async function setLanguage(language) {
-  const { lesson } = page;
+function useLanguage(language, translated) {
   const wasPlaying = player.state.playing;
   const index = player.state.ended ? 0 : player.state.index;
-  if (language === page.language || !lesson) return;
-  // With the translation at hand the change happens in this very moment.
-  const ready = language === "en" || page.translations.has(`${lesson.id}:${language}`);
-  if (!ready) player.pause();
+  page.language = language;
+  loadScript(translated, index);
+  tellAboutVoice();
+  if (wasPlaying) player.play();
+}
+
+async function setLanguage(language) {
+  const { lesson } = page;
+  if (!lesson) return;
+  page.wanted = language;
+  showLanguage(language);
+  showError("");
+  try { localStorage.setItem("learnx.language", language); } catch { /* private window */ }
+  if (language === page.language) { tellAboutLanguage(""); return; }
   try {
-    const translated = language === "en" ? null : ready ? page.translations.get(`${lesson.id}:${language}`) : await getTranslation(lesson, language);
-    if (page.lesson !== lesson) return;               // the student moved to another lesson meanwhile
-    page.language = language;
-    showError("");
-    loadScript(translated, index);
-    try { localStorage.setItem("learnx.language", language); } catch { /* private window */ }
-    tellAboutVoice();
-    if (wasPlaying) player.play();
+    // With the translation at hand the change happens in this very moment.
+    const ready = language === "en" ? null : page.translations.get(`${lesson.id}:${language}`);
+    if (language === "en" || ready) { tellAboutLanguage(""); useLanguage(language, ready); return; }
+    tellAboutLanguage(`The ${ENGLISH_NAMES[language]} lesson is being prepared. The lesson goes on in ${ENGLISH_NAMES[page.language]} until then.`);
+    const translated = await waitForLanguage(lesson, language);
+    if (translated) useLanguage(language, translated);
   } catch (err) {
+    if (page.lesson !== lesson || page.wanted !== language) return;
+    page.wanted = page.language;
+    tellAboutLanguage("");
     showError(err);
     video.notice(err.message, 7);
-    video.showLanguage(page.language);
+    showLanguage(page.language);
   }
-  $("language").value = page.language;
+}
+function showLanguage(language) {
+  $("language").value = language;
+  video.showLanguage(language);
 }
 
 function playVideo() {
@@ -362,16 +398,13 @@ async function openLesson(id, { push = true, autoplay = false } = {}) {
     const lesson = await api.get(`/api/student/lessons/${id}`);
     if (request !== page.opening) return;            // another lesson was chosen meanwhile
     let translated = null;
-    if (page.language !== "en") {
-      try {
-        translated = await getTranslation(lesson, page.language);
-      } catch (err) {                                 // keep the lesson usable in English
-        page.language = "en";
-        $("language").value = "en";
-        showError(err);
-      }
+    if (page.wanted !== "en") {
+      // Ready translations answer at once. Otherwise the lesson opens in English and changes later.
+      const answer = await Promise.race([askTranslation(lesson, page.wanted).catch(() => null), pause(1500)]);
       if (request !== page.opening) return;
+      if (answer?.ready) translated = answer.sentences;
     }
+    page.language = translated ? page.wanted : "en";
     page.lesson = lesson;
     serverVoice.setLesson(lesson.id);
     if (translated) serverVoice.addLanguage(page.language);
@@ -383,10 +416,13 @@ async function openLesson(id, { push = true, autoplay = false } = {}) {
     $("done-badge").hidden = !lesson.completed;
     renderPractice(lesson.content);
     $("lesson").hidden = false;
+    tellAboutLanguage("");
     loadScript(translated);
     tellAboutVoice();
+    showLanguage(page.wanted);
     prepareLanguages(lesson);
     if (autoplay) player.play();
+    if (page.wanted !== page.language) setLanguage(page.wanted);
   } catch (err) {
     if (request === page.opening) showError(err);
   }
@@ -483,10 +519,11 @@ function bindEvents() {
   $("speed").addEventListener("change", () => setSpeed(Number($("speed").value)));
   try { page.language = localStorage.getItem("learnx.language") || "en"; } catch { /* private window */ }
   if (!LANGUAGES[page.language]) page.language = "en";
+  page.wanted = page.language;
   $("language").innerHTML = Object.entries(LANGUAGES).map(([code, name]) => `<option value="${code}" lang="${code}">${name}</option>`).join("");
   $("language").value = page.language;
   $("language").addEventListener("change", () => setLanguage($("language").value));
-  window.speechSynthesis?.addEventListener?.("voiceschanged", () => { if (player.state.voiceAvailable) $("language-note").hidden = true; });
+  window.speechSynthesis?.addEventListener?.("voiceschanged", () => { if (player.state.voiceAvailable && page.wanted === page.language) $("language-note").hidden = true; });
   let character = null;
   try { character = localStorage.getItem("learnx.teacher"); } catch { /* private window */ }
   setCharacter(TEACHERS[character] ? character : FIRST_TEACHER);
