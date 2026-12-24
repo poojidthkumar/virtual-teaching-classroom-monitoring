@@ -1,12 +1,12 @@
 /*
  * 3D virtual teacher for the lesson preview box (M2-K05).
- * Two cartoon teachers, a man and a woman, built from simple Three.js shapes with
- * a hologram shader. They share the same movements.
+ * Three teachers built from simple Three.js shapes: a man, a woman and the man as a
+ * figure of light ("hologram"). They share the same movements.
  *
  *   const teacher = createTeacher(canvas, { reducedMotion });
  *   teacher.setState("idle" | "speaking" | "listening");
  *   teacher.say(sentence, char, { speed, voice });   // moves the lips and picks a gesture
- *   teacher.setCharacter("male" | "female");
+ *   teacher.setCharacter("hologram" | "male" | "female");
  *   teacher.setHologram(true);   // only the teacher, on pure black, for the hologram fan
  *
  * Kept light for lab PCs: no shadows or textures, at most 30 frames a second, and
@@ -39,7 +39,7 @@ const THIN = new Set([COLORS.collar, COLORS.lips, COLORS.rose, COLORS.mouth]);
 /* Soft two-light shading, a cyan rim and moving scan lines. uFront paints the shirt front. */
 const FRAGMENT = `
   uniform vec3 uColor; uniform vec3 uSkin; uniform vec3 uButton; uniform vec3 uAccent; uniform float uTime; uniform float uFront; uniform float uRim; uniform float uHair;
-  uniform float uGloss; uniform float uCloth; uniform float uInside; uniform vec2 uGap; uniform float uReveal; uniform vec3 uScarf;
+  uniform float uGloss; uniform float uCloth; uniform float uInside; uniform vec2 uGap; uniform float uReveal; uniform vec3 uScarf; uniform float uLight;
   varying vec3 vNormalV; varying vec3 vViewPos; varying vec3 vLocal; varying float vWorldY;
   void main() {
     vec3 n = normalize(vNormalV);
@@ -89,6 +89,12 @@ const FRAGMENT = `
     float scan = 0.965 + 0.035 * sin(vWorldY * 150.0 - uTime * 5.0);
     float sweep = smoothstep(0.06, 0.0, abs(fract(vWorldY * 0.4 - uTime * 0.11) - 0.5) );
     color = color * scan + uAccent * sweep * 0.05;
+    if (uLight > 0.5) {                                                               // figure of light
+      float bright = dot(color, vec3(0.32, 0.53, 0.15));
+      vec3 light = mix(vec3(0.0, 0.07, 0.22), vec3(0.62, 0.97, 1.0), smoothstep(0.02, 0.85, bright));
+      color = mix(color, light, 0.95) * (0.84 + 0.16 * smoothstep(0.25, 0.45, abs(fract(vWorldY * 62.0 - uTime * 0.7) - 0.5) * 2.0));
+      color += uAccent * rim * 0.75;
+    }
     color += uAccent * smoothstep(0.07, 0.0, uReveal - vWorldY) * step(uReveal, 1.95) * 1.6;   // bright projection edge
     gl_FragColor = vec4(color, smoothstep(0.02, 0.42, vWorldY));   // fades into the light beam
     #include <colorspace_fragment>
@@ -103,8 +109,10 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
   const reveal = { value: 0 };           // height up to which the figure is projected
   const gap = new THREE.Vector2();       // top and bottom of the mouth opening, for the teeth
 
+  let ofLight = false;                   // the character being built is the figure of light
+
   function material(color, front = false) {
-    const id = `${color}:${front}`;
+    const id = `${color}:${front}:${ofLight}`;
     if (!materials.has(id)) {
       materials.set(id, new THREE.ShaderMaterial({
         vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true,
@@ -118,7 +126,7 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
           uHair: { value: color === COLORS.hair ? 1 : 0 },
           uGloss: { value: { [COLORS.skin]: 0.1, [COLORS.lips]: 0.2, [COLORS.rose]: 0.32, [COLORS.gold]: 0.6, [COLORS.hair]: 0.03, [COLORS.eye]: 0.5 }[color] || 0 },
           uCloth: { value: color === COLORS.shirt || color === COLORS.kurta ? 1 : 0 },
-          uInside: { value: color === COLORS.mouth ? 1 : 0 }, uGap: { value: gap },
+          uInside: { value: color === COLORS.mouth ? 1 : 0 }, uLight: { value: ofLight ? 1 : 0 }, uGap: { value: gap },
         },
       }));
     }
@@ -134,8 +142,9 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
   }
   const sphere = (r, seg = 24) => new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75));
 
-  /* ---------- A character: "male" or "female" ---------- */
+  /* ---------- A character: "hologram", "male" or "female" ---------- */
   function buildCharacter(kind) {
+  ofLight = kind === "hologram";
   const woman = kind === "female";
   const cloth = woman ? COLORS.kurta : COLORS.shirt;
   const lipColor = woman ? COLORS.rose : COLORS.lips;
