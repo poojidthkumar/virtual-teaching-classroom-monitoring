@@ -269,7 +269,7 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
     showCharacter(kind) {
       const button = $(".lv-who");
       button.innerHTML = `<img src="img/face-${kind}.webp" alt="">`;
-      button.title = kind === "male" ? "Change to the female teacher" : "Change to the male teacher";
+      button.title = { hologram: "Change to the male teacher", male: "Change to the female teacher", female: "Change to the 3D hologram teacher" }[kind];
       button.setAttribute("aria-label", button.title);
     },
     showLanguage(code) { $(".lv-pick-language").value = code; },

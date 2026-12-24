@@ -15,8 +15,11 @@ import { createVisuals, keywords } from "./visuals.js";
 import { createServerVoice } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
+/* The teachers a student can choose, and the voice of each. */
+const TEACHERS = { hologram: "male", male: "male", female: "female" };
+const FIRST_TEACHER = "hologram";
 /* lines: what the teacher says ({ kind, source: English, text }); sentences: the text in the chosen language. */
-const page = { course: null, lesson: null, language: "en", character: "male", panel: true, lines: [], sentences: [], sections: [], translations: new Map(), shownIndex: -1, opening: 0 };
+const page = { course: null, lesson: null, language: "en", character: FIRST_TEACHER, panel: true, lines: [], sentences: [], sections: [], translations: new Map(), shownIndex: -1, opening: 0 };
 let teacher = null;       // the 3D teacher, once it has loaded
 let resumeAfterDoubt = false;
 const visuals = createVisuals($("visual"), { reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });
@@ -188,7 +191,10 @@ video = createVideoPlayer({
   onDoubt: (wasPlaying) => openDoubt(wasPlaying),
   onQuiz: () => { $("quiz-card").scrollIntoView({ behavior: "smooth", block: "start" }); $("quiz").querySelector("button")?.focus({ preventScroll: true }); },
   onMode: (mode) => { if (mode !== "page") loadTeacher(); teacher?.setCentred(mode === "mini"); teacher?.setAside(mode === "popup"); visuals.setShown(mode === "popup"); },
-  onCharacter: () => setCharacter(page.character === "male" ? "female" : "male"),
+  onCharacter: () => {
+    const kinds = Object.keys(TEACHERS);
+    setCharacter(kinds[(kinds.indexOf(page.character) + 1) % kinds.length]);
+  },
 });
 function setSpeed(speed) {
   player.setSpeed(speed);
@@ -256,7 +262,7 @@ function setCharacter(character) {
   for (const b of document.querySelectorAll("[data-character]")) b.setAttribute("aria-pressed", String(b.dataset.character === character));
   $("poster").src = `img/teacher-${character}.webp`;
   teacher?.setCharacter(character);
-  player.setGender(character);
+  player.setGender(TEACHERS[character]);
   video.showCharacter?.(character);
   try { localStorage.setItem("learnx.teacher", character); } catch { /* private window */ }
 }
@@ -481,9 +487,9 @@ function bindEvents() {
   $("language").value = page.language;
   $("language").addEventListener("change", () => setLanguage($("language").value));
   window.speechSynthesis?.addEventListener?.("voiceschanged", () => { if (player.state.voiceAvailable) $("language-note").hidden = true; });
-  let character = "male";
-  try { character = localStorage.getItem("learnx.teacher") === "female" ? "female" : "male"; } catch { /* private window */ }
-  setCharacter(character);
+  let character = null;
+  try { character = localStorage.getItem("learnx.teacher"); } catch { /* private window */ }
+  setCharacter(TEACHERS[character] ? character : FIRST_TEACHER);
   for (const b of document.querySelectorAll("[data-character]")) b.addEventListener("click", () => { loadTeacher(); setCharacter(b.dataset.character); });
   $("play-btn").addEventListener("click", playVideo);
   $("voice-btn").addEventListener("click", () => player.setVoice(!player.state.voice));
