@@ -1,12 +1,13 @@
 /*
  * 3D virtual teacher for the lesson preview box (M2-K05).
  * Three teachers built from simple Three.js shapes: a man, a woman and the man as a
- * figure of light ("hologram"). They share the same movements.
+ * figure of light ("hologram"). They share the same movements. A fourth, "photo", is a
+ * still photo shown as a 3D hologram (photo-teacher.js).
  *
  *   const teacher = createTeacher(canvas, { reducedMotion });
  *   teacher.setState("idle" | "speaking" | "listening");
  *   teacher.say(sentence, char, { speed, voice });   // moves the lips and picks a gesture
- *   teacher.setCharacter("hologram" | "male" | "female");
+ *   teacher.setCharacter("hologram" | "male" | "female" | "photo");
  *   teacher.setHologram(true);   // only the teacher, on pure black, for the hologram fan
  *
  * Kept light for lab PCs: no shadows or textures, at most 30 frames a second, and
@@ -15,6 +16,7 @@
  */
 import * as THREE from "./vendor/three.learnx.min.js";
 import { gestureFor, mouthAt, REST_MOUTH } from "./speech.js";
+import { buildPhotoTeacher } from "./photo-teacher.js";
 
 const COLORS = {
   skin: 0xb0703f, hair: 0x261e24, shirt: 0x4a8df0, collar: 0x6ba6fb, button: 0xdbe9ff, accent: 0x22d3ee,
@@ -384,12 +386,25 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
   const characters = {};
   let who = null;               // the character on the stage
   function showCharacter(kind) {
-    characters[kind] ||= buildCharacter(kind);
+    characters[kind] ||= kind === "photo" ? buildPhoto() : buildCharacter(kind);
     for (const [name, c] of Object.entries(characters)) c.body.visible = name === kind;
     who = characters[kind];
     revealFrom = null;          // project the figure again from the floor
   }
   let revealFrom = null;
+  function buildPhoto() {
+    return buildPhotoTeacher({
+      renderer, scene, time, reveal, accent: COLORS.accent,
+      onReady() { revealFrom = null; refresh(); },
+      onError(err) {
+        console.info("Photo teacher not available, showing the hologram instead:", err.message);
+        const shown = who === characters.photo;
+        characters.photo = buildCharacter("hologram");
+        characters.photo.body.visible = shown;
+        if (shown) { showCharacter("photo"); refresh(); }
+      },
+    });
+  }
 
   /* Hand shapes: bend of the index, middle, ring and little finger, and of the thumb (0 = straight) */
   const HANDS = {
@@ -580,8 +595,8 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
     const wave = active === "greet" && age < 2.4 ? Math.sin(age * 9) * 0.32 : active === "no" && age < 2 ? Math.sin(age * 8) * 0.25 : 0;
     const rightPose = active === "count" ? [...r.slice(0, 6), String(gesture.count || 1)] : r;
     const live = speaking ? 1 : 0;
-    moveArm(right, rightPose, { shoulder: -0.03 * beat * live, elbow: sway + 0.13 * beat * live, wrist: 0.16 * beat * live, wave, fingers: 0.05 * Math.sin(t * 1.7) }, seconds);
-    moveArm(left, l, { shoulder: -0.02 * beat * live, elbow: -sway + 0.09 * beat * live, wrist: 0.12 * beat * live, wave: 0, fingers: 0.05 * Math.sin(t * 1.4 + 1) }, seconds);
+    if (right) moveArm(right, rightPose, { shoulder: -0.03 * beat * live, elbow: sway + 0.13 * beat * live, wrist: 0.16 * beat * live, wave, fingers: 0.05 * Math.sin(t * 1.7) }, seconds);
+    if (left) moveArm(left, l, { shoulder: -0.02 * beat * live, elbow: -sway + 0.09 * beat * live, wrist: 0.12 * beat * live, wave: 0, fingers: 0.05 * Math.sin(t * 1.4 + 1) }, seconds);
 
     /* Body: breathing and a slow change of weight */
     const breathe = Math.sin(t * 1.5);
@@ -611,6 +626,8 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
     }
     const lift = listening || active === "question" ? 0.013 : speaking ? 0.008 * beat : 0;
     for (const brow of brows) brow.position.y += (0.295 + lift - brow.position.y) * ease(12);
+
+    who.update?.(t);
 
     // Projection effect: the figure is drawn from the floor upwards in under a second.
     if (revealFrom === null) revealFrom = t;

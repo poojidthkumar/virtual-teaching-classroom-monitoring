@@ -6,6 +6,7 @@ opens the first unfinished one; without a course it continues from the student d
 | File | Task | Purpose |
 |---|---|---|
 | `teacher3d.js`, `vendor/` | M2-K05 | 3D virtual teacher (Three.js, bundled in the repository, works offline) |
+| `photo-teacher.js` | M2-K05 | The photo teacher: a still photo shown as a 3D hologram |
 | `speech.js` | M2-K05 | Mouth shapes from the words, and a gesture that fits each sentence |
 | `img/` | M2-K05 | Still pictures of the teachers, shown first and on computers without WebGL |
 | `voice.js` | M2-K08 | Fetches the teacher's voice before it is needed |
@@ -33,7 +34,9 @@ opens the first unfinished one; without a course it continues from the student d
   when it is spoken, and important words get a yellow marker. On a slow computer the picture lowers its own detail.
 - **3D Hologram, Boy or Girl teacher:** the buttons on the page and in the player change the 3D character and the voice
   together, also while speaking. The hologram is shown first and uses the male voice; the student's choice is remembered.
-  All three are drawn characters with the same lips and gestures. No photo of a real person is animated.
+  These three are drawn characters with the same lips and gestures.
+- **Photo teacher:** a fourth choice shows a still photo as a 3D hologram that turns slowly. The face is never animated,
+  so the voice and the words on the screen teach the lesson. If the photo cannot be loaded, the drawn hologram is shown.
 - **Animated pictures:** the scene is chosen from words in the approved English sentence and changes inside a long
   sentence. The same scene never comes twice in a row. Without a match, a map of the main words is shown. They are
   general illustrations drawn in the browser, not recorded or AI-generated videos.

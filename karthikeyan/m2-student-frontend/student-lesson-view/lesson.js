@@ -16,7 +16,7 @@ import { createServerVoice } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
 /* The teachers a student can choose, and the voice of each. */
-const TEACHERS = { hologram: "male", male: "male", female: "female" };
+const TEACHERS = { hologram: "male", male: "male", female: "female", photo: "male" };
 const FIRST_TEACHER = "hologram";
 /* lines: what the teacher says ({ kind, source: English, text }); sentences: the text in the chosen language. */
 const page = { course: null, lesson: null, language: "en", character: FIRST_TEACHER, panel: true, lines: [], sentences: [], sections: [], translations: new Map(), shownIndex: -1, opening: 0 };
