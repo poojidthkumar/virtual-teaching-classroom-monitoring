@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     log_file: str = "logs/app.log"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
+    # Anybody may create a teacher or student account through the API. Only for
+    # development: online, accounts are made with app.scripts.manage_user.
+    allow_registration: bool | None = None
 
     # Database: SQLite by default. For MySQL, only DATABASE_URL needs to change.
     database_url: str = "sqlite:///./dev.sqlite3"
@@ -36,6 +39,23 @@ class Settings(BaseSettings):
     db_max_overflow: int = 10
     db_pool_recycle: int = 1800  # seconds
     db_echo: bool = False
+
+    @property
+    def is_development(self) -> bool:
+        return self.app_env == "development"
+
+    @property
+    def registration_open(self) -> bool:
+        return self.is_development if self.allow_registration is None else self.allow_registration
+
+    def check_online(self) -> None:
+        """Refuse to start online with settings that are only safe on a developer's computer."""
+        if self.is_development:
+            return
+        if self.secret_key == "change_me" or len(self.secret_key) < 32:
+            raise RuntimeError("SECRET_KEY must be a random value of at least 32 characters outside development")
+        if self.debug:
+            raise RuntimeError("DEBUG must be false outside development")
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE, env_file_encoding="utf-8", extra="ignore"

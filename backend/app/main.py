@@ -24,6 +24,7 @@ from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging_config import setup_logging
 from app.core.middleware import REQUEST_ID_HEADER, register_request_middleware
+from app.core.security_headers import register_security_headers
 from app.db.base import Base
 from app.db.session import engine, get_db
 from app.frontend import mount_frontend
@@ -38,8 +39,7 @@ logger = logging.getLogger("app")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    if settings.app_env != "development" and settings.secret_key == "change_me":
-        raise RuntimeError("SECRET_KEY must be changed outside development")
+    settings.check_online()
     # Development: create missing tables on startup.
     # Keep the models aligned with the team's database DDL.
     Base.metadata.create_all(bind=engine)
@@ -57,13 +57,18 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     version="0.1.0",
-    debug=settings.debug,
+    debug=settings.debug and settings.is_development,
     lifespan=lifespan,
+    # The API description is a tool for developers, not for visitors.
+    docs_url="/docs" if settings.is_development else None,
+    redoc_url="/redoc" if settings.is_development else None,
+    openapi_url="/openapi.json" if settings.is_development else None,
 )
 
 # Order matters: the request middleware is added first so that CORS wraps it
 # and CORS headers are also present on error responses.
 register_request_middleware(app)
+register_security_headers(app, https=not settings.is_development)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in settings.allowed_origins.split(",") if o.strip()],
@@ -101,7 +106,7 @@ def health_db(db: Session = Depends(get_db)):
     return {"status": "ok", "database": db.get_bind().dialect.name}
 
 
-if settings.app_env == "development":
+if settings.is_development:
 
     @app.get("/debug/error", include_in_schema=False)
     def debug_error():

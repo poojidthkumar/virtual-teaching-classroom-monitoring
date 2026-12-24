@@ -22,6 +22,7 @@ os.environ["LLM_API_KEY"] = ""  # tests never call a real LLM; generation tests 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.core.login_limit import login_limit  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.services.llm_client import forget_limits  # noqa: E402
 from app.services.translation_queue import translations  # noqa: E402
@@ -36,6 +37,7 @@ ADMIN_PASSWORD = "Admin#12345"
 
 @pytest.fixture(autouse=True)
 def fresh_database():
+    login_limit.reset()
     translations.reset()
     forget_limits()
     Base.metadata.drop_all(bind=engine)
