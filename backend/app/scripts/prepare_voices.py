@@ -1,8 +1,8 @@
 """Make the teacher's voice for every approved lesson and store it in media/speech.
 
-The online voice service often refuses requests from hosting companies. Run this
-on a normal computer and copy the folder to the server: the server then finds
-every sentence in its store and does not need the voice service.
+For a demo with weak internet, or a server that the voice service refuses: run this
+beforehand (and copy the folder to the server, if it is another computer). It then finds
+every sentence in the store and does not need the voice service.
 
 Run from the backend folder:
     python -m app.scripts.prepare_voices                       (all languages, both voices)

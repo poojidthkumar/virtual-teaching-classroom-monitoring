@@ -102,3 +102,19 @@ def test_voices_are_prepared_once(client, tokens):
         done = len(calls)
         assert first[1] == 1 and again == (1, 0)                    # only the failed one is made again
         assert prepare(db, ["en"], ["male"], synth, pause=lambda _: None) == (0, 0) and len(calls) == done
+
+
+def test_go_online_is_never_open_to_everybody(monkeypatch, capsys):
+    from app.scripts import go_online
+    assert go_online.check_emails(["Guide@Gmail.com"]) == ["guide@gmail.com"]
+    for pattern in ("*@gmail.com", "@gmail.com", "guide"):
+        assert go_online.main([pattern]) == 1
+    with pytest.raises(SystemExit):
+        go_online.main([])                                     # no email, no address
+    command = go_online.tunnel_command("cloudflared", 8000, ["a@b.com", "c@d.com"])
+    assert command[-4:] == ["--allowed-mail", "a@b.com", "--allowed-mail", "c@d.com"]
+    env = go_online.safe_environment({"SECRET_KEY": "change_me", "DEBUG": "true"})
+    online(secret_key=env["SECRET_KEY"], debug=env["DEBUG"]).check_online()
+    assert go_online.version_of("cloudflared version 2026.9.2 (built)") < go_online.MIN_CLOUDFLARED
+    monkeypatch.setattr("shutil.which", lambda _: None)
+    assert go_online.main(["a@b.com"]) == 1 and "not installed" in capsys.readouterr().out
