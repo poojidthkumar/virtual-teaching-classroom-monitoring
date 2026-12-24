@@ -8,10 +8,10 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | Status | Count |
 |---|---|
 | Completed | 9 |
-| Under Review | 0 |
+| Under Review | 6 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 39 |
+| Not Started | 33 |
 | **Total** | **48** |
 
 ## How to update (after every task)
@@ -43,12 +43,12 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 
 | # | Task ID | Planned | Task | Status | Done on | Evidence |
 |---|---|---|---|---|---|---|
-| 10 | M2-N01 | 18-12 | Finalize UI wireframes & CSS design system for all 10 LearnX screens | Not Started |  |  |
-| 11 | M2-N02 | 21-12 | Build Teacher Dashboard overview UI (stats cards, course list & alerts panel) | Not Started |  |  |
-| 12 | M2-N03 | 22-12 | Build Syllabus Upload UI screen with drag-and-drop zone & topic paste box | Not Started |  |  |
-| 13 | M2-N04 | 23-12 | Build AI Generation Progress checklist UI (Read -> Topics -> Explanations) | Not Started |  |  |
-| 14 | M2-N05 | 24-12 | Build Lesson Review & Approval screen (unit sidebar + editable lesson form) | Not Started |  |  |
-| 15 | M2-N06 | 25-12 | Wire Approve & Publish, Regenerate & Reject buttons to backend APIs | Not Started |  |  |
+| 10 | M2-N01 | 18-12 | Finalize UI wireframes & CSS design system for all 10 LearnX screens | Under Review | 21-12 | m2-dashboards-ui/wireframes-and-design-system/, evidence/M2-N01-styleguide.png, M2-N01-ui-upgrade-drawer.png, M2-N01-ui-upgrade-entrance.png, M2-N01-ui-upgrade-hover.png, M2-N01-ui-upgrade-mobile-before-after.png, M2-N01-ui-upgrade-skeleton-glass.png; implemented by Poojidth |
+| 11 | M2-N02 | 21-12 | Build Teacher Dashboard overview UI (stats cards, course list & alerts panel) | Under Review | 21-12 | m2-dashboards-ui/teacher-dashboard-ui/, evidence/M2-N02-teacher-dashboard.png, M2-N02-new-course.png; implemented by Poojidth |
+| 12 | M2-N03 | 22-12 | Build Syllabus Upload UI screen with drag-and-drop zone & topic paste box | Under Review | 21-12 | m2-dashboards-ui/syllabus-upload-ui/, evidence/M2-N03-upload-ready.png, M2-N03-topics-extracted.png; implemented by Poojidth |
+| 13 | M2-N04 | 23-12 | Build AI Generation Progress checklist UI (Read -> Topics -> Explanations) | Under Review | 21-12 | m2-dashboards-ui/ai-progress-ui/, evidence/M2-N04-progress-running.png, M2-N04-progress-done.png; implemented by Poojidth |
+| 14 | M2-N05 | 24-12 | Build Lesson Review & Approval screen (unit sidebar + editable lesson form) | Under Review | 21-12 | m2-dashboards-ui/lesson-review-approval-ui/, evidence/M2-N05-review-editor.png; implemented by Poojidth |
+| 15 | M2-N06 | 25-12 | Wire Approve & Publish, Regenerate & Reject buttons to backend APIs | Under Review | 21-12 | m2-dashboards-ui/lesson-review-approval-ui/actions.js, evidence/M2-N06-approved-locked.png, M2-N06-rejected.png, M2-N06-dashboard-after-review.png; implemented by Poojidth |
 | 16 | M2-N07 | 28-12 | Build Doubt Solving modal/screen UI (mic listening wave + STT text box) | Not Started |  |  |
 | 17 | M2-N08 | 29-12 | Build Admin & Device Status screen UI (Users table, Device list & AI settings) | Not Started |  |  |
 | 18 | M2-N09 | 30-12 | Fix mobile/tablet responsive CSS issues across all dashboard layouts | Not Started |  |  |
