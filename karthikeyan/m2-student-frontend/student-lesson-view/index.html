@@ -17,6 +17,8 @@
     </div>
     <!-- Status badges (M2-K07) -->
     <div class="lx-row lv-status" role="group" aria-label="Class status">
+      <button class="lx-btn lx-btn-secondary lx-btn-sm" id="topics-btn" type="button" aria-pressed="true" title="Show or hide the list of topics">☰ Topics</button>
+      <button class="lx-btn lx-btn-secondary lx-btn-sm" id="swap-btn" type="button" title="Change the sides of the video and the topics">⇄ Swap</button>
       <span class="lx-badge lx-badge-success" id="done-badge" hidden>✓ Completed</span>
       <div class="lv-teachers" role="group" aria-label="Teacher">
         <button type="button" data-character="hologram" aria-pressed="true" title="Hologram teacher with the male voice"><img src="img/face-hologram.webp" alt="" width="30" height="30"> 3D Hologram</button>
@@ -64,6 +66,8 @@
           <button class="lx-btn lx-btn-primary lv-play" id="play-btn" type="button">▶ Play</button>
           <button class="lx-btn lx-btn-secondary" id="next-btn" type="button" aria-label="Next lesson"><span class="lv-label">Next </span>⏭</button>
           <select class="lx-select lv-speed" id="speed" aria-label="Playback speed" title="Playback speed"></select>
+          <span class="lv-timer-pick"><select class="lx-select" id="timer" aria-label="Lesson timer" title="Lesson timer: the quiz opens when the time is over"></select>
+            <input class="lx-input" id="timer-custom" type="number" min="1" max="180" value="25" aria-label="Minutes for the timer" title="Minutes" hidden></span>
           <button class="lx-btn lx-btn-secondary" id="voice-btn" type="button" aria-pressed="true">🔊<span class="lv-label"> Voice</span></button>
           <button class="lx-btn lx-btn-secondary" id="holo-btn" type="button" title="Shows only the teacher on black, for the hologram fan">✨ Hologram</button>
           <button class="lx-btn lv-doubt" id="doubt-btn" type="button" aria-expanded="false" aria-controls="doubt-panel">✋ Ask a Doubt</button>
@@ -73,7 +77,8 @@
           <strong>Lesson paused for your doubt</strong>
           <p class="lx-regular" id="doubt-at"></p>
           <div id="doubt-chat"><p class="lx-regular lx-muted">Ask your teacher in class for now. AI answers will appear here when the doubt-solving screen is added.</p></div>
-          <button class="lx-btn lx-btn-primary lx-btn-sm" id="resume-btn" type="button">▶ Resume lesson</button>
+          <button class="lx-btn lx-btn-primary lx-btn-sm" id="resume-btn" type="button">▶ Continue</button>
+          <button class="lx-btn lx-btn-secondary lx-btn-sm" id="begin-btn" type="button">↺ Begin again</button>
         </div>
       </section>
 
@@ -97,7 +102,9 @@
           <h2 id="quiz-title">Check your understanding</h2>
           <span class="lx-badge" id="quiz-score" aria-live="polite"></span>
         </div>
+        <p class="lx-alert lx-alert-success" id="quiz-note" role="status" hidden></p>
         <div id="quiz"></div>
+        <button class="lx-btn lx-btn-primary" id="quiz-next" type="button">Next lesson ⏭</button>
       </section>
     </div>
 

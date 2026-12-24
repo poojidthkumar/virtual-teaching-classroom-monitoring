@@ -68,6 +68,14 @@ The fixed phrases and the translation prompt use spoken Tamil (pechu thamizh). W
 "-கிறது" or "உள்ளது", the AI is asked once more. Raising `PROMPT_VERSIONS["ta"]` in `backend/app/services/translation.py`
 makes every stored Tamil lesson new the next time it is opened. The result still comes from an AI, so a Tamil reader should check it.
 
+## Start, timer and quiz (review corrections, 24-12-2026)
+
+- The topics stand on the left and the video on the right. "Swap" changes the sides, "Topics" hides the list; both choices are kept in the browser.
+- The start screen shows the LearnX mark with "Begin lesson", or "Continue from 0:42" and "Begin again". The place is stored on
+  the server (`lesson_positions`). The same two buttons appear after "Ask a Doubt".
+- The video shows the time left. With a lesson timer (5 to 30 minutes, or an own time) it counts down while the teacher speaks.
+- When the lesson or the timer ends, the quiz opens by itself. In hologram mode the class stays on the fan.
+
 ## Every word is spoken
 
 - The Tamil and Telugu voices skip an English word that is joined to an Indian ending: "Python-ல" was heard as "ல". `speakable()`
