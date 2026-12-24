@@ -16,9 +16,10 @@ from app.core.roles import ROLE_TEACHER
 from app.db.session import get_db
 from app.models.generation import JOB_ACTIVE, JOB_COMPLETED, JOB_FAILED, JOB_QUEUED, GenerationJob
 from app.models.lesson import Topic
+from app.models.teaching_options import TeachingOptions
 from app.models.user import User
-from app.schemas.generation import GenerationJobOut, GenerationStep
-from app.services.lesson_generation import run_generation_job, topics_without_lessons
+from app.schemas.generation import GenerateRequest, GenerationJobOut, GenerationStep, LessonOptionsIn
+from app.services.lesson_generation import options_of, run_generation_job, topics_without_lessons
 from app.services.llm_client import call_llm
 
 router = APIRouter(
@@ -63,12 +64,28 @@ def _topic_count(db: Session, course_id: int) -> int:
     return db.scalar(select(func.count(Topic.id)).where(Topic.course_id == course_id)) or 0
 
 
+def _save_options(db: Session, course_id: int, options: LessonOptionsIn) -> None:
+    saved = db.scalar(select(TeachingOptions).where(TeachingOptions.course_id == course_id))
+    if saved is None:
+        saved = TeachingOptions(course_id=course_id)
+        db.add(saved)
+    for field, value in options.model_dump().items():
+        setattr(saved, field, value)
+
+
+@router.get("/courses/{course_id}/lesson-options", response_model=LessonOptionsIn)
+def lesson_options(course_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Teaching method and quiz options last used for this course."""
+    return options_of(db, _get_own_course(course_id, current_user, db).id)
+
+
 @router.post("/courses/{course_id}/generate", response_model=GenerationJobOut, status_code=status.HTTP_202_ACCEPTED,
              responses={409: {"description": "No topics, nothing to generate, or a job is already running"},
                         503: {"description": "LLM is not configured"}})
 def start_generation(
     course_id: int,
     background: BackgroundTasks,
+    payload: GenerateRequest | None = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     llm_call=Depends(get_llm_call),
@@ -80,15 +97,22 @@ def start_generation(
         GenerationJob.course_id == course.id, GenerationJob.status.in_(JOB_ACTIVE)))
     if running is not None:
         raise HTTPException(409, f"Lesson generation is already running for this course (job {running.id})")
-    pending = len(topics_without_lessons(db, course.id))
-    if not pending:
+    payload = payload or GenerateRequest()
+    open_ids = {t.id for t in topics_without_lessons(db, course.id)}
+    if not open_ids:
         raise HTTPException(409, "Every topic in this course already has a lesson")
+    chosen = open_ids if payload.topic_ids is None else open_ids & set(payload.topic_ids)
+    if not chosen:
+        raise HTTPException(409, "The chosen topics already have lessons")
+    pending = len(chosen)
+    if payload.options is not None:
+        _save_options(db, course.id, payload.options)
 
     job = GenerationJob(course_id=course.id, teacher_id=current_user.id, status=JOB_QUEUED, total_topics=pending)
     db.add(job)
     db.commit()
     db.refresh(job)
-    background.add_task(run_generation_job, job.id, llm_call)
+    background.add_task(run_generation_job, job.id, llm_call, topic_ids=sorted(chosen))
     return job_out(job, _topic_count(db, course.id))
 
 

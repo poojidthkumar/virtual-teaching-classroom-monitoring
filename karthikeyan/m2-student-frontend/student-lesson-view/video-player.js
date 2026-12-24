@@ -56,11 +56,16 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
   const ui = document.createElement("div");
   ui.className = "lv-video";
   ui.innerHTML = `
-    <button class="lv-big" data-do="open" type="button" aria-label="Play the lesson video">${icon("play")}</button>
+    <div class="lv-start">
+      <span class="lv-mark" aria-hidden="true"><img src="/ui/design/img/logo-mark.svg" width="64" height="64" alt=""></span>
+      <div><button class="lv-big" data-do="open" type="button"></button>
+        <button class="lv-again" data-do="begin" type="button" hidden>Begin again</button></div>
+    </div>
     <span class="lv-flash" aria-hidden="true"></span>
     <p class="lv-caption" hidden></p>
     <p class="lv-notice" role="status" hidden></p>
-    <div class="lv-top"><strong></strong>
+    <div class="lv-top"><img src="/ui/design/img/logo-mark.svg" width="34" height="34" alt="LearnX"><strong></strong>
+      <span class="lv-timer" role="timer"></span>
       <button data-do="popup" type="button" aria-label="Large player" title="Large player (i)">${icon("popup")}</button>
       <button data-do="close" type="button" aria-label="Close the player" title="Close (Esc)">${icon("close")}</button></div>
     <div class="lv-end" hidden>
@@ -98,6 +103,7 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
   let hideTimer = 0;
   let noticeTimer = 0;
   let shown = "";
+  let timer = null;             // { text, low } of the student's own timer
 
   /* ---------- Places ---------- */
   function setMode(next) {
@@ -166,6 +172,7 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
   }
   const actions = {
     open: () => { setMode("popup"); player.play(); },
+    begin: () => { player.seek(0); actions.open(); },
     toggle, close,
     popup: () => setMode("popup"),
     mini: () => setMode("mini"),
@@ -232,7 +239,7 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
     seek.style.setProperty("--lv-pos", `${lesson.total ? (now / lesson.total) * 100 : 0}%`);
     const section = lesson.sections.findLast((s) => s.start <= state.index);
     // Text that changes rarely is written only when needed.
-    const signature = [mode, state.playing, state.loading, state.ended, state.voice, state.voiceAvailable, state.speed, section?.title, clock(now), captions].join("|");
+    const signature = [mode, state.playing, state.loading, state.ended, state.voice, state.voiceAvailable, state.speed, section?.title, clock(now), captions, timer?.text].join("|");
     if (signature !== shown) {
       shown = signature;
       const spoken = state.voice && state.voiceAvailable;
@@ -249,7 +256,13 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
       voice.setAttribute("aria-label", spoken ? "Turn the voice off" : "Turn the voice on");
       voice.title = state.voiceAvailable ? "Voice (m)" : "No voice is available";
       stage.classList.toggle("lv-waiting", state.loading);
-      $(".lv-time").textContent = `${clock(now)} / ${clock(lesson.total)}`;
+      const percent = lesson.total ? Math.round((now / lesson.total) * 100) : 0;
+      $(".lv-time").textContent = `${clock(now)} / ${clock(lesson.total)} · ${percent}%`;
+      $(".lv-timer").textContent = timer ? `⏱ ${timer.text}` : `⏱ ${clock((lesson.total - now) / state.speed)} left`;
+      $(".lv-timer").classList.toggle("lv-low", Boolean(timer?.low));
+      const started = now > 0 && !state.ended;
+      $(".lv-big").textContent = state.ended ? "Watch again" : started ? `Continue from ${clock(now)}` : "Begin lesson";
+      $(".lv-again").hidden = !started;
       $(".lv-chapter").textContent = section ? section.title : "";
       $(".lv-pick-speed").value = String(state.speed);
       $(".lv-end").hidden = !(state.ended && mode === "popup");
@@ -272,6 +285,7 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
       button.title = { hologram: "Change to the male teacher", male: "Change to the female teacher", female: "Change to the photo teacher", photo: "Change to the 3D hologram teacher" }[kind];
       button.setAttribute("aria-label", button.title);
     },
+    showTimer(next) { timer = next; draw(state); },
     showLanguage(code) { $(".lv-pick-language").value = code; },
     /* A short message over the video: "" hides it, seconds = 0 keeps it. */
     notice(text, seconds = 0) {

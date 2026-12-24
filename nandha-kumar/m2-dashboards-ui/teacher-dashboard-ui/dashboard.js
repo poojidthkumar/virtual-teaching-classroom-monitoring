@@ -1,9 +1,10 @@
 /*
  * Teacher Dashboard (M2-N02).
  * Data: GET /api/teacher/dashboard/summary (M2-P02).
- * "New course" uses POST /api/teacher/courses (M1-P06).
+ * "New course" and "Remove" use /api/teacher/courses (M1-P06).
  */
 import { api, ApiError } from "/ui/core/js/api.js";
+import { askConfirm } from "/ui/core/js/confirm.js";
 import { requireRole } from "/ui/core/js/auth.js";
 import { renderShell, escapeHtml } from "/ui/core/js/layout.js";
 import { urlFor } from "/ui/core/js/routes.js";
@@ -29,34 +30,10 @@ function renderStats(c) {
     ? `${c.courses_without_syllabus} without a syllabus` : "All have a syllabus";
   $("stat-pending").textContent = c.pending_approvals;
   $("stat-approved").textContent = c.approved_lessons;
-  $("stat-topics").textContent = c.topics;
-  $("stat-lessons-sub").textContent = `${c.lessons} lessons generated`;
-  const percent = c.lessons ? Math.round((c.approved_lessons * 100) / c.lessons) : 0;
-  $("approved-percent").textContent = `${percent}%`;
-  $("approved-ring").style.setProperty("--p", percent);
-  $("approved-ring").setAttribute("aria-label", `${percent}% of the lessons approved`);
+  $("stat-students").textContent = c.enrolled_students;
   $("hero-note").textContent = c.pending_approvals
     ? `${c.pending_approvals} lesson${c.pending_approvals === 1 ? " is" : "s are"} waiting for your review.`
     : "Nothing is waiting for your review.";
-  const steps = [
-    ["upload", "Topics from the syllabus", c.topics, c.topics],
-    ["spark", "Lessons written by the AI", c.lessons, c.topics],
-    ["review", "Approved by you", c.approved_lessons, c.topics],
-  ];
-  $("flow").innerHTML = steps.map(([icon, label, value, all]) => {
-    const part = all ? Math.min(100, Math.round((value * 100) / all)) : 0;
-    return `<li><i class="lx-i" data-icon="${icon}" aria-hidden="true"></i><span>${label}</span><b>${value}</b>
-      <span class="td-flow-bar" aria-hidden="true"><span style="width:${part}%"></span></span></li>`;
-  }).join("");
-}
-
-function progressCell(course) {
-  if (!course.lesson_count) return '<span class="lx-muted lx-regular">No lessons yet</span>';
-  const ok = (course.approved_count / course.lesson_count) * 100;
-  const wait = (course.pending_count / course.lesson_count) * 100;
-  return `<div class="td-progress" role="img" aria-label="${course.approved_count} approved, ${course.pending_count} waiting">
-      <span style="width:${ok}%"></span><span style="width:${wait}%"></span></div>
-    <div class="td-progress-label">${course.approved_count} approved · ${course.pending_count} waiting</div>`;
 }
 
 function renderCourses(courses) {
@@ -70,7 +47,8 @@ function renderCourses(courses) {
       <td>${SYLLABUS_BADGE[c.syllabus_status] || escapeHtml(c.syllabus_status)}</td>
       <td>${c.topic_count}</td>
       <td>${c.lesson_count}</td>
-      <td>${progressCell(c)}</td>
+      <td>${c.enrolled_count}</td>
+      <td><button class="lx-btn lx-btn-ghost lx-btn-sm td-remove" type="button" data-remove="${c.id}" data-name="${escapeHtml(c.course_name)}" data-students="${c.enrolled_count}">Remove</button></td>
     </tr>`).join("");
 }
 
@@ -119,10 +97,7 @@ function setupNewCourse() {
     const save = $("course-save");
     save.disabled = true;
     try {
-      const body = { course_name: value };
-      const desc = $("course-desc").value.trim();
-      if (desc) body.description = desc;
-      await api.post("/api/teacher/courses", body);
+      await api.post("/api/teacher/courses", { course_name: value });
       open(false);
       await load();
     } catch (err) {
@@ -134,7 +109,26 @@ function setupNewCourse() {
   });
 }
 
+async function removeCourse({ remove, name, students }) {
+  const people = Number(students) ? ` ${students} enrolled student${students === "1" ? "" : "s"} will lose it.` : "";
+  const sure = await askConfirm({
+    title: `Remove ${name}?`, text: `Its syllabus, topics and all lessons are deleted for good.${people}`,
+    word: "REMOVE", action: "Remove course", danger: true,
+  });
+  if (!sure) return;
+  try {
+    await api.del(`/api/teacher/courses/${remove}`);
+    await load();
+  } catch (err) {
+    showPageError(err);
+  }
+}
+
 function init() {
+  $("courses-body").addEventListener("click", (e) => {
+    const button = e.target.closest("[data-remove]");
+    if (button) removeCourse(button.dataset);
+  });
   setupNewCourse();
   load();
 }

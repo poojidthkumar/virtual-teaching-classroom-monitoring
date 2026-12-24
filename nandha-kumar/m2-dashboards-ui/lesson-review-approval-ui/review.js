@@ -77,7 +77,8 @@ function quizHtml(quiz) {
   const qs = quiz.length ? quiz : [{ question: "", options: ["", "", "", ""], answer: 0 }];
   return qs.map((q, i) => `
     <div class="rv-q" data-q="${i}">
-      <label class="lx-label" for="q${i}">Question ${i + 1}</label>
+      <div class="rv-q-head"><label class="lx-label" for="q${i}">Question ${i + 1}</label>
+        <button class="lx-btn lx-btn-ghost lx-btn-sm" type="button" data-drop="${i}" aria-label="Remove question ${i + 1}">Remove</button></div>
       <input class="lx-input" id="q${i}" data-field="question" value="${escapeHtml(q.question)}">
       <div class="rv-q-opts">
         ${q.options.map((o, j) => `
@@ -89,7 +90,23 @@ function quizHtml(quiz) {
     </div>`).join("");
 }
 
+const MAX_QUESTIONS = 10;
+/* The questions as they are in the form now, with empty ones. */
+const readQuiz = () => [...document.querySelectorAll(".rv-q")].map((q) => ({
+  question: q.querySelector('[data-field="question"]').value.trim(),
+  options: [...q.querySelectorAll("[data-opt]")].map((o) => o.value.trim()),
+  answer: Number((q.querySelector('input[type="radio"]:checked') || { value: 0 }).value),
+}));
+function changeQuiz(quiz) {
+  $("quiz").innerHTML = quizHtml(quiz);
+  $("add-question").disabled = quiz.length >= MAX_QUESTIONS;
+  state.dirty = true;
+  $("saved-note").textContent = "Unsaved changes";
+}
+
 function setLocked(locked) {
+  $("add-question").hidden = locked;
+  for (const b of document.querySelectorAll("[data-drop]")) b.hidden = locked;
   for (const el of $("editor").querySelectorAll("input, textarea")) el.disabled = locked;
   $("save-btn").hidden = locked;
 }
@@ -113,6 +130,7 @@ export function fillEditor(lesson) {
   $("f-ex2").value = c.examples[1] || "";
   $("f-activities").value = c.activities.join("\n");
   $("quiz").innerHTML = quizHtml(c.quiz);
+  $("add-question").disabled = c.quiz.length >= MAX_QUESTIONS;
   $("f-script").value = c.spoken_script;
   $("saved-note").textContent = `Last updated ${new Date(lesson.updated_at).toLocaleString()}`;
   showError("ed-error", null);
@@ -144,11 +162,7 @@ function confirmDiscard() {
 }
 
 export function collectForm() {
-  const quiz = [...document.querySelectorAll(".rv-q")].map((q) => ({
-    question: q.querySelector('[data-field="question"]').value.trim(),
-    options: [...q.querySelectorAll("[data-opt]")].map((o) => o.value.trim()),
-    answer: Number((q.querySelector('input[type="radio"]:checked') || { value: 0 }).value),
-  })).filter((q) => q.question || q.options.some(Boolean));
+  const quiz = readQuiz().filter((q) => q.question || q.options.some(Boolean));
   return {
     lesson_title: $("f-title").value.trim(),
     explanation: $("f-explanation").value.trim(),
@@ -226,5 +240,14 @@ if (user) {
   });
   $("editor").addEventListener("input", () => { state.dirty = true; $("saved-note").textContent = "Unsaved changes"; });
   $("save-btn").addEventListener("click", save);
+  $("add-question").addEventListener("click", () => {
+    const quiz = [...readQuiz(), { question: "", options: ["", "", "", ""], answer: 0 }];
+    changeQuiz(quiz);
+    $(`q${quiz.length - 1}`).focus();
+  });
+  $("quiz").addEventListener("click", (e) => {
+    const drop = e.target.closest("[data-drop]");
+    if (drop) changeQuiz(readQuiz().filter((_, i) => i !== Number(drop.dataset.drop)));
+  });
   loadCourses();
 }

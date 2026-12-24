@@ -1,9 +1,11 @@
 /*
  * Approve & Publish, Regenerate and Reject buttons (M2-N06).
  * APIs (M2-P05): POST /api/teacher/lessons/{id}/approve | /reject | /regenerate.
+ * Publish, Regenerate and Remove ask a security question first.
  * Unsaved edits are saved first, so the teacher approves what they see.
  */
 import { api } from "/ui/core/js/api.js";
+import { askConfirm } from "/ui/core/js/confirm.js";
 import { state, save, fillEditor, loadQueue, showError } from "./review.js";
 
 const $ = (id) => document.getElementById(id);
@@ -11,6 +13,7 @@ const $ = (id) => document.getElementById(id);
 const bar = $("actions");
 bar.insertAdjacentHTML("beforeend", `
   <span class="lx-spacer"></span>
+  <button class="lx-btn lx-btn-ghost rv-remove" id="remove-btn" type="button">Remove</button>
   <button class="lx-btn lx-btn-danger" id="reject-btn" type="button">✕ Reject</button>
   <button class="lx-btn lx-btn-secondary" id="regen-btn" type="button">🔄 Regenerate</button>
   <button class="lx-btn lx-btn-primary" id="approve-btn" type="button">✅ Approve &amp; Publish</button>
@@ -24,7 +27,7 @@ bar.insertAdjacentHTML("beforeend", `
     </div>
   </form>`);
 
-const buttons = ["approve-btn", "regen-btn", "reject-btn"].map($);
+const buttons = ["approve-btn", "regen-btn", "reject-btn", "remove-btn"].map($);
 
 function busy(on, label) {
   for (const b of buttons) b.disabled = on;
@@ -62,15 +65,46 @@ async function act(action, body, label) {
   }
 }
 
-$("approve-btn").addEventListener("click", () => act("approve", undefined, "Publishing..."));
+const lessonName = () => $("f-title").value.trim() || state.current.lesson_title;
 
-$("regen-btn").addEventListener("click", () => {
-  if (state.dirty) {
-    $("saved-note").textContent = "Regenerating replaces your unsaved edits. Click Regenerate again to continue.";
+$("approve-btn").addEventListener("click", async () => {
+  const sure = await askConfirm({
+    title: `Publish "${lessonName()}"?`, word: "PUBLISH", action: "Publish lesson",
+    text: "Have you read the explanation, the examples and the quiz answers? Students see the lesson at once, and it is locked after this.",
+  });
+  if (sure) act("approve", undefined, "Publishing...");
+});
+
+$("regen-btn").addEventListener("click", async () => {
+  const sure = await askConfirm({
+    title: `Regenerate "${lessonName()}"?`, word: "REGENERATE", action: "Regenerate",
+    text: "The AI writes this lesson again. The present text, your edits and the quiz are replaced.",
+  });
+  if (sure) act("regenerate", undefined, "The AI is rewriting this lesson...");
+});
+
+$("remove-btn").addEventListener("click", async () => {
+  const sure = await askConfirm({
+    title: `Remove "${lessonName()}"?`, word: "REMOVE", action: "Remove lesson", danger: true,
+    text: "The lesson is deleted. Its topic stays in the syllabus, so the AI can write a new lesson later.",
+  });
+  if (!sure) return;
+  busy(true, "Removing...");
+  try {
+    await api.del(`/api/teacher/lessons/${state.current.id}`);
+    state.current = null;
     state.dirty = false;
-    return;
+    $("editor").hidden = true;
+    $("pick-note").hidden = false;
+    const url = new URL(location.href);
+    url.searchParams.delete("lesson");
+    history.replaceState(null, "", url);
+    await loadQueue();
+  } catch (err) {
+    showError("ed-error", err);
+  } finally {
+    busy(false);
   }
-  act("regenerate", undefined, "The AI is rewriting this lesson...");
 });
 
 $("reject-btn").addEventListener("click", () => {

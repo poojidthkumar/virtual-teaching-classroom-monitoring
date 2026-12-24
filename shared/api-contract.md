@@ -12,7 +12,8 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | POST | /api/teacher/lessons/regenerate | Regenerate one topic | M1-G06 |
 | POST | /api/teacher/courses/{id}/syllabus | Upload PDF/DOCX/TXT or text; topics saved | M1 integration (N02-N05) |
 | GET | /api/teacher/courses/{id}/topics | Topics grouped by unit | M1 integration |
-| POST | /api/teacher/courses/{id}/generate | Start AI lesson generation job (202) | M1 integration (G03-G07) |
+| POST | /api/teacher/courses/{id}/generate | Start AI lesson generation job (202). Optional body: `topic_ids`, `options` (`method`, `quiz_questions` 1-10, `quiz_level`) | M1 integration (G03-G07) |
+| GET | /api/teacher/courses/{id}/lesson-options | Teaching method and quiz options last used for the course | M2-N03 |
 | GET | /api/teacher/generation-jobs/{job_id} | Generation progress for polling | M2-P03 |
 | GET | /api/teacher/courses/{id}/generation-jobs/latest | Latest job of a course | M2-P03 |
 | GET | /api/teacher/courses/{id}/lessons | Lessons grouped by unit, with status counts | M2-P05 |
@@ -20,14 +21,16 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | POST | /api/teacher/lessons/{id}/approve | Draft -> Approved (published, locked) | M2-P05 (M1-N07 rules) |
 | POST | /api/teacher/lessons/{id}/reject | -> Rejected with feedback | M2-P05 (M1-N07 rules) |
 | POST | /api/teacher/lessons/{id}/regenerate | Rebuild content with the AI -> Draft | M2-P05 |
+| DELETE | /api/teacher/lessons/{id} | Remove a lesson that is not published; its topic stays | M2-N06 |
 | GET | /api/student/dashboard | Enrolled courses, completion %, continue learning | M2-P04 |
-| GET | /api/student/courses/catalog | Courses with approved lessons, enrolled flag | M2-P04 / K04 |
+| GET | /api/student/courses/catalog | Courses with approved lessons, then courses in review (`coming_soon`), with `enrolled_count` | M2-P04 / K04 |
 | POST / DELETE | /api/student/courses/{id}/enroll | Enroll / leave a course | M2-P04 / K04 |
 | GET | /api/student/courses/{id}/lessons | APPROVED lessons only, by unit, with completion | M2-P04 |
 | GET | /api/student/lessons/{id} | Content of an APPROVED lesson (script, `lines` to speak, activities, quiz); records it as last opened | M2-P04 / K05 |
 | GET | /api/student/lessons/{id}/translation?language=ta\|te | Tamil or Telugu script (`ready`, `message`, `sentences`). 202 with `ready: false` while it is being prepared: ask again. 502 after three unusable AI answers | M2-K08 |
 | GET | /api/teacher/courses/{id}/translations | Approved lessons ready in Tamil and Telugu, and what is still waiting | M2-N05 |
 | GET | /api/student/lessons/{id}/speech/{index}?language=en\|ta\|te&voice=male\|female | Voice of one line: base64 MP3 and word times; 503 when the voice service is not available | M2-K08 |
+| PUT | /api/student/lessons/{id}/position | Remember the line where the student stopped | M2-K08 |
 | POST | /api/student/lessons/{id}/complete | Mark an approved lesson completed | M2-P04 |
 | POST | /api/syllabus/upload | Upload PDF/DOCX | M1-N02 |
 | POST | /api/lessons/generate | Trigger AI lesson generation | M1-G03 |

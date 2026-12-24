@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas.lesson import LessonContent
 
@@ -15,6 +15,8 @@ class StudentCourse(BaseModel):
     percent: int
     enrolled: bool
     enrolled_at: datetime | None = None
+    enrolled_count: int = 0
+    coming_soon: bool = False      # no approved lesson yet
 
 
 class ContinueLearning(BaseModel):
@@ -75,8 +77,13 @@ class StudentLessonOut(BaseModel):
     topic_name: str
     lesson_title: str
     completed: bool
+    position: int = 0             # line where the student stopped, 0 = the beginning
     content: LessonContent
     lines: list[TeachingLine]     # what the virtual teacher says, in order
+
+
+class LessonPositionIn(BaseModel):
+    line: int = Field(ge=0, le=10_000)
 
 
 class LessonTranslationOut(BaseModel):

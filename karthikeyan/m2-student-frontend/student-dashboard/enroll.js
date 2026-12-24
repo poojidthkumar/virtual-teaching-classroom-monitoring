@@ -2,7 +2,8 @@
  * Course enrollment and approved-only lessons (M2-K04).
  * - "Browse courses": GET /api/student/courses/catalog, Enroll button
  * - Enrolled cards: "Lessons" toggle lists APPROVED lessons only
- *   (GET /api/student/courses/{id}/lessons) and "Leave course"
+ *   (GET /api/student/courses/{id}/lessons)
+ * - Courses without a published lesson are shown as "Coming soon"
  */
 import { api } from "/ui/core/js/api.js";
 import { escapeHtml } from "/ui/core/js/layout.js";
@@ -15,7 +16,7 @@ async function loadCatalog() {
     const catalog = (await api.get("/api/student/courses/catalog")).filter((c) => !c.enrolled);
     $("catalog-empty").hidden = catalog.length > 0;
     $("catalog").innerHTML = catalog.map(courseCard).join("");
-    for (const card of $("catalog").querySelectorAll("[data-course]")) {
+    for (const card of $("catalog").querySelectorAll("[data-course]:not(.sd-soon)")) {
       card.querySelector("[data-actions]").innerHTML =
         `<button class="lx-btn lx-btn-primary lx-btn-sm" type="button" data-enroll="${card.dataset.course}">+ Enroll</button>`;
     }
@@ -25,11 +26,10 @@ async function loadCatalog() {
 }
 
 function addCardControls() {
-  for (const card of $("courses").querySelectorAll("[data-course]")) {
+  for (const card of $("courses").querySelectorAll("[data-course]:not(.sd-soon)")) {
     const actions = card.querySelector("[data-actions]");
     actions.insertAdjacentHTML("beforeend", `
-      <button class="lx-btn lx-btn-secondary lx-btn-sm" type="button" data-toggle="${card.dataset.course}" aria-expanded="false">Lessons ▾</button>
-      <button class="lx-btn lx-btn-ghost lx-btn-sm" type="button" data-leave="${card.dataset.course}">Leave course</button>`);
+      <button class="lx-btn lx-btn-secondary lx-btn-sm" type="button" data-toggle="${card.dataset.course}" aria-expanded="false">Lessons ▾</button>`);
     card.insertAdjacentHTML("beforeend", '<div class="sd-lessons" hidden></div>');
   }
 }
@@ -72,22 +72,12 @@ document.addEventListener("lx:student-dashboard", addCardControls);
 
 document.querySelector("main").addEventListener("click", async (e) => {
   const enroll = e.target.closest("[data-enroll]");
-  const leave = e.target.closest("[data-leave]");
   const toggle = e.target.closest("[data-toggle]");
   try {
     if (enroll) {
       enroll.disabled = true;
       enroll.textContent = "Enrolling...";
       await api.post(`/api/student/courses/${enroll.dataset.enroll}/enroll`);
-      await refresh();
-    } else if (leave) {
-      if (leave.dataset.confirm !== "1") {
-        leave.dataset.confirm = "1";
-        leave.textContent = "Click again to leave";
-        setTimeout(() => { leave.dataset.confirm = ""; leave.textContent = "Leave course"; }, 4000);
-        return;
-      }
-      await api.del(`/api/student/courses/${leave.dataset.leave}/enroll`);
       await refresh();
     } else if (toggle) {
       await toggleLessons(toggle);

@@ -124,3 +124,13 @@ def test_dashboard_counts_follow_review(client, tokens, lesson):
     client.post(url(lesson["ids"][1], "/reject"), headers=h, json={"feedback": "Needs more detail"})
     counts = client.get("/api/teacher/dashboard/summary", headers=h).json()["counts"]
     assert (counts["approved_lessons"], counts["rejected_lessons"], counts["pending_approvals"]) == (1, 1, 1)
+
+
+def test_remove_lesson(client, tokens, lesson):
+    h = auth_header(tokens["teacher"])
+    first, second, _ = lesson["ids"]
+    assert client.delete(url(first), headers=auth_header(tokens["teacher2"])).status_code == 404
+    assert client.delete(url(first), headers=h).status_code == 204
+    assert client.get(url(first), headers=h).status_code == 404
+    client.post(url(second, "/approve"), headers=h)
+    assert client.delete(url(second), headers=h).status_code == 409          # published lessons stay

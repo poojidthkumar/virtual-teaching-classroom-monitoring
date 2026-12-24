@@ -11,6 +11,7 @@ class DashboardCounts(BaseModel):
     pending_approvals: int
     approved_lessons: int
     rejected_lessons: int
+    enrolled_students: int       # different students in all courses
 
 
 class DashboardCourse(BaseModel):
@@ -21,6 +22,7 @@ class DashboardCourse(BaseModel):
     lesson_count: int
     pending_count: int
     approved_count: int
+    enrolled_count: int
     updated_at: datetime
 
 

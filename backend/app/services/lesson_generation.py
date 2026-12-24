@@ -15,9 +15,11 @@ from app.db.session import SessionLocal
 from app.models.course import Course
 from app.models.generation import JOB_ACTIVE, JOB_COMPLETED, JOB_FAILED, JOB_RUNNING, GenerationJob
 from app.models.lesson import LESSON_DRAFT, Lesson, LessonApproval, Topic
+from app.models.teaching_options import TeachingOptions
 from app.services.activities_quiz import generate_lesson_package
 from app.services.llm_client import LLMAuthError, LLMBusyError, minutes
 from app.services.spoken_script import build_classroom_script
+from app.services.teaching_methods import LessonOptions
 
 logger = logging.getLogger("app.generation")
 ATTEMPTS_PER_TOPIC = 2
@@ -36,15 +38,21 @@ def topics_without_lessons(db, course_id: int) -> list[Topic]:
     ))
 
 
-def generate_topic_package(llm_call, course_name: str, topic: Topic) -> dict:
+def options_of(db, course_id: int) -> LessonOptions:
+    """What the teacher chose for the course, or the standard options."""
+    saved = db.scalar(select(TeachingOptions).where(TeachingOptions.course_id == course_id))
+    return LessonOptions(saved.method, saved.quiz_questions, saved.quiz_level) if saved else LessonOptions()
+
+
+def generate_topic_package(llm_call, course_name: str, topic: Topic, options: LessonOptions = LessonOptions()) -> dict:
     objectives = [o.strip() for o in (topic.learning_objectives or "").split("\n") if o.strip()]
     if not objectives:
         objectives = [f"Explain {topic.topic_name} with a real-world example"]
     last_error: Exception | None = None
     for _ in range(ATTEMPTS_PER_TOPIC):
         try:
-            package = generate_lesson_package(llm_call, course_name, topic.unit_name, topic.topic_name, objectives)
-            package["spoken_script"] = build_classroom_script(llm_call, package)
+            package = generate_lesson_package(llm_call, course_name, topic.unit_name, topic.topic_name, objectives, options)
+            package["spoken_script"] = build_classroom_script(options.with_method(llm_call), package)
             package["objectives"] = objectives
             return package
         except (LLMAuthError, LLMBusyError):
@@ -54,12 +62,12 @@ def generate_topic_package(llm_call, course_name: str, topic: Topic) -> dict:
     raise last_error  # type: ignore[misc]
 
 
-def _package_when_free(db, job: GenerationJob, llm_call, course_name: str, topic: Topic, sleep) -> dict:
+def _package_when_free(db, job: GenerationJob, llm_call, course_name: str, topic: Topic, options: LessonOptions, sleep) -> dict:
     """The lesson package. When the AI limit is reached, wait and go on instead of failing the topic."""
     waited = 0.0
     while True:
         try:
-            return generate_topic_package(llm_call, course_name, topic)
+            return generate_topic_package(llm_call, course_name, topic, options)
         except LLMBusyError as exc:
             if waited >= MAX_WAIT_FOR_LIMIT:
                 raise
@@ -73,14 +81,18 @@ def _package_when_free(db, job: GenerationJob, llm_call, course_name: str, topic
             db.commit()
 
 
-def run_generation_job(job_id: int, llm_call, sleep=time.sleep) -> None:
-    """Background task: generate one draft lesson per topic that has none."""
+def run_generation_job(job_id: int, llm_call, sleep=time.sleep, topic_ids: list[int] | None = None) -> None:
+    """Background task: generate one draft lesson per topic that has none.
+    topic_ids: only these topics, when the teacher did not choose all."""
     with SessionLocal() as db:
         job = db.get(GenerationJob, job_id)
         if job is None:
             return
         course = db.get(Course, job.course_id)
         topics = topics_without_lessons(db, job.course_id)
+        if topic_ids is not None:
+            topics = [t for t in topics if t.id in topic_ids]
+        options = options_of(db, job.course_id)
         job.status = JOB_RUNNING
         job.started_at = _now()
         job.total_topics = len(topics)
@@ -90,7 +102,7 @@ def run_generation_job(job_id: int, llm_call, sleep=time.sleep) -> None:
             job.current_topic = topic.topic_name[:200]
             db.commit()
             try:
-                package = _package_when_free(db, job, llm_call, course.course_name, topic, sleep)
+                package = _package_when_free(db, job, llm_call, course.course_name, topic, options, sleep)
             except LLMAuthError as exc:   # a rejected key fails every topic: stop now
                 job.failed_topics = len(topics) - job.done_topics
                 job.error = str(exc)

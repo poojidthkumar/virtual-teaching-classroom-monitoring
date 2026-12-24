@@ -918,3 +918,20 @@ body {
   .lx-stat[data-tone] > :not(.lx-tile):not(.lx-stat-label) { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+
+/* ---------- Security question (confirm.js) ---------- */
+.lx-confirm { width: min(460px, calc(100vw - 32px)); padding: 26px 28px; border: 0; border-radius: var(--lx-radius-lg); color: var(--lx-ink); box-shadow: 0 30px 80px rgba(15, 23, 42, 0.35); }
+.lx-confirm[open] { animation: lx-rise var(--lx-base) var(--lx-ease); }
+.lx-confirm::backdrop { background: rgba(15, 23, 42, 0.5); }
+.lx-confirm h2 { margin: 0 0 8px; font-size: 1.3rem; }
+.lx-confirm p { margin: 0 0 18px; color: var(--lx-ink-2); line-height: 1.55; }
+.lx-confirm label b { padding: 1px 8px; border-radius: 6px; background: var(--lx-indigo-50); color: var(--lx-indigo-600); }
+.lx-confirm .lx-row { justify-content: flex-end; margin-top: 20px; }
+
+/* ---------- Menu button on large screens: hides the sidebar ---------- */
+@media (min-width: 901px) {
+  .lx-menu-btn { display: grid; }
+  .lx-topbar .lx-user { margin-left: auto; }
+  .lx-side-closed .lx-sidebar { display: none; }
+  .lx-side-closed .lx-main { grid-column: 1 / -1; }
+}

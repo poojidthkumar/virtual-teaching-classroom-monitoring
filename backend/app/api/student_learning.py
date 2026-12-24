@@ -9,18 +9,20 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.deps import AUTH_RESPONSES, get_current_user, require_roles
 from app.core.roles import ROLE_STUDENT
 from app.db.session import get_db
-from app.models.course import Course
-from app.models.enrollment import Enrollment, LessonProgress
+from app.models.course import SYLLABUS_ANALYZED, Course
+from app.models.enrollment import Enrollment, LessonPosition, LessonProgress
 from app.models.lesson import LESSON_APPROVED, Lesson, LessonApproval, Topic
 from app.models.user import User
 from app.schemas.student import (
     ContinueLearning,
+    LessonPositionIn,
     LessonTranslationOut,
     SentenceSpeech,
     StudentCounts,
@@ -84,7 +86,11 @@ def _percent(done: int, total: int) -> int:
     return round(done * 100 / total) if total else 0
 
 
-def _course_card(course: Course, teacher: User, approved: dict, completed: dict, enrollment) -> StudentCourse:
+def _enrolled_counts(db: Session) -> dict[int, int]:
+    return dict(db.execute(select(Enrollment.course_id, func.count(Enrollment.id)).group_by(Enrollment.course_id)).all())
+
+
+def _course_card(course: Course, teacher: User, approved: dict, completed: dict, enrollment, enrolled: dict) -> StudentCourse:
     total = approved.get(course.id, 0)
     done = completed.get(course.id, 0)
     return StudentCourse(
@@ -92,6 +98,7 @@ def _course_card(course: Course, teacher: User, approved: dict, completed: dict,
         teacher_name=teacher.name, approved_lessons=total, completed_lessons=done,
         percent=_percent(done, total), enrolled=enrollment is not None,
         enrolled_at=enrollment.created_at if enrollment is not None else None,
+        enrolled_count=enrolled.get(course.id, 0), coming_soon=total == 0,
     )
 
 
@@ -129,7 +136,8 @@ def student_dashboard(current_user: User = Depends(get_current_user), db: Sessio
         .order_by(Enrollment.created_at.desc(), Course.id)
     ).all()
     approved, completed = _approved_counts(db), _completed_counts(db, current_user.id)
-    cards = [_course_card(c, t, approved, completed, e) for c, t, e in rows]
+    enrolled = _enrolled_counts(db)
+    cards = [_course_card(c, t, approved, completed, e, enrolled) for c, t, e in rows]
     total = sum(c.approved_lessons for c in cards)
     done = sum(c.completed_lessons for c in cards)
     return StudentDashboard(
@@ -142,14 +150,17 @@ def student_dashboard(current_user: User = Depends(get_current_user), db: Sessio
 
 @router.get("/courses/catalog", response_model=list[StudentCourse])
 def course_catalog(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Courses with at least one approved lesson (M2-K04 enrollment list)."""
+    """Courses with approved lessons (M2-K04), then those still in review as "coming soon"."""
     approved, completed = _approved_counts(db), _completed_counts(db, current_user.id)
     enrollments = {e.course_id: e for e in db.scalars(select(Enrollment).where(Enrollment.student_id == current_user.id))}
     rows = db.execute(
         select(Course, User).join(User, User.id == Course.teacher_id)
-        .where(Course.id.in_(list(approved))).order_by(Course.course_name)
+        .where(User.is_active, or_(Course.syllabus_status == SYLLABUS_ANALYZED, Course.id.in_(list(approved))))
+        .order_by(Course.course_name)
     ).all()
-    return [_course_card(c, t, approved, completed, enrollments.get(c.id)) for c, t in rows]
+    enrolled = _enrolled_counts(db)
+    cards = [_course_card(c, t, approved, completed, enrollments.get(c.id), enrolled) for c, t in rows]
+    return sorted(cards, key=lambda card: card.coming_soon)
 
 
 @router.post("/courses/{course_id}/enroll", response_model=StudentCourse, status_code=status.HTTP_201_CREATED,
@@ -160,12 +171,14 @@ def enroll(course_id: int, current_user: User = Depends(get_current_user), db: S
         raise HTTPException(404, "Course not found")
     if _enrollment(db, course_id, current_user.id):
         raise HTTPException(409, "You are already enrolled in this course")
+    if not _approved_counts(db).get(course_id):
+        raise HTTPException(409, "This course is coming soon. You can enroll when its first lesson is published")
     enrollment = Enrollment(course_id=course_id, student_id=current_user.id)
     db.add(enrollment)
     db.commit()
     db.refresh(enrollment)
     return _course_card(course, db.get(User, course.teacher_id), _approved_counts(db),
-                        _completed_counts(db, current_user.id), enrollment)
+                        _completed_counts(db, current_user.id), enrollment, _enrolled_counts(db))
 
 
 @router.delete("/courses/{course_id}/enroll", status_code=status.HTTP_204_NO_CONTENT,
@@ -219,6 +232,29 @@ def _progress(db: Session, lesson_id: int, student_id: int) -> LessonProgress:
     return progress
 
 
+def _position(db: Session, lesson_id: int, student_id: int) -> LessonPosition | None:
+    return db.scalar(select(LessonPosition).where(
+        LessonPosition.lesson_id == lesson_id, LessonPosition.student_id == student_id))
+
+
+@router.put("/lessons/{lesson_id}/position", status_code=status.HTTP_204_NO_CONTENT,
+            responses={404: {"description": "Lesson not available"}})
+def save_position(lesson_id: int, payload: LessonPositionIn, current_user: User = Depends(get_current_user),
+                  db: Session = Depends(get_db)):
+    """Remember the line where the student stopped (Continue / Begin). 0 = the beginning."""
+    _available_lesson(db, lesson_id, current_user.id)
+    position = _position(db, lesson_id, current_user.id)
+    if position is None:
+        position = LessonPosition(lesson_id=lesson_id, student_id=current_user.id)
+        db.add(position)
+    position.line = payload.line
+    try:
+        db.commit()
+    except IntegrityError:          # saved at the same time from another tab
+        db.rollback()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/lessons/{lesson_id}", response_model=StudentLessonOut,
             responses={404: {"description": "Lesson not available"}})
 def open_lesson(lesson_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -228,10 +264,12 @@ def open_lesson(lesson_id: int, current_user: User = Depends(get_current_user), 
     progress.last_opened_at = datetime.now(timezone.utc)
     db.commit()
     course = db.get(Course, topic.course_id)
+    position = _position(db, lesson_id, current_user.id)
     return StudentLessonOut(
         id=lesson.id, course_id=course.id, course_name=course.course_name,
         teacher_name=db.get(User, course.teacher_id).name, unit_name=topic.unit_name, topic_name=topic.topic_name,
-        lesson_title=lesson.lesson_title, completed=progress.completed_at is not None, content=read_content(lesson),
+        lesson_title=lesson.lesson_title, completed=progress.completed_at is not None,
+        position=position.line if position else 0, content=read_content(lesson),
         lines=teaching_lines(lesson),
     )
 

@@ -10,7 +10,7 @@ import { renderShell, escapeHtml } from "/ui/core/js/layout.js";
 import { urlFor } from "/ui/core/js/routes.js";
 import { createPlayer, findSections, LANGUAGES, SPEEDS } from "./player.js";
 import { setupDeviceBadge } from "./device-status.js";
-import { createVideoPlayer } from "./video-player.js";
+import { clock, createVideoPlayer } from "./video-player.js";
 import { createVisuals, keywords } from "./visuals.js";
 import { createServerVoice } from "./voice.js";
 
@@ -58,6 +58,7 @@ function renderOutline() {
   const index = allLessons().findIndex((l) => lesson && l.id === lesson.id);
   $("prev-btn").disabled = index <= 0;
   $("next-btn").disabled = index < 0 || index >= allLessons().length - 1;
+  $("quiz-next").hidden = $("next-btn").disabled;
 }
 
 function markSection(index) {
@@ -160,6 +161,64 @@ async function completeLesson() {
   }
 }
 
+/* ---------- Continue from the same place ----------
+ * The line is stored on the server, so it also works on another computer. */
+const SAVE_AFTER_MS = 1500;
+let placeTimer = 0;
+function savePlace() {
+  clearTimeout(placeTimer);
+  placeTimer = 0;
+  const { lesson } = page;
+  if (!lesson) return;
+  const line = player.state.ended ? 0 : player.state.index;
+  if (line === lesson.position) return;
+  lesson.position = line;
+  api.put(`/api/student/lessons/${lesson.id}/position`, { line }).catch(() => {});     // the lesson itself goes on
+}
+function rememberPlace() {
+  if (!placeTimer) placeTimer = setTimeout(savePlace, SAVE_AFTER_MS);
+}
+
+/* ---------- Lesson timer: runs while the teacher speaks; at the end the quiz opens ---------- */
+const TIMER_MINUTES = [5, 10, 15, 20, 30];
+const timer = { left: 0, last: 0, played: 0 };       // seconds
+function setTimer(minutes) {
+  timer.left = minutes * 60;
+  video.showTimer(minutes ? { text: clock(timer.left), low: false } : null);
+}
+function chooseTimer() {
+  const custom = $("timer").value === "custom";
+  $("timer-custom").hidden = !custom;
+  const minutes = Number(custom ? $("timer-custom").value : $("timer").value);
+  setTimer(minutes >= 1 ? Math.min(180, Math.round(minutes)) : 0);
+}
+setInterval(() => {
+  const now = performance.now();
+  const passed = (now - timer.last) / 1000;
+  timer.last = now;
+  if (!player.state.playing || player.state.loading) return;
+  timer.played += passed;
+  if (!timer.left) return;
+  timer.left = Math.max(0, timer.left - passed);
+  video.showTimer({ text: clock(timer.left), low: timer.left < 60 });
+  if (timer.left) return;
+  player.pause();
+  $("timer").value = "0";
+  $("timer-custom").hidden = true;
+  setTimer(0);
+  openQuiz("Time is over.");
+}, 250);
+
+/* From the video straight to the quiz. In hologram mode the class stays on the fan. */
+function openQuiz(reason) {
+  if ($("stage").classList.contains("lv-holo") || !page.lesson.content.quiz.length) return;
+  $("quiz-note").textContent = `${reason} You learned for ${clock(timer.played)}. Now answer the questions.`;
+  $("quiz-note").hidden = false;
+  video.setMode("page");
+  $("quiz-card").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("quiz").querySelector("button")?.focus({ preventScroll: true });
+}
+
 let video = { draw() {} };       // the pop-up video player, created right after the player
 const serverVoice = createServerVoice();
 const player = createPlayer({
@@ -179,7 +238,13 @@ const player = createPlayer({
     visuals.setPlaying(state.playing);
     teacher?.setState(state.playing && !state.loading ? "speaking" : $("doubt-panel").hidden ? "idle" : "listening");
     if (state.playing && state.voice && state.source && state.source !== page.toldSource) tellAboutVoice();
-    if (state.ended) completeLesson();
+    if (page.lesson && (state.ended ? 0 : state.index) !== page.lesson.position) rememberPlace();
+    if (!state.ended) page.quizOpened = false;
+    else if (!page.quizOpened) {
+      page.quizOpened = true;
+      completeLesson();
+      openQuiz("Lesson finished.");
+    }
   },
 });
 
@@ -189,7 +254,7 @@ video = createVideoPlayer({
   onPrev: () => step(-1),
   onNext: () => step(1, player.state.playing || player.state.ended),
   onDoubt: (wasPlaying) => openDoubt(wasPlaying),
-  onQuiz: () => { $("quiz-card").scrollIntoView({ behavior: "smooth", block: "start" }); $("quiz").querySelector("button")?.focus({ preventScroll: true }); },
+  onQuiz: () => openQuiz("Lesson finished."),
   onMode: (mode) => { if (mode !== "page") loadTeacher(); teacher?.setCentred(mode === "mini"); teacher?.setAside(mode === "popup"); visuals.setShown(mode === "popup"); },
   onCharacter: () => {
     const kinds = Object.keys(TEACHERS);
@@ -392,6 +457,7 @@ $("quiz").addEventListener("click", (e) => {
 async function openLesson(id, { push = true, autoplay = false } = {}) {
   const request = ++page.opening;
   player.pause();
+  savePlace();
   closeDoubt();
   showError("");
   try {
@@ -406,6 +472,8 @@ async function openLesson(id, { push = true, autoplay = false } = {}) {
     }
     page.language = translated ? page.wanted : "en";
     page.lesson = lesson;
+    timer.played = 0;
+    $("quiz-note").hidden = true;
     serverVoice.setLesson(lesson.id);
     if (translated) serverVoice.addLanguage(page.language);
     if (push) history.pushState({ lesson: id }, "", urlFor("lessonView", { course: lesson.course_id, lesson: id }));
@@ -417,7 +485,7 @@ async function openLesson(id, { push = true, autoplay = false } = {}) {
     renderPractice(lesson.content);
     $("lesson").hidden = false;
     tellAboutLanguage("");
-    loadScript(translated);
+    loadScript(translated, lesson.position);
     tellAboutVoice();
     showLanguage(page.wanted);
     prepareLanguages(lesson);
@@ -443,18 +511,18 @@ function openDoubt(wasPlaying = player.state.playing) {
   teacher?.setState("listening");
   const sentence = page.sentences[player.state.index] || "";
   $("doubt-at").textContent = `Stopped at: “${sentence}”`;
-  $("resume-btn").textContent = resumeAfterDoubt ? "▶ Resume lesson" : "Close";
+  $("begin-btn").hidden = player.state.index === 0;
   $("doubt-panel").focus();
   document.dispatchEvent(new CustomEvent("lx:ask-doubt", {
     detail: { lessonId: page.lesson.id, sentence, container: $("doubt-chat") },
   }));
 }
-function closeDoubt({ resume = false } = {}) {
+function closeDoubt({ resume = false, always = false } = {}) {
   if ($("doubt-panel").hidden) return;
   $("doubt-panel").hidden = true;
   $("doubt-btn").setAttribute("aria-expanded", "false");
   teacher?.setState("idle");
-  if (resume && resumeAfterDoubt) video.open();
+  if (resume && (resumeAfterDoubt || always)) video.open();
   resumeAfterDoubt = false;
 }
 
@@ -512,6 +580,22 @@ function readSpeed() {
   try { return Number(localStorage.getItem("learnx.speed")) || 1; } catch { return 1; }
 }
 
+/* The topics can stand on either side of the video, or be hidden. */
+function setupLayout() {
+  const layout = $("lesson");
+  const choice = (id, name, className) => {
+    const show = (on) => { layout.classList.toggle(className, on); $(id).setAttribute("aria-pressed", String(id === "topics-btn" ? !on : on)); };
+    try { show(localStorage.getItem(name) === "1"); } catch { show(false); }
+    $(id).addEventListener("click", () => {
+      const on = !layout.classList.contains(className);
+      show(on);
+      try { localStorage.setItem(name, on ? "1" : ""); } catch { /* private window */ }
+    });
+  };
+  choice("topics-btn", "learnx.topics-hidden", "lv-no-topics");
+  choice("swap-btn", "learnx.topics-right", "lv-swapped");
+}
+
 function bindEvents() {
   const speed = SPEEDS.includes(readSpeed()) ? readSpeed() : 1;
   $("speed").innerHTML = SPEEDS.map((s) => `<option value="${s}" ${s === speed ? "selected" : ""}>${s}x</option>`).join("");
@@ -532,10 +616,16 @@ function bindEvents() {
   $("voice-btn").addEventListener("click", () => player.setVoice(!player.state.voice));
   $("prev-btn").addEventListener("click", () => step(-1));
   $("next-btn").addEventListener("click", () => step(1));
+  $("quiz-next").addEventListener("click", () => { step(1); scrollTo({ top: 0, behavior: "smooth" }); });
   $("seek").addEventListener("input", () => player.seek(Number($("seek").value)));
   $("holo-btn").addEventListener("click", enterHologram);
   $("doubt-btn").addEventListener("click", () => { if ($("doubt-panel").hidden) openDoubt(); else closeDoubt({ resume: true }); });
-  $("resume-btn").addEventListener("click", () => { closeDoubt({ resume: true }); $("doubt-btn").focus(); });
+  $("resume-btn").addEventListener("click", () => closeDoubt({ resume: true, always: true }));
+  $("begin-btn").addEventListener("click", () => { player.seek(0); closeDoubt({ resume: true, always: true }); });
+  $("timer").innerHTML = `<option value="0">⏱ Timer</option>${TIMER_MINUTES.map((m) => `<option value="${m}">⏱ ${m} min</option>`).join("")}<option value="custom">⏱ My time</option>`;
+  $("timer").addEventListener("change", chooseTimer);
+  $("timer-custom").addEventListener("change", chooseTimer);
+  setupLayout();
   for (const box of [$("transcript"), $("outline")]) {
     box.addEventListener("click", (e) => {
       const seek = e.target.closest("[data-seek]");
@@ -562,7 +652,7 @@ function bindEvents() {
     const id = Number(new URLSearchParams(location.search).get("lesson"));
     if (id) openLesson(id, { push: false });
   });
-  window.addEventListener("pagehide", () => player.stop());
+  window.addEventListener("pagehide", () => { savePlace(); player.stop(); });
   setupDeviceBadge($("mic-btn"), "audio", { onError: showError });
   setupDeviceBadge($("cam-btn"), "video", { onError: showError, preview: $("self-view") });
 }

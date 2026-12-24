@@ -32,3 +32,8 @@
   border: 1.5px solid var(--lx-border-strong); color: transparent; }
 .sd-tick[data-done="true"] { background: var(--lx-success); border-color: var(--lx-success); color: #fff; }
 .sd-approved-note { font-size: var(--lx-fs-xs); color: var(--lx-success); }
+
+/* Courses without a published lesson */
+.sd-grid .sd-soon { --c1: #94a3b8; --c2: #cbd5e1; }
+.sd-ribbon { position: absolute; top: 20px; left: 20px; padding: 5px 14px; border-radius: 99px; background: #fff; color: var(--lx-warning-ink); font-size: var(--lx-fs-sm); }
+.sd-soon-note { margin: 0; }

@@ -5,6 +5,7 @@ generate_lesson_package() runs the lesson plan first, then the activities and qu
 import json
 
 from app.services.lesson_plan import generate_plan
+from app.services.teaching_methods import LEVELS, LessonOptions
 
 SYSTEM_ROLE = (
     "You are an expert diploma-level computer engineering teacher. "
@@ -18,8 +19,8 @@ Lesson explanation: {explanation}
 Task: Create classroom activities and a mini-quiz for this topic.
 Rules:
 - activities: 3 to 5 short hands-on activities, each 1 sentence.
-- quiz: exactly 3 multiple-choice questions.
-- Each quiz question has exactly 4 options.
+- quiz: exactly {questions} multiple-choice question{plural}.
+{level}- Each quiz question has exactly 4 options.
 - "answer" is the index (0 to 3) of the correct option.
 
 Return JSON in exactly this shape:
@@ -27,14 +28,17 @@ Return JSON in exactly this shape:
 """
 
 
-def build_messages(topic, explanation):
+def build_messages(topic, explanation, questions=3, level="mixed"):
+    rule = LEVELS[level]
     return [
         {"role": "system", "content": SYSTEM_ROLE},
-        {"role": "user", "content": ACTIVITY_TEMPLATE.format(topic=topic, explanation=explanation)},
+        {"role": "user", "content": ACTIVITY_TEMPLATE.format(
+            topic=topic, explanation=explanation, questions=questions, plural="" if questions == 1 else "s",
+            level=f"- {rule}\n" if rule else "")},
     ]
 
 
-def validate_activities_quiz(data: dict) -> list:
+def validate_activities_quiz(data: dict, questions: int = 3) -> list:
     """Return a list of problems. Empty list means valid."""
     errors = []
 
@@ -45,8 +49,8 @@ def validate_activities_quiz(data: dict) -> list:
         errors.append("activities contain an empty item")
 
     quiz = data.get("quiz")
-    if not isinstance(quiz, list) or len(quiz) != 3:
-        errors.append("quiz must have exactly 3 questions")
+    if not isinstance(quiz, list) or len(quiz) != questions:
+        errors.append(f"quiz must have exactly {questions} questions")
         return errors
 
     for i, q in enumerate(quiz, 1):
@@ -65,20 +69,20 @@ def validate_activities_quiz(data: dict) -> list:
     return errors
 
 
-def generate_activities_quiz(llm_call, topic, explanation) -> dict:
-    raw = llm_call(build_messages(topic, explanation))
+def generate_activities_quiz(llm_call, topic, explanation, questions=3, level="mixed") -> dict:
+    raw = llm_call(build_messages(topic, explanation, questions, level))
     try:
         data = json.loads(raw)
     except json.JSONDecodeError:
         raise ValueError("LLM output is not valid JSON")
 
-    errors = validate_activities_quiz(data)
+    errors = validate_activities_quiz(data, questions)
     if errors:
         raise ValueError("activities/quiz invalid: " + "; ".join(errors))
     return data
 
 
-def generate_lesson_package(llm_call, course_name, unit_title, topic, objectives) -> dict:
-    plan = generate_plan(llm_call, course_name, unit_title, topic, objectives)
-    extra = generate_activities_quiz(llm_call, topic, plan["explanation"])
+def generate_lesson_package(llm_call, course_name, unit_title, topic, objectives, options=LessonOptions()) -> dict:
+    plan = generate_plan(options.with_method(llm_call), course_name, unit_title, topic, objectives)
+    extra = generate_activities_quiz(llm_call, topic, plan["explanation"], options.quiz_questions, options.quiz_level)
     return {**plan, **extra}

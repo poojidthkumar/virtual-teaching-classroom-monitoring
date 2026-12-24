@@ -47,18 +47,20 @@ function renderContinue(c) {
 export function courseCard(c) {
   const href = c.enrolled ? lessonLink(c.id) : null;
   return `
-    <article class="lx-card sd-card" data-course="${c.id}">
+    <article class="lx-card sd-card${c.coming_soon ? " sd-soon" : ""}" data-course="${c.id}">
+      ${c.coming_soon ? '<span class="sd-ribbon">Coming soon</span>' : ""}
       <h3>${escapeHtml(c.course_name)}</h3>
-      <div class="sd-card-meta"><i class="lx-i" data-icon="people" aria-hidden="true"></i> ${escapeHtml(c.teacher_name)} · ${c.approved_lessons} approved lesson${c.approved_lessons === 1 ? "" : "s"}</div>
-      ${c.description ? `<p class="lx-regular lx-muted" style="margin:0">${escapeHtml(c.description)}</p>` : ""}
-      ${c.enrolled ? `
+      <div class="sd-card-meta"><i class="lx-i" data-icon="people" aria-hidden="true"></i> ${escapeHtml(c.teacher_name)} ${c.coming_soon ? "" : ` · ${c.approved_lessons} approved lesson${c.approved_lessons === 1 ? "" : "s"}`}</div>
+      <div class="sd-card-meta">${c.enrolled_count} student${c.enrolled_count === 1 ? "" : "s"} enrolled</div>
+      ${c.coming_soon ? '<p class="sd-card-meta sd-soon-note">Your teacher is still checking the lessons.</p>' : ""}
+      ${c.enrolled && !c.coming_soon ? `
         <div class="sd-card-progress">
           <div class="sd-bar" role="progressbar" aria-label="${escapeHtml(c.course_name)} progress" aria-valuenow="${c.percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${c.percent}%"></span></div>
           <b>${c.percent}%</b>
         </div>
         <div class="sd-card-meta">${c.completed_lessons} of ${c.approved_lessons} completed</div>` : ""}
       <div class="sd-card-foot" data-actions>
-        ${c.enrolled ? (href ? `<a class="lx-btn lx-btn-primary lx-btn-sm" href="${href}">Open course</a>`
+        ${c.enrolled && !c.coming_soon ? (href ? `<a class="lx-btn lx-btn-primary lx-btn-sm" href="${href}">Open course</a>`
                              : '<span class="lx-badge lx-badge-muted" title="Arrives in M2-K05">Lesson view soon</span>') : ""}
       </div>
     </article>`;
