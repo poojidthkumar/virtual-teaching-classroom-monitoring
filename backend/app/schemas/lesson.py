@@ -48,6 +48,15 @@ class CourseLessonsOut(BaseModel):
     units: list[UnitLessons]
 
 
+class CourseTranslationsOut(BaseModel):
+    """Approved lessons that are ready in Tamil and Telugu. waiting = translations still in the queue."""
+    approved: int
+    tamil: int
+    telugu: int
+    waiting: int
+    message: str
+
+
 class LessonOut(BaseModel):
     id: int
     course_id: int

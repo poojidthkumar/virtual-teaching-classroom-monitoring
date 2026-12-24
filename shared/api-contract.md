@@ -25,7 +25,8 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | POST / DELETE | /api/student/courses/{id}/enroll | Enroll / leave a course | M2-P04 / K04 |
 | GET | /api/student/courses/{id}/lessons | APPROVED lessons only, by unit, with completion | M2-P04 |
 | GET | /api/student/lessons/{id} | Content of an APPROVED lesson (script, `lines` to speak, activities, quiz); records it as last opened | M2-P04 / K05 |
-| GET | /api/student/lessons/{id}/translation?language=ta\|te | Approved script in Tamil or Telugu, sentence by sentence (AI, stored) | M2-K08 |
+| GET | /api/student/lessons/{id}/translation?language=ta\|te | Tamil or Telugu script (`ready`, `message`, `sentences`). 202 with `ready: false` while it is being prepared: ask again. 502 after three unusable AI answers | M2-K08 |
+| GET | /api/teacher/courses/{id}/translations | Approved lessons ready in Tamil and Telugu, and what is still waiting | M2-N05 |
 | GET | /api/student/lessons/{id}/speech/{index}?language=en\|ta\|te&voice=male\|female | Voice of one line: base64 MP3 and word times; 503 when the voice service is not available | M2-K08 |
 | POST | /api/student/lessons/{id}/complete | Mark an approved lesson completed | M2-P04 |
 | POST | /api/syllabus/upload | Upload PDF/DOCX | M1-N02 |

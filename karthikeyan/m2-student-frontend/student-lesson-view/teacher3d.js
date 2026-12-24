@@ -1,12 +1,13 @@
 /*
  * 3D virtual teacher for the lesson preview box (M2-K05).
- * Two cartoon teachers, a man and a woman, built from simple Three.js shapes with
- * a hologram shader. They share the same movements.
+ * Three teachers built from simple Three.js shapes: a man, a woman and the man as a
+ * figure of light ("hologram"). They share the same movements. A fourth, "photo", is a
+ * still photo shown as a 3D hologram (photo-teacher.js).
  *
  *   const teacher = createTeacher(canvas, { reducedMotion });
  *   teacher.setState("idle" | "speaking" | "listening");
  *   teacher.say(sentence, char, { speed, voice });   // moves the lips and picks a gesture
- *   teacher.setCharacter("male" | "female");
+ *   teacher.setCharacter("hologram" | "male" | "female" | "photo");
  *   teacher.setHologram(true);   // only the teacher, on pure black, for the hologram fan
  *
  * Kept light for lab PCs: no shadows or textures, at most 30 frames a second, and
@@ -15,6 +16,7 @@
  */
 import * as THREE from "./vendor/three.learnx.min.js";
 import { gestureFor, mouthAt, REST_MOUTH } from "./speech.js";
+import { buildPhotoTeacher } from "./photo-teacher.js";
 
 const COLORS = {
   skin: 0xb0703f, hair: 0x261e24, shirt: 0x4a8df0, collar: 0x6ba6fb, button: 0xdbe9ff, accent: 0x22d3ee,
@@ -39,7 +41,7 @@ const THIN = new Set([COLORS.collar, COLORS.lips, COLORS.rose, COLORS.mouth]);
 /* Soft two-light shading, a cyan rim and moving scan lines. uFront paints the shirt front. */
 const FRAGMENT = `
   uniform vec3 uColor; uniform vec3 uSkin; uniform vec3 uButton; uniform vec3 uAccent; uniform float uTime; uniform float uFront; uniform float uRim; uniform float uHair;
-  uniform float uGloss; uniform float uCloth; uniform float uInside; uniform vec2 uGap; uniform float uReveal; uniform vec3 uScarf;
+  uniform float uGloss; uniform float uCloth; uniform float uInside; uniform vec2 uGap; uniform float uReveal; uniform vec3 uScarf; uniform float uLight;
   varying vec3 vNormalV; varying vec3 vViewPos; varying vec3 vLocal; varying float vWorldY;
   void main() {
     vec3 n = normalize(vNormalV);
@@ -89,6 +91,12 @@ const FRAGMENT = `
     float scan = 0.965 + 0.035 * sin(vWorldY * 150.0 - uTime * 5.0);
     float sweep = smoothstep(0.06, 0.0, abs(fract(vWorldY * 0.4 - uTime * 0.11) - 0.5) );
     color = color * scan + uAccent * sweep * 0.05;
+    if (uLight > 0.5) {                                                               // figure of light
+      float bright = dot(color, vec3(0.32, 0.53, 0.15));
+      vec3 light = mix(vec3(0.0, 0.07, 0.22), vec3(0.62, 0.97, 1.0), smoothstep(0.02, 0.85, bright));
+      color = mix(color, light, 0.95) * (0.84 + 0.16 * smoothstep(0.25, 0.45, abs(fract(vWorldY * 62.0 - uTime * 0.7) - 0.5) * 2.0));
+      color += uAccent * rim * 0.75;
+    }
     color += uAccent * smoothstep(0.07, 0.0, uReveal - vWorldY) * step(uReveal, 1.95) * 1.6;   // bright projection edge
     gl_FragColor = vec4(color, smoothstep(0.02, 0.42, vWorldY));   // fades into the light beam
     #include <colorspace_fragment>
@@ -103,8 +111,10 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
   const reveal = { value: 0 };           // height up to which the figure is projected
   const gap = new THREE.Vector2();       // top and bottom of the mouth opening, for the teeth
 
+  let ofLight = false;                   // the character being built is the figure of light
+
   function material(color, front = false) {
-    const id = `${color}:${front}`;
+    const id = `${color}:${front}:${ofLight}`;
     if (!materials.has(id)) {
       materials.set(id, new THREE.ShaderMaterial({
         vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true,
@@ -118,7 +128,7 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
           uHair: { value: color === COLORS.hair ? 1 : 0 },
           uGloss: { value: { [COLORS.skin]: 0.1, [COLORS.lips]: 0.2, [COLORS.rose]: 0.32, [COLORS.gold]: 0.6, [COLORS.hair]: 0.03, [COLORS.eye]: 0.5 }[color] || 0 },
           uCloth: { value: color === COLORS.shirt || color === COLORS.kurta ? 1 : 0 },
-          uInside: { value: color === COLORS.mouth ? 1 : 0 }, uGap: { value: gap },
+          uInside: { value: color === COLORS.mouth ? 1 : 0 }, uLight: { value: ofLight ? 1 : 0 }, uGap: { value: gap },
         },
       }));
     }
@@ -134,8 +144,9 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
   }
   const sphere = (r, seg = 24) => new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75));
 
-  /* ---------- A character: "male" or "female" ---------- */
+  /* ---------- A character: "hologram", "male" or "female" ---------- */
   function buildCharacter(kind) {
+  ofLight = kind === "hologram";
   const woman = kind === "female";
   const cloth = woman ? COLORS.kurta : COLORS.shirt;
   const lipColor = woman ? COLORS.rose : COLORS.lips;
@@ -375,12 +386,25 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
   const characters = {};
   let who = null;               // the character on the stage
   function showCharacter(kind) {
-    characters[kind] ||= buildCharacter(kind);
+    characters[kind] ||= kind === "photo" ? buildPhoto() : buildCharacter(kind);
     for (const [name, c] of Object.entries(characters)) c.body.visible = name === kind;
     who = characters[kind];
     revealFrom = null;          // project the figure again from the floor
   }
   let revealFrom = null;
+  function buildPhoto() {
+    return buildPhotoTeacher({
+      renderer, scene, time, reveal, accent: COLORS.accent,
+      onReady() { revealFrom = null; refresh(); },
+      onError(err) {
+        console.info("Photo teacher not available, showing the hologram instead:", err.message);
+        const shown = who === characters.photo;
+        characters.photo = buildCharacter("hologram");
+        characters.photo.body.visible = shown;
+        if (shown) { showCharacter("photo"); refresh(); }
+      },
+    });
+  }
 
   /* Hand shapes: bend of the index, middle, ring and little finger, and of the thumb (0 = straight) */
   const HANDS = {
@@ -571,8 +595,8 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
     const wave = active === "greet" && age < 2.4 ? Math.sin(age * 9) * 0.32 : active === "no" && age < 2 ? Math.sin(age * 8) * 0.25 : 0;
     const rightPose = active === "count" ? [...r.slice(0, 6), String(gesture.count || 1)] : r;
     const live = speaking ? 1 : 0;
-    moveArm(right, rightPose, { shoulder: -0.03 * beat * live, elbow: sway + 0.13 * beat * live, wrist: 0.16 * beat * live, wave, fingers: 0.05 * Math.sin(t * 1.7) }, seconds);
-    moveArm(left, l, { shoulder: -0.02 * beat * live, elbow: -sway + 0.09 * beat * live, wrist: 0.12 * beat * live, wave: 0, fingers: 0.05 * Math.sin(t * 1.4 + 1) }, seconds);
+    if (right) moveArm(right, rightPose, { shoulder: -0.03 * beat * live, elbow: sway + 0.13 * beat * live, wrist: 0.16 * beat * live, wave, fingers: 0.05 * Math.sin(t * 1.7) }, seconds);
+    if (left) moveArm(left, l, { shoulder: -0.02 * beat * live, elbow: -sway + 0.09 * beat * live, wrist: 0.12 * beat * live, wave: 0, fingers: 0.05 * Math.sin(t * 1.4 + 1) }, seconds);
 
     /* Body: breathing and a slow change of weight */
     const breathe = Math.sin(t * 1.5);
@@ -602,6 +626,8 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
     }
     const lift = listening || active === "question" ? 0.013 : speaking ? 0.008 * beat : 0;
     for (const brow of brows) brow.position.y += (0.295 + lift - brow.position.y) * ease(12);
+
+    who.update?.(t);
 
     // Projection effect: the figure is drawn from the floor upwards in under a second.
     if (revealFrom === null) revealFrom = t;

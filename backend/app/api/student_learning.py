@@ -32,9 +32,10 @@ from app.schemas.student import (
     StudentUnit,
 )
 from app.services.lesson_content import read_content
-from app.services.llm_client import LLMAuthError, call_llm
+from app.services.llm_client import call_llm
 from app.services.speech import SpeechUnavailable, speak, synthesize
-from app.services.teaching import get_translation, stored_translation, teaching_lines
+from app.services.teaching import stored_translation, teaching_lines
+from app.services.translation_queue import STUDENT, translations
 
 router = APIRouter(
     prefix="/api/student",
@@ -240,20 +241,32 @@ def get_translation_llm():
     return call_llm
 
 
+TRANSLATION_WAIT_SECONDS = 8.0       # a request never blocks longer; the page asks again
+
+
 @router.get("/lessons/{lesson_id}/translation", response_model=LessonTranslationOut,
-            responses={404: {"description": "Lesson not available"}, 502: {"description": "The AI translation failed"},
+            responses={202: {"description": "Still being prepared, ask again", "model": LessonTranslationOut},
+                       404: {"description": "Lesson not available"}, 502: {"description": "The AI translation failed"},
                        503: {"description": "The AI service is not configured"}})
-def lesson_translation(lesson_id: int, language: Literal["ta", "te"], current_user: User = Depends(get_current_user),
+def lesson_translation(lesson_id: int, language: Literal["ta", "te"], response: Response,
+                       current_user: User = Depends(get_current_user),
                        db: Session = Depends(get_db), llm_call=Depends(get_translation_llm)):
     """The approved script in Tamil or Telugu. Prepared when the teacher approves
-    the lesson; otherwise the first request translates and stores it."""
+    the lesson; a lesson that is not ready moves to the front of the queue."""
     lesson, _ = _available_lesson(db, lesson_id, current_user.id)
-    try:
-        translated = get_translation(db, lesson, language, llm_call)
-    except LLMAuthError as exc:
-        raise HTTPException(503, str(exc)) from exc
-    except (ValueError, RuntimeError, OSError) as exc:          # bad answer, no key, or no internet
-        raise HTTPException(502, "The lesson could not be translated right now. Please try again") from exc
+    translated = stored_translation(db, lesson, language)
+    if translated is None:
+        db.rollback()                                      # see what the queue writes meanwhile
+        translations.submit(lesson_id, language, llm_call, STUDENT)
+        translations.wait(lesson_id, language, TRANSLATION_WAIT_SECONDS)
+        translated = stored_translation(db, db.get(Lesson, lesson_id), language)
+    if translated is None:
+        failure = translations.failure(lesson_id, language)
+        if failure:
+            raise HTTPException(*failure)
+        response.status_code = status.HTTP_202_ACCEPTED
+        return LessonTranslationOut(lesson_id=lesson_id, language=language, ready=False,
+                                    message=translations.message(lesson_id, language))
     return LessonTranslationOut(lesson_id=lesson_id, language=language,
                                 sentences=teaching_lines(lesson, language, translated))
 

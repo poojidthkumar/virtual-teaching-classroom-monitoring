@@ -33,8 +33,9 @@ function renderContinue(c) {
   setRing($("continue-bar"), c.percent);
   try {
     // Show the teacher chosen in the lesson view
-    if (localStorage.getItem("learnx.teacher") === "female") {
-      $("continue-teacher").src = $("continue-teacher").src.replace("teacher-male", "teacher-female");
+    const teacher = localStorage.getItem("learnx.teacher");
+    if (["male", "female", "photo"].includes(teacher)) {
+      $("continue-teacher").src = $("continue-teacher").src.replace("teacher-hologram", `teacher-${teacher}`);
     }
   } catch { /* storage is blocked: keep the default teacher */ }
   const href = lessonLink(c.course_id, c.lesson_id);

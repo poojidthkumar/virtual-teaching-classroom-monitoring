@@ -19,8 +19,10 @@
     <div class="lx-row lv-status" role="group" aria-label="Class status">
       <span class="lx-badge lx-badge-success" id="done-badge" hidden>✓ Completed</span>
       <div class="lv-teachers" role="group" aria-label="Teacher">
-        <button type="button" data-character="male" aria-pressed="true" title="Male teacher and voice"><img src="img/face-male.webp" alt="" width="30" height="30"> Boy</button>
+        <button type="button" data-character="hologram" aria-pressed="true" title="Hologram teacher with the male voice"><img src="img/face-hologram.webp" alt="" width="30" height="30"> 3D Hologram</button>
+        <button type="button" data-character="male" aria-pressed="false" title="Male teacher and voice"><img src="img/face-male.webp" alt="" width="30" height="30"> Boy</button>
         <button type="button" data-character="female" aria-pressed="false" title="Female teacher and voice"><img src="img/face-female.webp" alt="" width="30" height="30"> Girl</button>
+        <button type="button" data-character="photo" aria-pressed="false" title="Still photo of a teacher as a 3D hologram, with the male voice"><img src="img/face-photo.webp" alt="" width="30" height="30"> Photo</button>
       </div>
       <label class="lv-language"><span aria-hidden="true">🌐</span><select class="lx-select" id="language" aria-label="Lesson language"></select></label>
       <button class="lx-badge lv-device" id="mic-btn" type="button" title="Turn the microphone on or off. Nothing is recorded or sent."></button>
@@ -44,7 +46,7 @@
         <div class="lv-stage" id="stage">
           <!-- Animated background for the current sentence, in the pop-up player and the hologram -->
           <div class="lv-screen" aria-hidden="true"><canvas id="visual"></canvas></div>
-          <img class="lv-poster" id="poster" src="img/teacher-male.webp" alt="" width="960" height="540">
+          <img class="lv-poster" id="poster" src="img/teacher-hologram.webp" alt="" width="960" height="540">
           <canvas class="lv-canvas" id="teacher" role="img" aria-label="3D virtual teacher"></canvas>
           <div class="lv-slide" aria-hidden="true">
             <span class="lv-slide-kicker" id="slide-section"></span>

@@ -6,8 +6,9 @@ opens the first unfinished one; without a course it continues from the student d
 | File | Task | Purpose |
 |---|---|---|
 | `teacher3d.js`, `vendor/` | M2-K05 | 3D virtual teacher (Three.js, bundled in the repository, works offline) |
+| `photo-teacher.js` | M2-K05 | The photo teacher: a still photo shown as a 3D hologram |
 | `speech.js` | M2-K05 | Mouth shapes from the words, and a gesture that fits each sentence |
-| `img/` | M2-K05 | Still pictures of both teachers, shown first and on computers without WebGL |
+| `img/` | M2-K05 | Still pictures of the teachers, shown first and on computers without WebGL |
 | `voice.js` | M2-K08 | Fetches the teacher's voice before it is needed |
 | `index.html`, `lesson.css`, `lesson.js` | M2-K05, M2-K06 | Page, lesson outline and live transcript |
 | `device-status.js` | M2-K07 | Mic / Cam badges |
@@ -31,15 +32,20 @@ opens the first unfinished one; without a course it continues from the student d
 - **Background and words:** in the pop-up player the animated picture fills the background and the teacher stands in
   front of it on the left (on phones the picture is above). The sentence is shown on the background; each word lights up
   when it is spoken, and important words get a yellow marker. On a slow computer the picture lowers its own detail.
-- **Boy or Girl teacher:** the buttons on the page and in the player change the 3D character and the voice
-  together, also while speaking. The choice is remembered.
+- **3D Hologram, Boy or Girl teacher:** the buttons on the page and in the player change the 3D character and the voice
+  together, also while speaking. The hologram is shown first and uses the male voice; the student's choice is remembered.
+  These three are drawn characters with the same lips and gestures.
+- **Photo teacher:** a fourth choice shows a still photo as a 3D hologram that turns slowly. The face is never animated,
+  so the voice and the words on the screen teach the lesson. If the photo cannot be loaded, the drawn hologram is shown.
 - **Animated pictures:** the scene is chosen from words in the approved English sentence and changes inside a long
   sentence. The same scene never comes twice in a row. Without a match, a map of the main words is shown. They are
   general illustrations drawn in the browser, not recorded or AI-generated videos.
-- **Tamil and Telugu:** `GET /api/student/lessons/{id}/translation?language=ta|te` translates the approved script
-  sentence by sentence with the LLM and stores it in `lesson_translations`, so it is made once per lesson.
-  Approving a lesson prepares both languages in the background. The next sentences are fetched early, so a language
-  change is quick.
+- **Tamil and Telugu:** `GET /api/student/lessons/{id}/translation?language=ta|te` gives the translated script, stored in
+  `lesson_translations`, so it is made once per lesson. Approving a lesson puts both languages into a queue
+  (`backend/app/services/translation_queue.py`). A lesson a student asks for goes to the front, and a restarted server
+  prepares everything that is missing. Until a language is ready the lesson goes on in the present one and changes by itself.
+- **Free AI limits:** when `LLM_MODEL` reaches its limit, the models of `LLM_FALLBACK_MODELS` are used. When all of them have
+  reached it, lesson writing and translation wait and go on later; nothing is lost.
   The page marks it as an AI translation, because the teacher approved the English text only.
 - **Hologram mode:** full screen, the teacher with orbit lights, the picture and the words on pure black. V hides the
   picture and the words, so only the teacher is left. The 42-inch hologram fan shows

@@ -1,5 +1,6 @@
 """Tamil and Telugu lesson scripts for the virtual teacher. No real LLM is called."""
 import json
+import time
 
 import pytest
 
@@ -7,9 +8,10 @@ from app.api.student_learning import get_translation_llm
 from app.db.session import SessionLocal
 from app.main import app
 from app.models import Lesson, LessonApproval, Topic
-from app.services.llm_client import LLMAuthError
-from app.services.teaching import PHRASES, lesson_script, prepare_translations
+from app.services.llm_client import LLMAuthError, LLMBusyError
+from app.services.teaching import PHRASES, lesson_script
 from app.services.translation import _BOOK_TAMIL, LANGUAGES, split_sentences, translate_script
+from app.services.translation_queue import TranslationQueue, translations
 from tests.conftest import auth_header
 
 SCRIPT = ("Today's lesson is Processes. A process is a running program, e.g. a browser. It needs memory. It uses the CPU. "
@@ -80,8 +82,8 @@ def test_translation_is_made_once_and_keeps_the_order(client, tokens, lesson, us
     assert script[5]["text"] == "உதாரணம் 1. த A music player runs."
     assert [s["kind"] for s in body["sentences"]] == [
         "greet", "topic", "listen", "teach", "teach", "teach", "teach", "link", "example", "example", "check"]
-    assert len(fake.calls) == 2                                   # 7 sentences in groups of 4
-    assert get(client, tokens, lesson[0]).json() == body and len(fake.calls) == 2      # stored
+    assert len(fake.calls) == 1                                   # one request for the lesson
+    assert get(client, tokens, lesson[0]).json() == body and len(fake.calls) == 1      # stored
     assert get(client, tokens, lesson[0], "te").json()["sentences"][9]["text"].startswith("ఉదాహరణ 2. ")
 
 
@@ -93,8 +95,8 @@ def test_only_approved_lessons_and_known_languages(client, tokens, lesson, use_l
 
 
 def test_bad_answers_are_retried_then_reported(client, tokens, lesson, use_llm):
-    short, english = '{"sentences": ["த"]}', json.dumps({"sentences": ["a", "b", "c", "d"]})
-    use_llm(FakeLLM(["not json", short]))
+    english = json.dumps({"sentences": ["a", "b", "c", "d"]})
+    use_llm(FakeLLM(["not json"] * 30))
     r = get(client, tokens, lesson[0])
     assert r.status_code == 502 and "try again" in r.json()["detail"]
     use_llm(FakeLLM([english]))                                   # second attempt is good
@@ -130,12 +132,72 @@ def test_translations_are_prepared_after_approval(client, tokens, lesson, use_ll
     monkeypatch.setattr("app.api.lesson_review.queue_translations", lambda lesson_id, llm: queued.append(lesson_id))
     assert client.post(f"/api/teacher/lessons/{lesson[1]}/approve", headers=auth_header(tokens["teacher"])).status_code == 200
     assert queued == [lesson[1]]
-    prepare_translations(lesson[1], FakeLLM())
+    for language in LANGUAGES:
+        translations.submit(lesson[1], language, FakeLLM())
+        translations.wait(lesson[1], language, 5)
     fake = use_llm(FakeLLM())
     for language in LANGUAGES:
         assert get(client, tokens, lesson[1], language).status_code == 200
     assert fake.calls == []                                       # nothing left to translate
-    prepare_translations(lesson[0], FakeLLM(["bad"] * 8))         # a failure is only logged
+
+
+def test_limit_is_waited_out_and_the_student_is_told(client, tokens, lesson, use_llm, monkeypatch):
+    """The free AI limit is reached: the page gets an answer at once, and the lesson becomes ready later."""
+    pauses = []
+    monkeypatch.setattr(translations, "_rest", lambda seconds: pauses.append(seconds) or 0.6)
+    fake = use_llm(FakeLLM([LLMBusyError(420)]))
+    first = get(client, tokens, lesson[0])
+    body = first.json()
+    assert first.status_code == 202 and body["ready"] is False and body["sentences"] == []
+    assert "AI limit is reached" in body["message"] and pauses == [420]
+    translations._changed.acquire()
+    translations._changed.wait_for(lambda: not translations._waiting and not translations._working, 5)
+    translations._changed.release()
+    calls = len(fake.calls)
+    second = get(client, tokens, lesson[0])
+    assert second.status_code == 200 and second.json()["ready"] and second.json()["sentences"]
+    assert len(fake.calls) == calls
+
+
+def test_students_come_first_and_parts_are_kept(client, lesson):
+    order = []
+
+    class Recorder(TranslationQueue):
+        def translate(self, lesson_id, language, llm_call):
+            order.append((lesson_id, language))
+    queue = Recorder(rest=lambda seconds: seconds)
+    queue._rest_until = time.monotonic() + 100                                   # hold the worker while filling the queue
+    for n in (1, 2, 3):
+        queue.submit(n, "ta", None, 2)
+    queue.submit(9, "te", None, 0)
+    queue.submit(3, "ta", None, 0)                                 # already waiting: moves to the front
+    assert queue.waiting({3, 9}) == 2
+    with queue._changed:
+        queue._rest_until = 0
+        queue._changed.notify_all()
+    queue.wait(2, "ta", 5)
+    assert order == [(9, "te"), (3, "ta"), (1, "ta"), (2, "ta")]
+
+    done, long_script = {}, " ".join(f"Sentence number {n} is here." for n in range(15))
+    with pytest.raises(LLMBusyError):
+        translate_script(FakeLLM([json.dumps({"sentences": ["த"] * 10}), LLMBusyError(5)]), long_script, "ta", done)
+    fake = FakeLLM()
+    assert len(translate_script(fake, long_script, "ta", done)) == 15 and len(fake.calls) == 1
+
+
+def test_unusable_big_answer_is_split(client):
+    fake = FakeLLM(["bad", "bad"])
+    assert len(translate_script(fake, SCRIPT, "ta")) == 7 and len(fake.calls) == 4
+
+
+def test_teacher_sees_how_many_lessons_are_ready(client, tokens, lesson, use_llm):
+    use_llm(FakeLLM())
+    course = client.get("/api/teacher/courses", headers=auth_header(tokens["teacher"])).json()[0]["id"]
+    def status():
+        return client.get(f"/api/teacher/courses/{course}/translations", headers=auth_header(tokens["teacher"])).json()
+    assert status() == {"approved": 1, "tamil": 0, "telugu": 0, "waiting": 0, "message": ""}
+    get(client, tokens, lesson[0])
+    assert status()["tamil"] == 1 and status()["telugu"] == 0
 
 
 def test_book_tamil_is_asked_again_in_spoken_tamil():

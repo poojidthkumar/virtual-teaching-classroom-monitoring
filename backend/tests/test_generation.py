@@ -7,6 +7,8 @@ from app.api.generation import get_llm_call
 from app.db.session import SessionLocal
 from app.main import app
 from app.models import GenerationJob, Lesson
+from app.services.lesson_generation import run_generation_job
+from app.services.llm_client import LLMBusyError
 from tests.conftest import auth_header
 
 SYLLABUS = "UNIT 1: Processes\nProcess states, Context switching\nUNIT 2: Memory\nPaging, Segmentation"
@@ -129,3 +131,29 @@ def test_rejected_api_key_stops_the_job_at_once(client, tokens):
         assert len(calls) == 1          # stopped after the first call
     finally:
         app.dependency_overrides.pop(get_llm_call, None)
+
+
+def test_generation_waits_for_the_ai_limit_and_goes_on(client, tokens, llm):
+    course = course_with_topics(client, tokens["teacher"])
+    with SessionLocal() as db:
+        job = GenerationJob(course_id=course, teacher_id=1, status="queued", total_topics=4)
+        db.add(job)
+        db.commit()
+        job_id = job.id
+    calls, seen = [], []
+
+    def limited(messages):
+        calls.append(1)
+        if len(calls) in (3, 4):
+            raise LLMBusyError(900)
+        return fake_llm(messages)
+
+    def sleep(seconds):
+        with SessionLocal() as db:
+            seen.append((seconds, db.get(GenerationJob, job_id).current_topic))
+    run_generation_job(job_id, limited, sleep)
+    assert [s for s, _ in seen] == [300.0, 300.0] and "goes on in about 15 minutes" in seen[0][1]
+    with SessionLocal() as db:
+        job = db.get(GenerationJob, job_id)
+        assert (job.status, job.done_topics, job.failed_topics) == ("completed", 3, 1)      # only the bad topic
+
