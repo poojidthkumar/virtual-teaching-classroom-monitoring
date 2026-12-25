@@ -17,6 +17,8 @@ os.environ["LOG_FILE"] = ""
 os.environ["ALLOWED_ORIGINS"] = "http://localhost:5500"
 os.environ["TTS_ENABLED"] = "false"  # tests never call the online voice service
 os.environ["SPEECH_DIR"] = str(_TEST_DB.parent / "speech")
+os.environ["COVER_DIR"] = str(_TEST_DB.parent / "covers")
+os.environ["LOGBOOK_SHEET_URL"] = ""  # tests never write to a Google Sheet
 os.environ["LLM_API_KEY"] = ""  # tests never call a real LLM; generation tests use a fake
 
 import pytest  # noqa: E402

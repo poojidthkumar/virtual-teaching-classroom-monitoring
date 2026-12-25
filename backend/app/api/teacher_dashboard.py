@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
+from app.api.classroom import course_looks
 from app.core.deps import AUTH_RESPONSES, get_current_user, require_roles
 from app.core.roles import ROLE_TEACHER
 from app.db.session import get_db
@@ -77,6 +78,7 @@ def teacher_dashboard_summary(
     own = select(Course.id).where(Course.teacher_id == current_user.id)
     enrolled = dict(db.execute(select(Enrollment.course_id, func.count(Enrollment.id))
                                .where(Enrollment.course_id.in_(own)).group_by(Enrollment.course_id)).all())
+    looks = course_looks(db, list(db.scalars(own)))
     students = db.scalar(select(func.count(func.distinct(Enrollment.student_id))).where(Enrollment.course_id.in_(own)))
 
     courses: list[DashboardCourse] = []
@@ -118,6 +120,7 @@ def teacher_dashboard_summary(
                 pending_count=pending,
                 approved_count=approved,
                 enrolled_count=enrolled.get(course.id, 0),
+                theme=looks[course.id].theme, cover=looks[course.id].cover,
                 updated_at=course.updated_at,
             ))
 

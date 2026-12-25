@@ -1,0 +1,13 @@
+/* Logbook and tasks. Shared styles: learnx.css */
+.lb-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lx-gap); }
+.lb-layout h2 { margin: 0 0 14px; font-size: 1.2rem; }
+.lb-form { display: grid; grid-template-columns: 2fr 1fr 1.3fr 1fr auto; gap: 12px; align-items: end; }
+.lb-tasks { margin: 18px 0 0; padding: 0; list-style: none; }
+.lb-tasks li { display: flex; align-items: center; gap: 14px; padding: 12px 4px; border-top: 1px solid var(--lx-border); }
+.lb-tasks label { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 32px; cursor: pointer; overflow-wrap: anywhere; }
+.lb-tasks input { width: 20px; height: 20px; flex: none; accent-color: var(--lx-indigo-600); }
+.lb-tasks li.is-done label { color: var(--lx-muted); text-decoration: line-through; }
+.lb-tasks small { color: var(--lx-muted); font-size: var(--lx-fs-sm); font-weight: 400; }
+.lx-table td:first-child { white-space: nowrap; }
+@media (max-width: 1000px) { .lb-form { grid-template-columns: 1fr 1fr; } .lb-wide { grid-column: 1 / -1; } }
+@media (max-width: 520px) { .lb-form { grid-template-columns: minmax(0, 1fr); } .lb-tasks li { flex-wrap: wrap; } }

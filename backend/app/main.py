@@ -10,10 +10,13 @@ import app.models  # noqa: F401  (registers the models on Base.metadata)
 from app.api import (
     admin,
     auth,
+    classroom,
     courses,
     generation,
     lesson_review,
     lessons,
+    logbook,
+    public,
     student,
     student_learning,
     syllabus,
@@ -28,6 +31,7 @@ from app.core.security_headers import register_security_headers
 from app.db.base import Base
 from app.db.session import engine, get_db
 from app.frontend import mount_frontend
+from app.services import logbook as logbook_service
 from app.services.lesson_generation import fail_interrupted_jobs
 from app.services.llm_client import call_llm
 from app.services.translation_queue import queue_missing_translations
@@ -50,7 +54,9 @@ async def lifespan(_: FastAPI):
     if missing:
         logger.info("Preparing %s missing lesson translation(s) in the background", missing)
     logger.info("Application started (env=%s)", settings.app_env)
+    copying = logbook_service.start()
     yield
+    logbook_service.stop(copying)
     logger.info("Application stopped")
 
 
@@ -90,6 +96,10 @@ app.include_router(lesson_review.router)
 app.include_router(student.router)
 app.include_router(student_learning.router)
 app.include_router(admin.router)
+app.include_router(classroom.router)
+app.include_router(classroom.teacher_router)
+app.include_router(logbook.router)
+app.include_router(public.router)
 
 # Module 2 web UI (M2-P01): / redirects to the login page.
 mount_frontend(app)

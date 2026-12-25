@@ -1,46 +1,30 @@
 /*
- * The virtual teacher on the login page (M2-K01). She introduces LearnX.
- * The 3D code loads at the first mouse, touch or key action, so the page opens fast,
- * and only on wide screens, where the stage is visible.
+ * The speaking teacher on the login page (M2-K01, review corrections). She explains
+ * LearnX for the chosen role: teacher or student. The 3D code loads at the first mouse,
+ * touch or key action, so the page opens fast, and only on wide screens.
  */
-const LINES = [
-  "Hello! Welcome to LearnX.",
-  "I explain your lessons in English, Tamil and Telugu.",
-  "The AI writes a lesson for every topic in the syllabus.",
-  "Your teacher checks every lesson before you see it.",
-];
-const MS_PER_LETTER = 70;
-const PAUSE_MS = 2200;
+import { createIntro, readLanguage, saveLanguage } from "../home-ui/intro.js";
+
+const $ = (id) => document.getElementById(id);
 const FIRST_ACTIONS = ["pointermove", "pointerdown", "keydown"];
-const stage = document.getElementById("login-stage");
-const bubble = document.getElementById("login-bubble");
+const intro = createIntro({ stage: $("login-stage"), map: $("login-map"), caption: $("login-caption"), button: $("login-listen") });
+const select = $("login-language");
+select.value = readLanguage();
 
-function introduce(teacher) {
-  let index = 0;
-  const speak = () => {
-    const line = LINES[index % LINES.length];
-    const duration = line.length * MS_PER_LETTER;
-    index += 1;
-    bubble.textContent = line;
-    teacher.setState("speaking");
-    teacher.say(line, 0);
-    setTimeout(() => teacher.setState("idle"), duration);
-    setTimeout(speak, duration + PAUSE_MS);
+let shown = "";
+function show() {
+  const role = document.querySelector('.lx-tab[aria-selected="true"]').dataset.role === "student" ? "student" : "teacher";
+  if (shown === role + select.value) return;
+  shown = role + select.value;
+  intro.show(role, select.value).catch((err) => { shown = ""; console.info("Introduction not available:", err.message); });
+}
+select.addEventListener("change", () => { saveLanguage(select.value); show(); });
+if ($("login-stage").offsetWidth) {              // hidden on small screens
+  for (const tab of document.querySelectorAll(".lx-tab[data-role]")) new MutationObserver(show).observe(tab, { attributeFilter: ["aria-selected"] });
+  show();
+  const start = () => {
+    for (const type of FIRST_ACTIONS) window.removeEventListener(type, start);
+    intro.loadTeacher();
   };
-  speak();
+  for (const type of FIRST_ACTIONS) window.addEventListener(type, start, { passive: true });
 }
-
-async function start() {
-  for (const type of FIRST_ACTIONS) window.removeEventListener(type, start);
-  if (stage.offsetWidth === 0) return;      // hidden on small screens
-  try {
-    const { createTeacher } = await import("/ui/student/student-lesson-view/teacher3d.js");
-    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const teacher = createTeacher(document.getElementById("login-teacher"), { character: "female", reducedMotion });
-    stage.classList.add("is-live");
-    if (!reducedMotion) introduce(teacher);
-  } catch (err) {
-    console.info("3D teacher not available, showing the picture instead:", err.message);
-  }
-}
-for (const type of FIRST_ACTIONS) window.addEventListener(type, start, { passive: true });

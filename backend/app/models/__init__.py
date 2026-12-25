@@ -1,4 +1,5 @@
 # Import every model here so that it is registered on Base.metadata.
+from app.models.classroom import CourseLook, CoursePost, LessonReference, LogEntry, TeacherTask  # noqa: F401
 from app.models.course import Course  # noqa: F401
 from app.models.enrollment import Enrollment, LessonPosition, LessonProgress  # noqa: F401
 from app.models.teaching_options import TeachingOptions  # noqa: F401

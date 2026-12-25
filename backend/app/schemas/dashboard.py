@@ -23,6 +23,8 @@ class DashboardCourse(BaseModel):
     pending_count: int
     approved_count: int
     enrolled_count: int
+    theme: str
+    cover: str | None
     updated_at: datetime
 
 

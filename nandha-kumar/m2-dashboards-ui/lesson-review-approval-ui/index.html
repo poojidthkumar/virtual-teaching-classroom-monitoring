@@ -87,6 +87,20 @@
         <textarea class="lx-textarea" id="f-script" rows="5"></textarea>
       </details>
 
+      <!-- Pictures, videos and pages on official websites; also after publishing -->
+      <section class="rv-refs" id="refs" aria-labelledby="refs-title">
+        <h3 id="refs-title">Lesson references</h3>
+        <p class="lx-muted lx-regular">Official websites only: government, universities, NPTEL, or the maker, such as python.org.</p>
+        <ul id="ref-list"></ul>
+        <div class="rv-ref-form" id="ref-form">
+          <select class="lx-select" id="ref-kind" aria-label="Kind"><option value="link">Link</option><option value="image">Image</option><option value="video">Video</option></select>
+          <input class="lx-input" id="ref-title" maxlength="150" placeholder="Name" aria-label="Name of the reference">
+          <input class="lx-input" id="ref-url" type="url" maxlength="500" placeholder="https://docs.python.org/..." aria-label="Link of the reference">
+          <button class="lx-btn lx-btn-secondary" id="ref-add" type="button">Add</button>
+        </div>
+        <p class="lx-field-error" id="ref-error" role="alert"></p>
+      </section>
+
       <div class="rv-actions" id="actions">
         <button class="lx-btn lx-btn-secondary" id="save-btn" type="button">💾 Save draft</button>
         <span class="lx-muted lx-regular rv-saved" id="saved-note" aria-live="polite"></span>
@@ -97,5 +111,6 @@
 </main>
 <script type="module" src="review.js"></script>
 <script type="module" src="actions.js"></script>
+<script type="module" src="references.js"></script>
 </body>
 </html>

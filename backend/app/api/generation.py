@@ -21,6 +21,7 @@ from app.models.user import User
 from app.schemas.generation import GenerateRequest, GenerationJobOut, GenerationStep, LessonOptionsIn
 from app.services.lesson_generation import options_of, run_generation_job, topics_without_lessons
 from app.services.llm_client import call_llm
+from app.services.logbook import record
 
 router = APIRouter(
     prefix="/api/teacher",
@@ -110,6 +111,7 @@ def start_generation(
 
     job = GenerationJob(course_id=course.id, teacher_id=current_user.id, status=JOB_QUEUED, total_topics=pending)
     db.add(job)
+    record(db, current_user.id, "AI lessons started", course.course_name, f"{pending} topics")
     db.commit()
     db.refresh(job)
     background.add_task(run_generation_job, job.id, llm_call, topic_ids=sorted(chosen))

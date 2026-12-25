@@ -13,6 +13,8 @@ export const ROUTES = {
   syllabusUpload: { path: "/ui/dashboards/syllabus-upload-ui/",                    title: "Syllabus Upload",       icon: "upload", ready: true },
   aiProgress:     { path: "/ui/dashboards/ai-progress-ui/",                        title: "AI Generation",         icon: "spark", ready: true },
   lessonReview:   { path: "/ui/dashboards/lesson-review-approval-ui/",             title: "Lesson Review",         icon: "review", ready: true },
+  classPage:      { path: "/ui/dashboards/class-page-ui/",                         title: "Class",                 icon: "people", ready: true },
+  logbook:        { path: "/ui/dashboards/logbook-ui/",                            title: "Logbook & Tasks",       icon: "file", ready: true },
   liveMonitoring: { path: "/ui/monitoring/live-monitoring-ui/",                    title: "Live Monitoring",       icon: "camera", ready: true },
   reports:        { path: "/ui/monitoring/reports-analytics-ui/",                  title: "Reports & Analytics",   icon: "chart", ready: false },
 
@@ -26,7 +28,7 @@ export const ROUTES = {
 
 /* Sidebar menu per role, in display order. */
 export const NAV = {
-  teacher: ["teacherHome", "syllabusUpload", "aiProgress", "lessonReview", "liveMonitoring", "reports"],
+  teacher: ["teacherHome", "syllabusUpload", "aiProgress", "lessonReview", "logbook", "liveMonitoring", "reports"],
   student: ["studentHome", "lessonView"],
   admin:   ["adminHome", "liveMonitoring", "reports"],
 };

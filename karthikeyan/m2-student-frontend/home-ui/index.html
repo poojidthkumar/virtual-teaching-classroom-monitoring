@@ -7,21 +7,29 @@
   <title>LearnX · Virtual teaching and classroom monitoring</title>
   <link rel="icon" href="/ui/design/img/logo-mark.svg">
   <link rel="stylesheet" href="/ui/design/css/learnx.css">
+  <link rel="stylesheet" href="intro.css">
   <link rel="stylesheet" href="home.css">
 </head>
 <body class="home">
 <a class="lx-skip" href="#main">Skip to content</a>
 <header class="home-bar">
   <a class="home-logo" href="/"><img src="/ui/design/img/logo-mark.svg" width="40" height="40" alt=""><span>Learn<span class="lx-gradient-text">X</span></span></a>
-  <a class="lx-btn lx-btn-secondary" href="/ui/student/login-ui/" data-start="Open my dashboard">Sign in</a>
+  <div class="home-tools">
+    <div class="home-lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+      <button type="button" data-lang="ta" lang="ta">தமிழ்</button>
+      <button type="button" data-lang="te" lang="te">తెలుగు</button>
+    </div>
+    <a class="lx-btn lx-btn-secondary" href="/ui/student/login-ui/" data-start data-t="signin">Sign in</a>
+  </div>
 </header>
 
 <main id="main">
   <section class="home-hero">
     <div class="home-copy">
-      <h1>Your class, taught by a hologram.</h1>
-      <p>A virtual teacher explains every topic of your syllabus and shows it with moving pictures. Your own teacher approves each lesson first.</p>
-      <a class="lx-btn lx-btn-primary home-start" href="/ui/student/login-ui/" data-start="Open my dashboard">Get started</a>
+      <h1 data-t="title">Your class, taught by a hologram.</h1>
+      <p data-t="lead">A virtual teacher explains every topic of your syllabus and shows it with moving pictures. Your own teacher approves each lesson first.</p>
+      <a class="lx-btn lx-btn-primary home-start" href="/ui/student/login-ui/" data-start data-t="start">Get started</a>
     </div>
     <div class="home-call">
       <img src="img/class.webp" width="1200" height="674" fetchpriority="high" alt="The virtual teacher explains OS Services beside an animated picture of a CPU">
@@ -31,27 +39,37 @@
     </div>
   </section>
 
-  <section class="home-steps" aria-labelledby="steps-title">
-    <h2 id="steps-title">From syllabus to class</h2>
-    <ol>
-      <li><span class="lx-tile" data-tone="indigo"><i class="lx-i" data-icon="upload"></i></span><h3>Upload the syllabus</h3><p>PDF, Word or text. LearnX finds the units and topics.</p></li>
-      <li><span class="lx-tile" data-tone="violet"><i class="lx-i" data-icon="spark"></i></span><h3>AI writes the lessons</h3><p>Explanation, daily-life examples, activities and a quiz.</p></li>
-      <li><span class="lx-tile" data-tone="green"><i class="lx-i" data-icon="review"></i></span><h3>The teacher approves</h3><p>Nothing reaches a student without a teacher's check.</p></li>
-      <li><span class="lx-tile" data-tone="cyan"><i class="lx-i" data-icon="play"></i></span><h3>The class begins</h3><p>On a laptop or phone, with a hologram mode for the 42-inch fan.</p></li>
-    </ol>
+  <!-- The teacher speaks; each sentence is a branch of the mind map -->
+  <section class="home-meet" aria-labelledby="meet-title">
+    <div class="home-meet-head" data-reveal>
+      <h2 id="meet-title" data-t="meet">Let the teacher tell you</h2>
+      <div class="home-who" role="group" aria-label="Who are you?">
+        <button type="button" data-role="student" aria-pressed="true" data-t="student">I am a student</button>
+        <button type="button" data-role="teacher" aria-pressed="false" data-t="teacher">I am a teacher</button>
+      </div>
+    </div>
+    <div class="home-meet-body">
+      <div class="intro-stage" id="stage" data-reveal="left">
+        <img src="/ui/student/student-lesson-view/img/teacher-female.webp" width="960" height="540" loading="lazy" alt="">
+        <canvas aria-hidden="true"></canvas>
+        <p class="intro-caption" id="caption"></p>
+        <button class="lx-btn lx-btn-primary intro-play" id="listen" type="button" aria-pressed="false">▶ Listen</button>
+      </div>
+      <div class="home-map-side" data-reveal="right">
+        <div class="intro-map" id="map" aria-label="Mind map"></div>
+        <a class="lx-btn lx-btn-primary home-start" id="role-link" href="/ui/student/login-ui/?role=student"></a>
+      </div>
+    </div>
   </section>
 
-  <section class="home-roles">
-    <article>
-      <h2>For students</h2>
-      <p>Choose a male or female teacher and change the language while they speak. Important words light up as you hear them.</p>
-      <a href="/ui/student/login-ui/?role=student">Sign in as a student</a>
-    </article>
-    <article>
-      <h2>For teachers</h2>
-      <p>Review lessons, publish them and follow the class from one dashboard. Live monitoring shows demo detections for now.</p>
-      <a href="/ui/student/login-ui/?role=teacher">Sign in as a teacher</a>
-    </article>
+  <section class="home-steps" aria-labelledby="steps-title">
+    <h2 id="steps-title" data-t="steps" data-reveal>From syllabus to class</h2>
+    <ol>
+      <li data-reveal><span class="lx-tile" data-tone="indigo"><i class="lx-i" data-icon="upload"></i></span><h3 data-t="s1">Upload the syllabus</h3><p data-t="s1p">PDF, Word or text. LearnX finds the units and topics.</p></li>
+      <li data-reveal><span class="lx-tile" data-tone="violet"><i class="lx-i" data-icon="spark"></i></span><h3 data-t="s2">AI writes the lessons</h3><p data-t="s2p">Explanation, daily-life examples, activities and a quiz.</p></li>
+      <li data-reveal><span class="lx-tile" data-tone="green"><i class="lx-i" data-icon="review"></i></span><h3 data-t="s3">The teacher approves</h3><p data-t="s3p">Nothing reaches a student without a teacher's check.</p></li>
+      <li data-reveal><span class="lx-tile" data-tone="cyan"><i class="lx-i" data-icon="play"></i></span><h3 data-t="s4">The class begins</h3><p data-t="s4p">On a laptop or phone, with a hologram mode for the 42-inch fan.</p></li>
+    </ol>
   </section>
 </main>
 <footer class="home-foot">Intelligent Virtual Teaching and Classroom Monitoring System · Final year project, Ramakrishna Mission Polytechnic College, Chennai</footer>

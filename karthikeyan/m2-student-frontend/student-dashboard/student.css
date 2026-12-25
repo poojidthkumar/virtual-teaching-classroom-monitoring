@@ -8,12 +8,11 @@
 .sd-section-head { justify-content: space-between; margin-bottom: 12px; }
 .sd-section-head h2 { margin: 0; }
 .sd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: var(--lx-gap); }
-.sd-card { --c1: #4f46e5; --c2: #22d3ee; position: relative; display: flex; flex-direction: column; gap: 10px; padding-top: 86px; overflow: hidden; transition: transform var(--lx-base) var(--lx-ease), box-shadow var(--lx-base); }
+.sd-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding-top: 92px; overflow: hidden; transition: transform var(--lx-base) var(--lx-ease), box-shadow var(--lx-base); }
 .sd-card:hover { transform: translateY(-4px); box-shadow: var(--lx-shadow-hover); }
-.sd-card:nth-child(3n+2) { --c1: #0e7490; --c2: #34d399; }
-.sd-card:nth-child(3n) { --c1: #7c3aed; --c2: #f472b6; }
-/* Cover of the course: circles of light on a gradient */
-.sd-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 70px; background: radial-gradient(circle at 82% 120%, rgba(255, 255, 255, 0.35) 0 34px, transparent 35px), radial-gradient(circle at 92% 0%, rgba(255, 255, 255, 0.2) 0 44px, transparent 45px), linear-gradient(110deg, var(--c1), var(--c2)); }
+/* Cover of the course (cover.js) */
+.sd-card > .lx-cover { position: absolute; inset: 0 0 auto; height: 74px; }
+.sd-soon > .lx-cover { filter: grayscale(0.85); opacity: 0.75; }
 .sd-card h3 { margin: 0; }
 .sd-card-meta { font-size: var(--lx-fs-sm); color: var(--lx-muted); font-weight: 400; }
 .sd-card-progress { display: flex; align-items: center; gap: 10px; }
@@ -22,7 +21,6 @@
 
 /* M2-K04: enrollment and approved-only lesson list */
 .sd-catalog { margin-top: 34px; }
-.sd-catalog .sd-card { --c1: #64748b; --c2: #a5b4fc; }
 .sd-lessons { margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--lx-border); }
 .sd-lessons-unit { margin: 8px 0 4px; font-size: var(--lx-fs-xs); color: var(--lx-muted); text-transform: uppercase; letter-spacing: .05em; }
 .sd-lessons ul { list-style: none; margin: 0; padding: 0; }
@@ -34,6 +32,5 @@
 .sd-approved-note { font-size: var(--lx-fs-xs); color: var(--lx-success); }
 
 /* Courses without a published lesson */
-.sd-grid .sd-soon { --c1: #94a3b8; --c2: #cbd5e1; }
 .sd-ribbon { position: absolute; top: 20px; left: 20px; padding: 5px 14px; border-radius: 99px; background: #fff; color: var(--lx-warning-ink); font-size: var(--lx-fs-sm); }
 .sd-soon-note { margin: 0; }

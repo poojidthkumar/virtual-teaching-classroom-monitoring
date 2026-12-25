@@ -627,7 +627,7 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
     const lift = listening || active === "question" ? 0.013 : speaking ? 0.008 * beat : 0;
     for (const brow of brows) brow.position.y += (0.295 + lift - brow.position.y) * ease(12);
 
-    who.update?.(t);
+    who.update?.(t, lipsNow.open);
 
     // Projection effect: the figure is drawn from the floor upwards in under a second.
     if (revealFrom === null) revealFrom = t;

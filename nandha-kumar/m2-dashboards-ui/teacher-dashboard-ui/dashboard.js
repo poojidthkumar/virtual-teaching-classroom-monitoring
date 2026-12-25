@@ -5,6 +5,7 @@
  */
 import { api, ApiError } from "/ui/core/js/api.js";
 import { askConfirm } from "/ui/core/js/confirm.js";
+import { coverHtml } from "/ui/core/js/cover.js";
 import { requireRole } from "/ui/core/js/auth.js";
 import { renderShell, escapeHtml } from "/ui/core/js/layout.js";
 import { urlFor } from "/ui/core/js/routes.js";
@@ -40,16 +41,24 @@ function renderCourses(courses) {
   $("courses-loading").hidden = true;
   $("course-count").textContent = courses.length;
   $("courses-empty").hidden = courses.length > 0;
-  $("courses-table").hidden = courses.length === 0;
-  $("courses-body").innerHTML = courses.map((c) => `
-    <tr>
-      <td><a href="${urlFor("syllabusUpload", { course: c.id })}"><b>${escapeHtml(c.course_name)}</b></a></td>
-      <td>${SYLLABUS_BADGE[c.syllabus_status] || escapeHtml(c.syllabus_status)}</td>
-      <td>${c.topic_count}</td>
-      <td>${c.lesson_count}</td>
-      <td>${c.enrolled_count}</td>
-      <td><button class="lx-btn lx-btn-ghost lx-btn-sm td-remove" type="button" data-remove="${c.id}" data-name="${escapeHtml(c.course_name)}" data-students="${c.enrolled_count}">Remove</button></td>
-    </tr>`).join("");
+  $("courses-body").innerHTML = courses.map((c) => {
+    const name = escapeHtml(c.course_name);
+    const page = urlFor("classPage", { course: c.id });
+    return `
+    <article class="td-card">
+      <a href="${page}" tabindex="-1" aria-hidden="true">${coverHtml(c)}</a>
+      <div class="td-card-body">
+        <h3><a href="${page}">${name}</a></h3>
+        <p>${SYLLABUS_BADGE[c.syllabus_status] || escapeHtml(c.syllabus_status)}</p>
+        <dl><div><dt>Topics</dt><dd>${c.topic_count}</dd></div><div><dt>Lessons</dt><dd>${c.lesson_count}</dd></div><div><dt>Students</dt><dd>${c.enrolled_count}</dd></div></dl>
+      </div>
+      <div class="td-card-foot">
+        <a class="lx-btn lx-btn-secondary lx-btn-sm" href="${urlFor("syllabusUpload", { course: c.id })}">Syllabus</a>
+        <a class="lx-btn lx-btn-secondary lx-btn-sm" href="${urlFor("lessonReview", { course: c.id })}">Lessons</a>
+        <button class="lx-btn lx-btn-ghost lx-btn-sm td-remove" type="button" data-remove="${c.id}" data-name="${name}" data-students="${c.enrolled_count}">Remove</button>
+      </div>
+    </article>`;
+  }).join("");
 }
 
 function renderAlerts(alerts) {

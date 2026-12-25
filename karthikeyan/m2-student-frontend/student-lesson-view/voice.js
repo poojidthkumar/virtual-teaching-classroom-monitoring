@@ -89,13 +89,14 @@ export function createServerVoice() {
     addLanguage(code) { languages.add(code); },
     get: (index, language, gender) => load(index, language, gender, true),
     /* Fetch quietly: the coming lines, and this line in the other languages and the other voice. */
-    prepare({ index, count, language, gender }) {
+    prepare({ index, count, language, gender, numbers = null }) {
+      const line = (i) => (numbers ? numbers[i] : i);       // a recap plays only some lines of the lesson
       if (!available) return;
       // Lines planned earlier but not started yet are no longer the most important ones.
       for (const item of waiting.splice(0)) if (!item.started) store.delete(item.key);
-      for (let i = index; i < Math.min(count, index + AHEAD); i++) load(i, language, gender, false);
-      for (const other of languages) if (other !== language) load(index, other, gender, false);
-      load(index, language, gender === "male" ? "female" : "male", false);
+      for (let i = index; i < Math.min(count, index + AHEAD); i++) load(line(i), language, gender, false);
+      for (const other of languages) if (other !== language) load(line(index), other, gender, false);
+      load(line(index), language, gender === "male" ? "female" : "male", false);
     },
   };
 }
