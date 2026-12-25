@@ -13,6 +13,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api.classroom import course_looks, lesson_references
 from app.core.deps import AUTH_RESPONSES, get_current_user, require_roles
 from app.core.roles import ROLE_STUDENT
 from app.db.session import get_db
@@ -20,6 +21,7 @@ from app.models.course import SYLLABUS_ANALYZED, Course
 from app.models.enrollment import Enrollment, LessonPosition, LessonProgress
 from app.models.lesson import LESSON_APPROVED, Lesson, LessonApproval, Topic
 from app.models.user import User
+from app.schemas.classroom import LookOut, ReferenceOut
 from app.schemas.student import (
     ContinueLearning,
     LessonPositionIn,
@@ -35,6 +37,8 @@ from app.schemas.student import (
 )
 from app.services.lesson_content import read_content
 from app.services.llm_client import call_llm
+from app.services.logbook import VIRTUAL, record
+from app.services.recap import recap_lines
 from app.services.speech import SpeechUnavailable, speak, synthesize
 from app.services.teaching import stored_translation, teaching_lines
 from app.services.translation_queue import STUDENT, translations
@@ -90,7 +94,8 @@ def _enrolled_counts(db: Session) -> dict[int, int]:
     return dict(db.execute(select(Enrollment.course_id, func.count(Enrollment.id)).group_by(Enrollment.course_id)).all())
 
 
-def _course_card(course: Course, teacher: User, approved: dict, completed: dict, enrollment, enrolled: dict) -> StudentCourse:
+def _course_card(course: Course, teacher: User, approved: dict, completed: dict, enrollment, enrolled: dict,
+                 look: LookOut) -> StudentCourse:
     total = approved.get(course.id, 0)
     done = completed.get(course.id, 0)
     return StudentCourse(
@@ -99,6 +104,7 @@ def _course_card(course: Course, teacher: User, approved: dict, completed: dict,
         percent=_percent(done, total), enrolled=enrollment is not None,
         enrolled_at=enrollment.created_at if enrollment is not None else None,
         enrolled_count=enrolled.get(course.id, 0), coming_soon=total == 0,
+        theme=look.theme, cover=look.cover,
     )
 
 
@@ -136,8 +142,8 @@ def student_dashboard(current_user: User = Depends(get_current_user), db: Sessio
         .order_by(Enrollment.created_at.desc(), Course.id)
     ).all()
     approved, completed = _approved_counts(db), _completed_counts(db, current_user.id)
-    enrolled = _enrolled_counts(db)
-    cards = [_course_card(c, t, approved, completed, e, enrolled) for c, t, e in rows]
+    enrolled, looks = _enrolled_counts(db), course_looks(db, [row[0].id for row in rows])
+    cards = [_course_card(c, t, approved, completed, e, enrolled, looks[c.id]) for c, t, e in rows]
     total = sum(c.approved_lessons for c in cards)
     done = sum(c.completed_lessons for c in cards)
     return StudentDashboard(
@@ -158,8 +164,8 @@ def course_catalog(current_user: User = Depends(get_current_user), db: Session =
         .where(User.is_active, or_(Course.syllabus_status == SYLLABUS_ANALYZED, Course.id.in_(list(approved))))
         .order_by(Course.course_name)
     ).all()
-    enrolled = _enrolled_counts(db)
-    cards = [_course_card(c, t, approved, completed, enrollments.get(c.id), enrolled) for c, t in rows]
+    enrolled, looks = _enrolled_counts(db), course_looks(db, [row[0].id for row in rows])
+    cards = [_course_card(c, t, approved, completed, enrollments.get(c.id), enrolled, looks[c.id]) for c, t in rows]
     return sorted(cards, key=lambda card: card.coming_soon)
 
 
@@ -178,7 +184,8 @@ def enroll(course_id: int, current_user: User = Depends(get_current_user), db: S
     db.commit()
     db.refresh(enrollment)
     return _course_card(course, db.get(User, course.teacher_id), _approved_counts(db),
-                        _completed_counts(db, current_user.id), enrollment, _enrolled_counts(db))
+                        _completed_counts(db, current_user.id), enrollment, _enrolled_counts(db),
+                        course_looks(db, [course.id])[course.id])
 
 
 @router.delete("/courses/{course_id}/enroll", status_code=status.HTTP_204_NO_CONTENT,
@@ -264,13 +271,15 @@ def open_lesson(lesson_id: int, current_user: User = Depends(get_current_user), 
     progress.last_opened_at = datetime.now(timezone.utc)
     db.commit()
     course = db.get(Course, topic.course_id)
+    lines = teaching_lines(lesson)
     position = _position(db, lesson_id, current_user.id)
     return StudentLessonOut(
         id=lesson.id, course_id=course.id, course_name=course.course_name,
         teacher_name=db.get(User, course.teacher_id).name, unit_name=topic.unit_name, topic_name=topic.topic_name,
         lesson_title=lesson.lesson_title, completed=progress.completed_at is not None,
         position=position.line if position else 0, content=read_content(lesson),
-        lines=teaching_lines(lesson),
+        lines=lines, recap=recap_lines(lines),
+        references=[ReferenceOut.model_validate(r) for r in lesson_references(db, lesson.id)],
     )
 
 
@@ -340,8 +349,11 @@ def sentence_speech(lesson_id: int, index: int, language: Literal["en", "ta", "t
              responses={404: {"description": "Lesson not available"}})
 def complete_lesson(lesson_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Mark an approved lesson of an enrolled course as completed (idempotent)."""
-    _available_lesson(db, lesson_id, current_user.id)
+    lesson, topic = _available_lesson(db, lesson_id, current_user.id)
     progress = _progress(db, lesson_id, current_user.id)
+    if progress.completed_at is None:         # the virtual teacher has taught this lesson; no student name in the logbook
+        course = db.get(Course, topic.course_id)
+        record(db, course.teacher_id, "Class taught to a student", course.course_name, lesson.lesson_title, who=VIRTUAL)
     now = datetime.now(timezone.utc)
     progress.last_opened_at = progress.last_opened_at or now
     progress.completed_at = progress.completed_at or now

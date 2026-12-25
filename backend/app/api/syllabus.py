@@ -19,6 +19,7 @@ from app.models.lesson import Lesson, Topic
 from app.models.user import User
 from app.schemas.course import MAX_SYLLABUS_CHARS
 from app.schemas.syllabus import CourseTopicsOut, TopicOut, UnitOut
+from app.services.logbook import record
 from app.services.syllabus_parser import SyllabusError, extract_text, parse_units
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
@@ -104,6 +105,7 @@ async def upload_syllabus(
 
     course.syllabus_text = raw_text.strip()[:MAX_SYLLABUS_CHARS]
     course.syllabus_status = SYLLABUS_ANALYZED
+    record(db, current_user.id, "Syllabus uploaded", course.course_name, f"{len(units)} units, {len(used)} topics")
     db.commit()
     db.refresh(course)
     return course_topics(db, course)

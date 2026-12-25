@@ -12,7 +12,10 @@ from app.core.roles import ROLE_TEACHER
 from app.db.session import get_db
 from app.models.course import SYLLABUS_PENDING, SYLLABUS_UPLOADED, Course
 from app.models.user import User
+from app.models.classroom import CourseLook
 from app.schemas.course import CourseCreate, CourseOut, CourseUpdate, SyllabusStatusOut
+from app.services.covers import remove_cover
+from app.services.logbook import record
 
 router = APIRouter(
     prefix="/api/teacher/courses",
@@ -71,6 +74,7 @@ def create_course(
         syllabus_status=SYLLABUS_UPLOADED if syllabus else SYLLABUS_PENDING,
     )
     db.add(course)
+    record(db, teacher.id, "Course created", payload.course_name)
     db.commit()
     db.refresh(course)
     return _to_out(course)
@@ -116,8 +120,11 @@ def update_course(
 @router.delete("/{course_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_course(course_id: int, teacher: User = Depends(get_current_user), db: Session = Depends(get_db)):
     course = _get_own_course(course_id, teacher, db)
+    cover = db.scalar(select(CourseLook.cover_file).where(CourseLook.course_id == course.id))
+    record(db, teacher.id, "Course removed", course.course_name)
     db.delete(course)
     db.commit()
+    remove_cover(cover)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

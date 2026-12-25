@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     # Voice of the virtual teacher (online service, see app/services/speech.py)
     tts_enabled: bool = True
     speech_dir: str = "media/speech"
+    cover_dir: str = "media/covers"      # course pictures
+
+    # Google Sheet of the logbook (poojidth/m2-dashboard-apis/logbook/README.md). Empty = only in LearnX.
+    logbook_sheet_url: str = ""
+    logbook_sheet_key: str = ""
 
     # JWT authentication
     log_level: str = "INFO"

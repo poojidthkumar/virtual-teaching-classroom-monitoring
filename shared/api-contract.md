@@ -32,6 +32,14 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | GET | /api/student/lessons/{id}/speech/{index}?language=en\|ta\|te&voice=male\|female | Voice of one line: base64 MP3 and word times; 503 when the voice service is not available | M2-K08 |
 | PUT | /api/student/lessons/{id}/position | Remember the line where the student stopped | M2-K08 |
 | POST | /api/student/lessons/{id}/complete | Mark an approved lesson completed | M2-P04 |
+| GET | /api/classes/{id} | Class page: cover, announcements, lessons, people. Own teacher or enrolled student; student names for the teacher only | review part 2 |
+| PUT / POST | /api/teacher/courses/{id}/look, /cover | Template of the cover, or own picture (JPG, PNG, WebP, 3 MB) | review part 2 |
+| POST / DELETE | /api/teacher/courses/{id}/posts, /api/teacher/posts/{id} | Announcements | review part 2 |
+| GET / POST / DELETE | /api/teacher/lessons/{id}/references, /api/teacher/references/{id} | Image, video or link on an official website | review part 2 |
+| GET | /api/teacher/logbook | Tasks, last 200 entries, state of the Google Sheet | review part 2 |
+| POST / PATCH | /api/teacher/tasks[/{id}] | Assign a task to the teacher or the virtual teacher; mark it done | review part 2 |
+| GET | /api/public/intro/{student\|teacher}[/speech/{index}] | Fixed introduction of the hologram teacher, no sign-in | review part 2 |
+| GET | /api/public/covers/{name} | Course picture | review part 2 |
 | POST | /api/syllabus/upload | Upload PDF/DOCX | M1-N02 |
 | POST | /api/lessons/generate | Trigger AI lesson generation | M1-G03 |
 | POST | /api/events | Log classroom event | M4-K03 |

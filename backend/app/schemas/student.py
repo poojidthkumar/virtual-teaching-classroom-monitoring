@@ -2,6 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from app.schemas.classroom import ReferenceOut
 from app.schemas.lesson import LessonContent
 
 
@@ -17,6 +18,8 @@ class StudentCourse(BaseModel):
     enrolled_at: datetime | None = None
     enrolled_count: int = 0
     coming_soon: bool = False      # no approved lesson yet
+    theme: str = "indigo"          # cover of the course
+    cover: str | None = None
 
 
 class ContinueLearning(BaseModel):
@@ -80,6 +83,8 @@ class StudentLessonOut(BaseModel):
     position: int = 0             # line where the student stopped, 0 = the beginning
     content: LessonContent
     lines: list[TeachingLine]     # what the virtual teacher says, in order
+    recap: list[int] = []         # numbers of the lines of the one-minute recap
+    references: list[ReferenceOut] = []
 
 
 class LessonPositionIn(BaseModel):

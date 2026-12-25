@@ -44,6 +44,7 @@ from app.schemas.lesson import (
 from app.services.lesson_content import read_content
 from app.services.lesson_generation import generate_topic_package, options_of
 from app.services.llm_client import call_llm
+from app.services.logbook import record
 from app.services.teaching import stored_translation
 from app.services.translation import LANGUAGES
 from app.services.translation_queue import approved_lessons, queue_translations, translations
@@ -167,6 +168,7 @@ def approve_lesson(lesson_id: int, current_user: User = Depends(get_current_user
     lesson.approval.teacher_id = current_user.id
     lesson.approval.feedback = None
     lesson.approval.approved_at = datetime.now(timezone.utc)
+    record(db, current_user.id, "Lesson published", lesson.topic.course.course_name, lesson.lesson_title)
     db.commit()
     db.refresh(lesson)
     queue_translations(lesson.id, call_llm)      # Tamil and Telugu, in the background
@@ -185,6 +187,7 @@ def reject_lesson(
     lesson.approval.status = LESSON_REJECTED
     lesson.approval.teacher_id = current_user.id
     lesson.approval.feedback = payload.feedback.strip()
+    record(db, current_user.id, "Lesson rejected", lesson.topic.course.course_name, f"{lesson.lesson_title}: {payload.feedback.strip()}")
     db.commit()
     db.refresh(lesson)
     return _out(lesson)
@@ -212,6 +215,7 @@ def regenerate_lesson(
     lesson.approval.status = LESSON_DRAFT
     lesson.approval.feedback = None
     lesson.updated_at = datetime.now(timezone.utc)
+    record(db, current_user.id, "Lesson regenerated", lesson.topic.course.course_name, lesson.lesson_title)
     db.commit()
     db.refresh(lesson)
     return _out(lesson)
@@ -222,5 +226,6 @@ def remove_lesson(lesson_id: int, current_user: User = Depends(get_current_user)
     """Remove a lesson that is not published. Its topic stays, so a new lesson can be generated."""
     lesson = _own_lesson(db, lesson_id, current_user)
     _ensure_editable(lesson)
+    record(db, current_user.id, "Lesson removed", lesson.topic.course.course_name, lesson.lesson_title)
     db.delete(lesson)
     db.commit()
