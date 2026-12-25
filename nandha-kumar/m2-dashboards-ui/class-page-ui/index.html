@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Class · LearnX</title>
+  <link rel="icon" href="/ui/design/img/logo-mark.svg">
+  <link rel="stylesheet" href="/ui/design/css/learnx.css">
+  <link rel="stylesheet" href="class.css">
+</head>
+<body>
+<main id="lx-main">
+  <div id="page-alert" class="lx-alert lx-alert-error" role="alert" hidden></div>
+  <div id="class" hidden>
+    <div class="lx-tabs cp-tabs" role="tablist" aria-label="Class">
+      <button class="lx-tab" role="tab" id="tab-stream" aria-controls="stream" aria-selected="true">Announcements</button>
+      <button class="lx-tab" role="tab" id="tab-work" aria-controls="work" aria-selected="false">Lessons</button>
+      <button class="lx-tab" role="tab" id="tab-people" aria-controls="people" aria-selected="false">People</button>
+    </div>
+
+    <header class="cp-banner">
+      <div id="cover"></div>
+      <div class="cp-banner-text"><h1 id="course-name"></h1><p id="course-meta"></p></div>
+      <button class="lx-btn lx-btn-secondary lx-btn-sm cp-customize" id="customize-btn" type="button" aria-expanded="false" aria-controls="customize" hidden>Customize</button>
+    </header>
+
+    <section class="lx-card cp-customize-box" id="customize" aria-labelledby="customize-title" hidden>
+      <h2 id="customize-title">Cover of this class</h2>
+      <p class="lx-label">Templates</p>
+      <div class="cp-templates" id="templates"></div>
+      <p class="lx-label">Your own picture</p>
+      <div class="cp-picture">
+        <div class="cp-fields">
+          <input class="lx-input" id="picture" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a picture">
+          <label class="lx-label" for="ratio">Ratio</label>
+          <select class="lx-select" id="ratio">
+            <option value="4">Banner 4:1</option><option value="1.7778">Wide 16:9</option><option value="1.3333">Photo 4:3</option><option value="1">Square 1:1</option>
+          </select>
+          <label class="lx-label" for="zoom">Zoom</label>
+          <input id="zoom" type="range" min="1" max="3" step="0.01" value="1">
+          <button class="lx-btn lx-btn-primary" id="picture-save" type="button" disabled>Use this picture</button>
+        </div>
+        <div class="cp-crop"><canvas id="crop" tabindex="0" role="img" aria-label="Part of the picture that is used. Drag it, or use the arrow keys."></canvas>
+          <p class="lx-muted lx-regular" id="crop-note">Choose a picture first. JPG, PNG or WebP.</p></div>
+      </div>
+    </section>
+
+    <section id="stream" role="tabpanel" aria-labelledby="tab-stream">
+      <div class="cp-stream">
+        <aside class="lx-card cp-next" id="next-card"></aside>
+        <div>
+          <form class="lx-card cp-post-form" id="post-form" hidden>
+            <label class="lx-label" for="post-text">Announce something to your class</label>
+            <textarea class="lx-textarea" id="post-text" rows="3" maxlength="2000"></textarea>
+            <button class="lx-btn lx-btn-primary lx-btn-sm" type="submit">Post</button>
+          </form>
+          <div id="posts"></div>
+        </div>
+      </div>
+    </section>
+    <section id="work" role="tabpanel" aria-labelledby="tab-work" hidden></section>
+    <section id="people" role="tabpanel" aria-labelledby="tab-people" hidden></section>
+  </div>
+</main>
+<script type="module" src="class.js"></script>
+</body>
+</html>

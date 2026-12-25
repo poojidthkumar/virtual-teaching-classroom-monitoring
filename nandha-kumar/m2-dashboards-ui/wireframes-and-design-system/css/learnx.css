@@ -935,3 +935,14 @@ body {
   .lx-side-closed .lx-sidebar { display: none; }
   .lx-side-closed .lx-main { grid-column: 1 / -1; }
 }
+
+/* ---------- Course covers: templates and own pictures (cover.js) ---------- */
+.lx-cover { --c1: #4f46e5; --c2: #22d3ee; position: relative; overflow: hidden; background: radial-gradient(circle at 84% 118%, rgba(255, 255, 255, 0.3) 0 24%, transparent 24.5%), radial-gradient(circle at 96% -6%, rgba(255, 255, 255, 0.18) 0 30%, transparent 30.5%), linear-gradient(110deg, var(--c1), var(--c2)); }
+.lx-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lx-cover[data-theme="ocean"] { --c1: #0e7490; --c2: #38bdf8; }
+.lx-cover[data-theme="forest"] { --c1: #047857; --c2: #65a30d; }
+.lx-cover[data-theme="sunset"] { --c1: #c2410c; --c2: #f59e0b; }
+.lx-cover[data-theme="berry"] { --c1: #9d174d; --c2: #a855f7; }
+.lx-cover[data-theme="circuit"] { background: radial-gradient(circle, #67e8f9 0 2px, transparent 2.6px) 0 0 / 44px 44px, linear-gradient(rgba(103, 232, 249, 0.22) 1px, transparent 1px) 0 21.5px / 44px 44px, linear-gradient(90deg, rgba(103, 232, 249, 0.22) 1px, transparent 1px) 21.5px 0 / 44px 44px, linear-gradient(110deg, #1e3a8a, #0f766e); }
+.lx-cover[data-theme="notebook"] { background: linear-gradient(90deg, transparent 38px, rgba(254, 202, 202, 0.75) 38px 40px, transparent 40px), repeating-linear-gradient(transparent 0 21px, rgba(255, 255, 255, 0.28) 21px 22px), linear-gradient(110deg, #334155, #475569); }
+.lx-cover[data-theme="maths"] { background: repeating-radial-gradient(circle at 88% 110%, transparent 0 22px, rgba(255, 255, 255, 0.24) 22px 24px), linear-gradient(110deg, #6d28d9, #2563eb); }

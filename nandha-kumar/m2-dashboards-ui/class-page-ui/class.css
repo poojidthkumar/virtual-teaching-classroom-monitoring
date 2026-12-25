@@ -1,0 +1,43 @@
+/* Class page. Shared styles: learnx.css */
+#class { max-width: 1080px; margin-inline: auto; }
+.cp-tabs { width: fit-content; margin-bottom: 16px; }
+.cp-banner { position: relative; overflow: hidden; border-radius: 22px; box-shadow: var(--lx-shadow); }
+.cp-banner .lx-cover { height: 240px; }
+/* A picture that is not a banner is shown whole on the right, over the template */
+.cp-banner .lx-cover.is-whole img { inset: 0 0 0 auto; width: auto; max-width: 60%; }
+.cp-banner-text { position: absolute; inset: auto 0 0; padding: 70px 28px 20px; color: #fff; background: linear-gradient(transparent, rgba(10, 14, 40, 0.72)); }
+.cp-banner-text h1 { margin: 0; color: #fff; font-size: clamp(1.6rem, 3.4vw, 2.5rem); overflow-wrap: anywhere; }
+.cp-banner-text p { margin: 4px 0 0; }
+.cp-customize { position: absolute; top: 16px; right: 16px; }
+.cp-customize-box { margin-top: 16px; }
+.cp-customize-box h2 { margin: 0 0 12px; font-size: 1.15rem; }
+.cp-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; margin: 6px 0 20px; }
+.cp-templates button { padding: 0; border: 3px solid transparent; border-radius: 16px; overflow: hidden; color: var(--lx-ink); background: none; font: inherit; cursor: pointer; }
+.cp-templates button[aria-pressed="true"] { border-color: var(--lx-indigo-600); }
+.cp-templates .lx-cover { height: 60px; border-radius: 12px; }
+.cp-templates span { display: block; padding: 4px; }
+.cp-picture { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; }
+.cp-fields { display: grid; align-content: start; gap: 8px; }
+.cp-fields .lx-btn { margin-top: 8px; }
+.cp-crop canvas { display: block; max-width: 100%; max-height: 300px; border-radius: 14px; background: var(--lx-indigo-50); cursor: grab; touch-action: none; }
+.cp-crop p { margin: 8px 0 0; }
+#stream, #work, #people { margin-top: 20px; }
+.cp-stream { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; }
+.cp-next h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.cp-next p { margin: 0 0 12px; font-weight: 400; }
+.cp-post-form { display: grid; justify-items: start; gap: 10px; margin-bottom: 16px; }
+.cp-post { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; margin-bottom: 14px; }
+.cp-post p { grid-column: 1 / -1; margin: 8px 0 0; font-weight: 400; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cp-post time { display: block; color: var(--lx-muted); font-size: var(--lx-fs-sm); font-weight: 400; }
+.cp-round { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; background: #4f46e5; }
+.cp-unit { margin-bottom: 26px; }
+.cp-unit h2, .cp-people h2 { margin: 0 0 6px; padding-bottom: 10px; border-bottom: 2px solid var(--lx-indigo-100); color: var(--lx-indigo-600); font-size: 1.25rem; }
+.cp-unit ul, .cp-people ul { margin: 0; padding: 0; list-style: none; }
+.cp-unit li, .cp-people li { display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 8px 12px; border-bottom: 1px solid var(--lx-border); }
+.cp-unit li:hover { background: var(--lx-indigo-50); }
+.cp-unit li a { flex: 1; color: var(--lx-ink); }
+.cp-people { margin-bottom: 28px; }
+@media (max-width: 760px) {
+  .cp-stream, .cp-picture { grid-template-columns: minmax(0, 1fr); }
+  .cp-banner .lx-cover { height: 180px; }
+}

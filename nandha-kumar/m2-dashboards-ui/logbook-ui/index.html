@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Logbook · LearnX</title>
+  <link rel="icon" href="/ui/design/img/logo-mark.svg">
+  <link rel="stylesheet" href="/ui/design/css/learnx.css">
+  <link rel="stylesheet" href="logbook.css">
+</head>
+<body>
+<main id="lx-main">
+  <div class="lx-page-head">
+    <div><h1>Logbook and tasks</h1><p class="lx-regular">Your work and the classes of the virtual teacher.</p></div>
+    <a class="lx-btn lx-btn-primary" id="sheet-link" target="_blank" rel="noopener noreferrer" hidden>Open the Google Sheet</a>
+  </div>
+  <div id="page-alert" class="lx-alert lx-alert-error" role="alert" hidden></div>
+  <p class="lx-alert" id="sheet-note" role="status" hidden></p>
+  <div class="lb-layout">
+    <section class="lx-card" aria-labelledby="tasks-title">
+      <h2 id="tasks-title">Tasks</h2>
+      <form class="lb-form" id="task-form">
+        <div class="lb-wide"><label class="lx-label" for="task-title">Task</label><input class="lx-input" id="task-title" required minlength="2" maxlength="200" placeholder="Teach CPU scheduling"></div>
+        <div><label class="lx-label" for="task-who">For</label><select class="lx-select" id="task-who"><option>Teacher</option><option>Virtual teacher</option></select></div>
+        <div><label class="lx-label" for="task-course">Course</label><select class="lx-select" id="task-course"><option value="">None</option></select></div>
+        <div><label class="lx-label" for="task-date">Finish by</label><input class="lx-input" id="task-date" type="date"></div>
+        <button class="lx-btn lx-btn-primary" type="submit">Assign</button>
+      </form>
+      <ul class="lb-tasks" id="tasks"></ul>
+    </section>
+    <section class="lx-card" aria-labelledby="log-title">
+      <h2 id="log-title">Logbook</h2>
+      <div class="lx-table-wrap"><table class="lx-table"><thead><tr><th>Time</th><th>Who</th><th>What</th><th>Course</th><th>Detail</th></tr></thead><tbody id="log"></tbody></table></div>
+    </section>
+  </div>
+</main>
+<script type="module" src="logbook.js"></script>
+</body>
+</html>

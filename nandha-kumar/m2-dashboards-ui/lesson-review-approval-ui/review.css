@@ -45,3 +45,11 @@
 .rv-q-head { display: flex; justify-content: space-between; align-items: center; }
 .rv-quiz > .lx-btn { margin-top: 10px; }
 .rv-remove { color: var(--lx-danger-ink); }
+.rv-refs { margin: 18px 0; padding: 18px; border-radius: 16px; background: var(--lx-cyan-50); }
+.rv-refs h3 { margin: 0; font-size: 1.05rem; }
+.rv-refs > p { margin: 4px 0 10px; }
+.rv-refs ul { margin: 0 0 10px; padding: 0; list-style: none; }
+.rv-refs li { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.rv-refs li a { flex: 1; overflow-wrap: anywhere; }
+.rv-ref-form { display: grid; grid-template-columns: 110px 1fr 1.6fr auto; gap: 10px; }
+@media (max-width: 700px) { .rv-ref-form { grid-template-columns: minmax(0, 1fr); } }

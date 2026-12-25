@@ -24,3 +24,18 @@
 .td-hero-actions { margin-top: 16px; }
 .td-hero-link { color: #fff; border: 1.5px solid rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.08); }
 .td-hero-link:hover { background: rgba(255, 255, 255, 0.18); text-decoration: none; }
+
+/* Class cards */
+.td-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+.td-card { display: flex; flex-direction: column; overflow: hidden; border: 1.5px solid var(--lx-border); border-radius: 18px; background: #fff; transition: transform var(--lx-base) var(--lx-ease), box-shadow var(--lx-base); }
+.td-card:hover { transform: translateY(-4px); box-shadow: var(--lx-shadow-hover); }
+.td-card .lx-cover { height: 104px; }
+.td-card-body { flex: 1; padding: 14px 18px 4px; }
+.td-card h3 { margin: 0 0 6px; font-size: 1.2rem; overflow-wrap: anywhere; }
+.td-card h3 a { color: var(--lx-ink); }
+.td-card p { margin: 0 0 10px; }
+.td-card dl { display: flex; gap: 22px; margin: 0 0 10px; }
+.td-card dt { color: var(--lx-muted); font-size: var(--lx-fs-sm); font-weight: 400; }
+.td-card dd { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.td-card-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--lx-border); }
+.td-card-foot .td-remove { margin-left: auto; }
