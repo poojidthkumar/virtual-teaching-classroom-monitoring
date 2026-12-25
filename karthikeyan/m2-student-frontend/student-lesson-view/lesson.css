@@ -331,3 +331,9 @@
 .lv-stage .lv-slide { display: none; }
 @media (min-width: 701px) { .lv-start { padding-left: 38%; } }
 @media (max-width: 1420px) { .lv-controls .lv-label { display: none; } .lv-timer-pick .lx-select { width: 112px; } }
+
+/* References and recap */
+.lv-refs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 14px 0 0; padding: 0; list-style: none; }
+.lv-refs a { display: flex; align-items: center; gap: 12px; height: 100%; padding: 12px 14px; border: 1.5px solid var(--lx-border); border-radius: 14px; color: var(--lx-ink); overflow-wrap: anywhere; }
+.lv-refs a:hover { border-color: #06b6d4; background: var(--lx-cyan-50); text-decoration: none; }
+.lv-refs small { display: block; color: var(--lx-muted); font-weight: 400; }

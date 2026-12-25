@@ -19,6 +19,7 @@
     <div class="lx-row lv-status" role="group" aria-label="Class status">
       <button class="lx-btn lx-btn-secondary lx-btn-sm" id="topics-btn" type="button" aria-pressed="true" title="Show or hide the list of topics">☰ Topics</button>
       <button class="lx-btn lx-btn-secondary lx-btn-sm" id="swap-btn" type="button" title="Change the sides of the video and the topics">⇄ Swap</button>
+      <button class="lx-btn lx-btn-primary lx-btn-sm" id="recap-btn" type="button" aria-pressed="false" title="The most important sentences of this lesson in about one minute">⚡ 1 min recap</button>
       <span class="lx-badge lx-badge-success" id="done-badge" hidden>✓ Completed</span>
       <div class="lv-teachers" role="group" aria-label="Teacher">
         <button type="button" data-character="hologram" aria-pressed="true" title="Hologram teacher with the male voice"><img src="img/face-hologram.webp" alt="" width="30" height="30"> 3D Hologram</button>
@@ -90,6 +91,11 @@
         </div>
         <p class="lx-regular lx-muted lv-translated" id="translated" hidden>AI translation of the lesson your teacher approved in English.</p>
         <div class="lv-transcript" id="transcript" tabindex="0" role="group" aria-label="Transcript. Select a sentence to continue from there."></div>
+      </section>
+
+      <section class="lx-card" id="refs-card" aria-labelledby="refs-title" hidden>
+        <h2 id="refs-title">Learn more on official websites</h2>
+        <ul class="lv-refs" id="refs"></ul>
       </section>
 
       <section class="lx-card" id="activities-card" aria-labelledby="activities-title" hidden>

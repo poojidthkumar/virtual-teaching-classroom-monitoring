@@ -71,6 +71,7 @@ export function pickVoice(voices, language, gender) {
 export function createPlayer({ onChange, server = null, synth = globalThis.speechSynthesis, Sound = globalThis.Audio } = {}) {
   let lines = [];
   let kinds = [];
+  let numbers = null;     // recap: number of each line in the whole lesson
   let run = 0;            // changes whenever the current line is stopped, so late events are ignored
   let timer = 0;
   let utterance = null;   // kept here: Chrome drops events of an utterance nobody holds
@@ -141,7 +142,7 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
     const { index, language, gender } = state;
     state.source = "";
     const alone = browserVoice() === null;
-    const ask = () => server.get(index, language, gender);
+    const ask = () => server.get(numbers ? numbers[index] : index, language, gender);
     const line = alone ? ask().catch(() => { if (id === run && server.available) return ask(); throw new Error("no voice"); }) : ask();
     let item = null;
     // A line that is already here starts in the same moment, without a "loading" flash.
@@ -175,7 +176,7 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
     if (id === run) {
       state.source = "server";
       emit();
-      server.prepare({ index, count: lines.length, language, gender });
+      server.prepare({ index, count: lines.length, language, gender, numbers });
     }
   }
 
@@ -241,14 +242,15 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
   return {
     get state() { return { ...state }; },
     /* A lesson in one language; index keeps the place when only the language changes. */
-    load(list, { kinds: lineKinds = [], language = "en", index = 0 } = {}) {
+    load(list, { kinds: lineKinds = [], language = "en", index = 0, numbers: lineNumbers = null } = {}) {
       stopLine();
       lines = list;
       kinds = lineKinds;
+      numbers = lineNumbers;
       heldAt = 0;
       Object.assign(state, { language, index: Math.min(index, Math.max(0, list.length - 1)), char: 0, playing: false, ended: false });
       checkVoice();
-      if (list.length && serverReady()) server.prepare({ index: state.index, count: list.length, language, gender: state.gender });
+      if (list.length && serverReady()) server.prepare({ index: state.index, count: list.length, language, gender: state.gender, numbers });
       emit();
     },
     play() {

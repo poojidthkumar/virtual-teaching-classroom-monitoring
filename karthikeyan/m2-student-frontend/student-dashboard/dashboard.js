@@ -5,6 +5,7 @@
 import { api, ApiError } from "/ui/core/js/api.js";
 import { requireRole } from "/ui/core/js/auth.js";
 import { renderShell, escapeHtml } from "/ui/core/js/layout.js";
+import { coverHtml } from "/ui/core/js/cover.js";
 import { ROUTES, urlFor } from "/ui/core/js/routes.js";
 
 const $ = (id) => document.getElementById(id);
@@ -48,6 +49,7 @@ export function courseCard(c) {
   const href = c.enrolled ? lessonLink(c.id) : null;
   return `
     <article class="lx-card sd-card${c.coming_soon ? " sd-soon" : ""}" data-course="${c.id}">
+      ${coverHtml(c)}
       ${c.coming_soon ? '<span class="sd-ribbon">Coming soon</span>' : ""}
       <h3>${escapeHtml(c.course_name)}</h3>
       <div class="sd-card-meta"><i class="lx-i" data-icon="people" aria-hidden="true"></i> ${escapeHtml(c.teacher_name)} ${c.coming_soon ? "" : ` · ${c.approved_lessons} approved lesson${c.approved_lessons === 1 ? "" : "s"}`}</div>
@@ -60,7 +62,7 @@ export function courseCard(c) {
         </div>
         <div class="sd-card-meta">${c.completed_lessons} of ${c.approved_lessons} completed</div>` : ""}
       <div class="sd-card-foot" data-actions>
-        ${c.enrolled && !c.coming_soon ? (href ? `<a class="lx-btn lx-btn-primary lx-btn-sm" href="${href}">Open course</a>`
+        ${c.enrolled && !c.coming_soon ? (href ? `<a class="lx-btn lx-btn-primary lx-btn-sm" href="${href}">Open course</a><a class="lx-btn lx-btn-secondary lx-btn-sm" href="${urlFor("classPage", { course: c.id })}">Class page</a>`
                              : '<span class="lx-badge lx-badge-muted" title="Arrives in M2-K05">Lesson view soon</span>') : ""}
       </div>
     </article>`;

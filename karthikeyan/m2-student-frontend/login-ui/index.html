@@ -6,6 +6,7 @@
   <title>Login · LearnX</title>
   <link rel="icon" href="/ui/design/img/logo-mark.svg">
   <link rel="stylesheet" href="/ui/design/css/learnx.css">
+  <link rel="stylesheet" href="../home-ui/intro.css">
   <link rel="stylesheet" href="login.css">
 </head>
 <body>
@@ -21,23 +22,18 @@
     </div>
     <p class="login-kicker">AI + Holographic Classroom</p>
     <h1>Intelligent Virtual Teaching &amp; Classroom Monitoring</h1>
-    <p class="lx-muted lx-regular login-lead">
-      LearnX turns a classroom into an interactive learning space: Generative AI drafts
-      teacher-approved lessons, a holographic virtual teacher delivers them, and computer
-      vision helps the teacher follow the class.
-    </p>
-    <!-- The 3D virtual teacher greets the visitor; the picture stays when 3D is not available -->
-    <div class="login-stage" id="login-stage">
-      <img src="/ui/student/student-lesson-view/img/teacher-female.webp" width="960" height="540" alt="">
-      <canvas id="login-teacher" aria-hidden="true"></canvas>
-      <p class="login-bubble" id="login-bubble" aria-hidden="true">Hello! Welcome to LearnX.</p>
+    <!-- The teacher introduces LearnX for the chosen role; each sentence is a branch of the mind map -->
+    <div class="login-intro">
+      <div class="intro-stage" id="login-stage">
+        <img src="/ui/student/student-lesson-view/img/teacher-female.webp" width="960" height="540" alt="">
+        <canvas id="login-teacher" aria-hidden="true"></canvas>
+        <p class="intro-caption" id="login-caption"></p>
+        <button class="lx-btn lx-btn-primary lx-btn-sm intro-play" id="login-listen" type="button" aria-pressed="false">▶ Listen</button>
+      </div>
+      <div class="intro-map" id="login-map" aria-label="Mind map"></div>
     </div>
-    <ul class="login-features">
-      <li><i class="lx-i" data-icon="spark"></i>AI lessons from your syllabus</li>
-      <li><i class="lx-i" data-icon="review"></i>Approved by your teacher</li>
-      <li><i class="lx-i" data-icon="voice"></i>English, Tamil, Telugu</li>
-      <li><i class="lx-i" data-icon="camera"></i>Live classroom monitoring</li>
-    </ul>
+    <label class="login-language"><span aria-hidden="true">🌐</span><select class="lx-select" id="login-language" aria-label="Language of the teacher">
+      <option value="en">English</option><option value="ta" lang="ta">தமிழ்</option><option value="te" lang="te">తెలుగు</option></select></label>
   </section>
 
   <!-- Right half: login panel (wireframe: RIGHT HALF) -->

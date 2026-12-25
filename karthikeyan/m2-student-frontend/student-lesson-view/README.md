@@ -76,6 +76,14 @@ makes every stored Tamil lesson new the next time it is opened. The result still
 - The video shows the time left. With a lesson timer (5 to 30 minutes, or an own time) it counts down while the teacher speaks.
 - When the lesson or the timer ends, the quiz opens by itself. In hologram mode the class stays on the fan.
 
+## Recap, references and photo teacher (review corrections, 25-12-2026)
+
+- "1 min recap" speaks the most important approved sentences of the lesson again, up to about one minute, in the chosen
+  language (`backend/app/services/recap.py`). It uses no AI and does not mark the lesson as completed. It covers one lesson, not a whole unit.
+- References of the teacher are shown as links. Only official websites are accepted (`backend/app/services/official_sites.py`).
+- The photo teacher speaks, shows the pictures and lights the words like the others. The photo of a real person is not animated;
+  rings of light behind it follow the voice. "Boy" is the cartoon teacher with moving lips and arms.
+
 ## Every word is spoken
 
 - The Tamil and Telugu voices skip an English word that is joined to an Indian ending: "Python-ல" was heard as "ல". `speakable()`

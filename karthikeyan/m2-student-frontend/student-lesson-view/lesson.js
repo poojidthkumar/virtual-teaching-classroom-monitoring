@@ -19,7 +19,7 @@ const $ = (id) => document.getElementById(id);
 const TEACHERS = { hologram: "male", male: "male", female: "female", photo: "male" };
 const FIRST_TEACHER = "hologram";
 /* lines: what the teacher says ({ kind, source: English, text }); sentences: the text in the chosen language. */
-const page = { course: null, lesson: null, language: "en", wanted: "en", character: FIRST_TEACHER, panel: true, lines: [], sentences: [], sections: [], translations: new Map(), shownIndex: -1, opening: 0 };
+const page = { course: null, lesson: null, language: "en", wanted: "en", character: FIRST_TEACHER, panel: true, lines: [], sentences: [], sections: [], translations: new Map(), shownIndex: -1, opening: 0, recap: false };
 let teacher = null;       // the 3D teacher, once it has loaded
 let resumeAfterDoubt = false;
 const visuals = createVisuals($("visual"), { reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });
@@ -169,7 +169,7 @@ function savePlace() {
   clearTimeout(placeTimer);
   placeTimer = 0;
   const { lesson } = page;
-  if (!lesson) return;
+  if (!lesson || page.recap) return;
   const line = player.state.ended ? 0 : player.state.index;
   if (line === lesson.position) return;
   lesson.position = line;
@@ -238,12 +238,17 @@ const player = createPlayer({
     visuals.setPlaying(state.playing);
     teacher?.setState(state.playing && !state.loading ? "speaking" : $("doubt-panel").hidden ? "idle" : "listening");
     if (state.playing && state.voice && state.source && state.source !== page.toldSource) tellAboutVoice();
-    if (page.lesson && (state.ended ? 0 : state.index) !== page.lesson.position) rememberPlace();
+    if (page.lesson && !page.recap && (state.ended ? 0 : state.index) !== page.lesson.position) rememberPlace();
     if (!state.ended) page.quizOpened = false;
     else if (!page.quizOpened) {
       page.quizOpened = true;
-      completeLesson();
-      openQuiz("Lesson finished.");
+      if (page.recap) {
+        openQuiz("Recap finished.");
+        setTimeout(() => showRecap(false));          // the whole lesson is back for the next time
+      } else {
+        completeLesson();
+        openQuiz("Lesson finished.");
+      }
     }
   },
 });
@@ -271,10 +276,12 @@ function setSpeed(speed) {
 /* Put the lesson into the player in page.language. */
 function loadScript(translated, index = 0) {
   const { lesson } = page;
-  page.lines = translated || lesson.lines;
+  const all = translated || lesson.lines;
+  const numbers = page.recap ? lesson.recap : null;
+  page.lines = numbers ? numbers.map((i) => all[i]) : all;
   page.sentences = page.lines.map((line) => line.text);
   const words = SECTION_WORDS[page.language];
-  page.sections = findSections(page.lines).map((s) => ({ ...s, title: words ? s.title.replace(/Explanation|Example|Summary/, (w) => words[w]) : s.title }));
+  page.sections = numbers ? [{ title: "1 minute recap", start: 0 }] : findSections(page.lines).map((s) => ({ ...s, title: words ? s.title.replace(/Explanation|Example|Summary/, (w) => words[w]) : s.title }));
   page.shownIndex = -1;
   visuals.reset();
   for (const id of ["transcript", "slide-text", "slide-section", "screen-label", "board-text"]) $(id).lang = page.language;
@@ -287,7 +294,20 @@ function loadScript(translated, index = 0) {
   video.load({ title: lesson.lesson_title, sentences: page.sentences, sections: page.sections, language: page.language,
     hasPrev: at > 0, hasNext: at < lessons.length - 1, hasQuiz: lesson.content.quiz.length > 0 });
   if (page.wanted !== page.language) video.showLanguage(page.wanted);
-  player.load(page.sentences, { kinds: page.lines.map((line) => line.kind), language: page.language, index });
+  player.load(page.sentences, { kinds: page.lines.map((line) => line.kind), language: page.language, index, numbers });
+}
+
+/* ---------- One-minute recap: the most important lines again, in the chosen language ---------- */
+function showRecap(on) {
+  if (page.recap === on) return;
+  player.pause();
+  if (on) savePlace();
+  page.recap = on;
+  timer.played = 0;
+  $("recap-btn").setAttribute("aria-pressed", String(on));
+  $("recap-btn").textContent = on ? "↩ Full lesson" : "⚡ 1 min recap";
+  loadScript(page.language === "en" ? null : page.translations.get(`${page.lesson.id}:${page.language}`), on ? 0 : page.lesson.position);
+  if (on) { loadTeacher(); video.open(); }
 }
 
 /* The translation, or { ready: false, message } while the server still prepares it. */
@@ -315,7 +335,8 @@ async function prepareLanguages(lesson) {
         if (page.lesson !== lesson) return;
         if (!ready) continue;
         missing.delete(language);
-        const { index, gender } = player.state;
+        const { gender } = player.state;
+        const index = page.recap ? page.lesson.recap[player.state.index] : player.state.index;
         if (language !== page.language) serverVoice.prepare({ index, count: index + 1, language, gender });
       } catch { missing.delete(language); }           // asked for again when the student chooses the language
     }
@@ -420,6 +441,13 @@ function playVideo() {
 }
 
 /* ---------- Activities and quiz ---------- */
+const REF_ICONS = { image: "camera", video: "play", link: "file" };
+function renderReferences(references) {
+  $("refs-card").hidden = !references.length;
+  $("refs").innerHTML = references.map((r) => `<li><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">
+    <span class="lx-tile" data-tone="cyan"><i class="lx-i" data-icon="${REF_ICONS[r.kind]}"></i></span><span>${escapeHtml(r.title)}<small>${escapeHtml(new URL(r.url).hostname)}</small></span></a></li>`).join("");
+}
+
 function renderPractice(content) {
   $("activities-card").hidden = !content.activities.length;
   $("activities").innerHTML = content.activities.map((a) => `<li>${escapeHtml(a)}</li>`).join("");
@@ -472,6 +500,10 @@ async function openLesson(id, { push = true, autoplay = false } = {}) {
     }
     page.language = translated ? page.wanted : "en";
     page.lesson = lesson;
+    page.recap = false;
+    $("recap-btn").setAttribute("aria-pressed", "false");
+    $("recap-btn").textContent = "⚡ 1 min recap";
+    $("recap-btn").hidden = !lesson.recap.length;
     timer.played = 0;
     $("quiz-note").hidden = true;
     serverVoice.setLesson(lesson.id);
@@ -483,6 +515,7 @@ async function openLesson(id, { push = true, autoplay = false } = {}) {
     $("slide-title").textContent = lesson.lesson_title;
     $("done-badge").hidden = !lesson.completed;
     renderPractice(lesson.content);
+    renderReferences(lesson.references);
     $("lesson").hidden = false;
     tellAboutLanguage("");
     loadScript(translated, lesson.position);
@@ -617,6 +650,7 @@ function bindEvents() {
   $("prev-btn").addEventListener("click", () => step(-1));
   $("next-btn").addEventListener("click", () => step(1));
   $("quiz-next").addEventListener("click", () => { step(1); scrollTo({ top: 0, behavior: "smooth" }); });
+  $("recap-btn").addEventListener("click", () => { if (page.lesson) showRecap(!page.recap); });
   $("seek").addEventListener("input", () => player.seek(Number($("seek").value)));
   $("holo-btn").addEventListener("click", enterHologram);
   $("doubt-btn").addEventListener("click", () => { if ($("doubt-panel").hidden) openDoubt(); else closeDoubt({ resume: true }); });

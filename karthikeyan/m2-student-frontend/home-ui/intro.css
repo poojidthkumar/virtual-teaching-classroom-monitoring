@@ -1,0 +1,26 @@
+/* Speaking teacher and mind map (home and login pages) */
+.intro-stage { position: relative; overflow: hidden; border-radius: 24px; background: radial-gradient(ellipse 70% 70% at 50% 85%, #14357a, #0a1230 60%, #070b1f); box-shadow: 0 24px 54px rgba(30, 27, 75, 0.28); }
+.intro-stage img, .intro-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity var(--lx-slow); }
+.intro-stage img { object-fit: cover; object-position: 32% 50%; }
+.intro-stage canvas { opacity: 0; }
+.intro-stage.is-live img { opacity: 0; }
+.intro-stage.is-live canvas { opacity: 1; }
+.intro-caption { position: absolute; inset: auto 0 0; margin: 0; padding: 44px 22px 18px; color: #fff; background: linear-gradient(transparent, rgba(5, 9, 28, 0.92) 42%); font-size: 1.02rem; line-height: 1.5; text-wrap: balance; }
+.intro-play { position: absolute; top: 16px; right: 16px; border-radius: 99px; }
+
+.intro-map { display: grid; grid-template-columns: auto minmax(40px, 90px) minmax(0, 1fr); align-items: stretch; }
+.intro-root { align-self: center; max-width: 150px; padding: 16px 18px; border-radius: 20px; color: #fff; background: linear-gradient(120deg, #4f46e5, #0e7490); text-align: center; line-height: 1.3; overflow-wrap: anywhere; box-shadow: 0 14px 30px rgba(79, 70, 229, 0.3); }
+.intro-map:lang(ta) .intro-root, .intro-map:lang(te) .intro-root { font-size: 0.88rem; }
+.intro-map svg { width: 100%; height: 100%; overflow: visible; }
+.intro-map path { fill: none; stroke: #c7d2fe; stroke-width: 2.5; vector-effect: non-scaling-stroke; transition: stroke var(--lx-base), stroke-width var(--lx-base); }
+.intro-map path.is-on { stroke: #06b6d4; stroke-width: 4; }
+.intro-map ol { display: grid; grid-auto-rows: 1fr; margin: 0; padding: 0; list-style: none; }
+.intro-map li { display: flex; align-items: center; padding: 5px 0; }
+.intro-map button { width: 100%; min-height: 48px; padding: 8px 18px; border: 1.5px solid var(--lx-indigo-100); border-radius: 16px; color: var(--lx-ink); background: #fff; font: inherit; font-weight: 700; text-align: left; line-height: 1.3; cursor: pointer; transition: transform var(--lx-base) var(--lx-ease), background var(--lx-base), border-color var(--lx-base); }
+.intro-map button:hover { border-color: #818cf8; }
+.intro-map button[aria-current] { border-color: #06b6d4; background: #ecfeff; transform: translateX(8px); box-shadow: 0 10px 24px rgba(6, 182, 212, 0.2); }
+@media (max-width: 480px) {
+  .intro-map { grid-template-columns: 116px 22px minmax(0, 1fr); }
+  .intro-root { padding: 12px 8px; font-size: 0.92rem; }
+  .intro-map button { padding: 8px 12px; }
+}
