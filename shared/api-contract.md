@@ -40,8 +40,10 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | POST / PATCH | /api/teacher/tasks[/{id}] | Assign a task to the teacher or the virtual teacher; mark it done | review part 2 |
 | GET | /api/public/intro/{student\|teacher}[/speech/{index}] | Fixed introduction of the hologram teacher, no sign-in | review part 2 |
 | GET | /api/public/covers/{name} | Course picture | review part 2 |
+| POST / PATCH / DELETE | /api/sessions[/{id}] | Start a monitored class (`course_id`, `lesson_id`, `source` camera or demo); sign of life, students in view, end; remove | M2-G06 |
+| POST | /api/events | Store one event or a list of up to 200 (`shared/event-schema.json`); all or nothing | M2-G06 (M4-K03 connects YOLO) |
+| GET | /api/events/live?after={id} | Running class and its events above this id. Own class; the administrator sees all | M2-G06 (M4-K04) |
+| GET | /api/reports | Last 500 sessions with event totals, and the doubts asked in them; no student names | M2-G06 |
 | POST | /api/syllabus/upload | Upload PDF/DOCX | M1-N02 |
 | POST | /api/lessons/generate | Trigger AI lesson generation | M1-G03 |
-| POST | /api/events | Log classroom event | M4-K03 |
-| GET | /api/events/live | Live event stream | M4-K04 |
 | POST | /api/doubt/ask | Student doubt to LLM | M5-K02 |

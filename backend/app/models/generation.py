@@ -4,10 +4,10 @@ One row per "Generate lessons" request, so the UI can poll its progress.
 """
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import BaseModel
+from app.db.base import BaseModel, UtcDateTime
 
 JOB_QUEUED = "queued"
 JOB_RUNNING = "running"
@@ -27,5 +27,5 @@ class GenerationJob(BaseModel):
     failed_topics: Mapped[int] = mapped_column(Integer, default=0)
     current_topic: Mapped[str | None] = mapped_column(String(200), default=None)
     error: Mapped[str | None] = mapped_column(Text, default=None)
-    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    started_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), default=None)
+    finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), default=None)

@@ -1,4 +1,4 @@
-# Live Monitoring UI (M2-G01, M2-G02, M2-G03)
+# Live Monitoring UI (M2-G01, M2-G02, M2-G03, M2-G06)
 
 URL: `/ui/monitoring/live-monitoring-ui/` (Teacher and Admin only)
 
@@ -14,7 +14,7 @@ design system (M2-N01) and app shell (M2-P01).
 | A | Live camera frame with detection boxes, session timer | M2-G02 |
 | B | Counters: hand raises, speaking, phone use, students in view | M2-G02 |
 | C | Live event log sidebar with type filters (hand raise, speaking, phone) | M2-G03 |
-| D | Behaviour timeline; click a point to see the evidence snapshot | M2-G06 |
+| D | Behaviour timeline; choose a point to see its events | M2-G06 |
 
 Desktop: camera and counters on the left, event log on the right, timeline full width.
 Below 1100 px the regions stack in the order A, B, C, D.
@@ -49,6 +49,23 @@ Each frame is also sent as a `lx:frame` DOM event.
 | Filters | Hand raise / Speaking / Phone toggle buttons |
 | Footer | Session totals per type |
 | Clear | Empties the list; a new session also starts a new list |
-| Source | `lx:event` DOM events from `monitoring.js` (one per new event). In Module 4 the same shape comes from `GET /api/events/live` |
+| Source | `lx:event` DOM events from `monitoring.js` (one per new event). For the administrator they come from `GET /api/events/live` |
+
+## M2-G06: Connection to the events API
+
+| Part | Behaviour |
+|---|---|
+| Course and lesson | Own courses of the teacher. "Only try" opens the camera without saving |
+| Start / Stop | `POST /api/sessions`, then `PATCH /api/sessions/{id}` with `ended`. A closed page also sends its last events and the end |
+| Events | `POST /api/events` every 5 seconds (NFR-02: 15 seconds). Without a connection they wait and are sent later |
+| Lost page | The page gives a sign of life every 30 seconds; after 2 minutes of silence the server ends the session |
+| Administrator | Follows the class that is running through `GET /api/events/live`; no camera image |
+| Timeline | One row per event type. Close events share a point with their number; a point lists time and confidence |
+| Demo | Until Module 4 the detections are invented. Such sessions are stored with `source: "demo"` and are marked in the report |
+
+Not stored: camera images, sound, seat numbers and names (SRS NFR-04, DR-04, CL-06). The wireframe shows an
+"evidence snapshot"; the SRS does not allow one by default, so the timeline shows the event data instead.
+
+Files: `session.js` (saving), `timeline.js` (region D). API: `backend/app/api/monitoring.py`.
 
 Implemented by Poojidth Kumar S (guide approved).

@@ -5,4 +5,5 @@ from app.models.enrollment import Enrollment, LessonPosition, LessonProgress  # 
 from app.models.teaching_options import TeachingOptions  # noqa: F401
 from app.models.generation import GenerationJob  # noqa: F401
 from app.models.lesson import Lesson, LessonApproval, LessonTranslation, Topic  # noqa: F401
+from app.models.monitoring import ClassroomEvent, ClassroomSession, Question  # noqa: F401
 from app.models.user import User  # noqa: F401

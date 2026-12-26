@@ -1,10 +1,10 @@
 """Class page, lesson references, teacher tasks and the logbook (review corrections, part 2)."""
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, Date, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import BaseModel
+from app.db.base import BaseModel, UtcDateTime
 
 
 class CourseLook(BaseModel):
@@ -47,7 +47,7 @@ class TeacherTask(BaseModel):
     assignee: Mapped[str] = mapped_column(String(20))
     course_name: Mapped[str] = mapped_column(String(150), default="")
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    done_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     sent: Mapped[bool] = mapped_column(Boolean, default=False)          # this state is in the Google Sheet
 
 

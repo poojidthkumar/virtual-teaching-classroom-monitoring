@@ -6,10 +6,10 @@ M1-K03_topics_lessons_approval.sql), adapted to the backend conventions:
 """
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import BaseModel
+from app.db.base import BaseModel, UtcDateTime
 
 # Lesson review lifecycle. Students only ever see APPROVED lessons.
 LESSON_DRAFT = "draft"          # generated, the teacher can edit it
@@ -73,7 +73,7 @@ class LessonApproval(BaseModel):
     )
     status: Mapped[str] = mapped_column(String(20), default=LESSON_DRAFT, index=True)
     feedback: Mapped[str | None] = mapped_column(Text, default=None)
-    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    approved_at: Mapped[datetime | None] = mapped_column(UtcDateTime(), default=None)
 
     lesson: Mapped[Lesson] = relationship(back_populates="approval")
 

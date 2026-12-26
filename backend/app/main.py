@@ -16,6 +16,7 @@ from app.api import (
     lesson_review,
     lessons,
     logbook,
+    monitoring,
     public,
     student,
     student_learning,
@@ -99,6 +100,7 @@ app.include_router(admin.router)
 app.include_router(classroom.router)
 app.include_router(classroom.teacher_router)
 app.include_router(logbook.router)
+app.include_router(monitoring.router)
 app.include_router(public.router)
 
 # Module 2 web UI (M2-P01): / redirects to the login page.

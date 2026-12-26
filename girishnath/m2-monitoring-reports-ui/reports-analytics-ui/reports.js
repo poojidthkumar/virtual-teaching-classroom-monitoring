@@ -1,5 +1,7 @@
 /* Reports & Analytics (M2-G04, M2-G05): filters, totals, session records, doubts log and charts. */
+import { api } from "/ui/core/js/api.js";
 import { requireRole } from "/ui/core/js/auth.js";
+import { askConfirm } from "/ui/core/js/confirm.js";
 import { escapeHtml, renderShell } from "/ui/core/js/layout.js";
 import { eventsChart, topicsChart } from "./charts.js";
 import { doubtsByTopic, EVENTS, filterReports, loadReports, totalsOf } from "./data.js";
@@ -14,7 +16,7 @@ const minutes = (s) => (s.ended_at ? `${Math.max(1, Math.round((new Date(s.ended
 const doubtCount = (s) => data.doubts.filter((d) => d.session_id === s.id).length;
 
 function readFilter() {
-  return { course: $("f-course").value, from: $("f-from").value, to: $("f-to").value, session: $("f-session").value };
+  return { course: $("f-course").value, from: $("f-from").value, to: $("f-to").value, session: $("f-session").value, demo: $("f-demo").checked };
 }
 
 function show() {
@@ -22,6 +24,8 @@ function show() {
   const wrong = filter.from && filter.to && filter.from > filter.to;
   $("filter-error").textContent = wrong ? "The From date is after the To date." : "";
   const { sessions, chosen, doubts } = filterReports(data, filter);
+
+  $("demo-badge").hidden = !chosen.some((s) => s.source === "demo");
 
   // the list holds only sessions of the chosen course and dates
   const one = filter.session && chosen.length === 1 && chosen[0].id === filter.session ? chosen[0] : null;
@@ -38,21 +42,22 @@ function show() {
   showCharts(sessions, one, doubts);
 
   $("sessions").innerHTML = sessions.map((s) => `
-    <tr class="${s === one ? "is-chosen" : ""}"><td>${escapeHtml(dateTime(s.started_at))}</td><td>${escapeHtml(s.lesson)}<small>${escapeHtml(s.course)}</small></td>
+    <tr class="${s === one ? "is-chosen" : ""}"><td>${escapeHtml(dateTime(s.started_at))}</td><td>${escapeHtml(s.lesson)}${s.source === "demo" ? ' <span class="lx-badge lx-badge-warning">Demo</span>' : ""}<small>${escapeHtml(s.course)}</small></td>
       <td>${minutes(s)}</td><td>${s.students ?? "–"}</td>${Object.keys(EVENTS).map((kind) => `<td>${s.events[kind]}</td>`).join("")}<td>${doubtCount(s)}</td>
       <td><button class="lx-btn lx-btn-secondary lx-btn-sm" type="button" data-open="${escapeHtml(s.id)}" aria-label="Open the session ${escapeHtml(s.lesson)}">Open</button></td></tr>`).join("")
-    || '<tr><td colspan="9">No sessions for these filters.</td></tr>';
+    || `<tr><td colspan="9">${data.sessions.length ? "No sessions for these filters." : 'No sessions yet. <a href="/ui/monitoring/live-monitoring-ui/">Start one in Live Monitoring</a>.'}</td></tr>`;
 
   $("doubts").innerHTML = doubts.map((d) => `
     <details class="rp-doubt"><summary><time datetime="${escapeHtml(d.asked_at)}">${escapeHtml(dateTime(d.asked_at))}</time><b>${escapeHtml(d.question)}</b>
       <span class="lx-badge${d.answer ? "" : " lx-badge-warning"}">${d.answer ? escapeHtml(d.topic) : "Not answered"}</span></summary>
       <p><b>${d.answer ? "Answer of the virtual teacher" : escapeHtml(d.topic)}</b>${d.answer ? escapeHtml(d.answer) : "The AI could not answer. Please explain this in the next class."}</p></details>`).join("")
-    || '<div class="lx-placeholder">No doubts for these filters.</div>';
+    || '<div class="lx-placeholder">No doubts here. Doubts of the students appear after the AI answers are connected (Module 5).</div>';
 }
 
 function showDetail(session, doubts) {
   $("detail").hidden = !session;
   if (!session) return;
+  $("detail-remove").hidden = user.role === "admin" || !session.ended_at;
   $("detail-title").textContent = `${session.lesson} · ${session.course}`;
   const items = [["Started", dateTime(session.started_at)], ["Length", minutes(session)], ["Students in view", session.students ?? "–"],
     ...Object.entries(EVENTS).map(([kind, { label }]) => [label, session.events[kind]]), ["Doubts", doubts.length]];
@@ -74,14 +79,33 @@ function choose(id) {
   show();
 }
 
+/* Demo sessions are counted only while there is no real class. */
+const demoDefault = () => data.sessions.every((s) => s.source === "demo");
+
+async function removeSession() {
+  const id = $("f-session").value;
+  const session = data.sessions.find((s) => s.id === id);
+  if (!session || !await askConfirm({ title: "Remove this session?", text: `${session.lesson}, ${dateTime(session.started_at)}. Its events are deleted too.`, word: "REMOVE", action: "Remove", danger: true })) return;
+  try {
+    await api.del(`/api/sessions/${id}`);
+    data.sessions = data.sessions.filter((s) => s !== session);
+    $("page-alert").hidden = true;
+    choose("");
+  } catch (err) {
+    $("page-alert").textContent = `The session was not removed. ${err.message}`;
+    $("page-alert").hidden = false;
+  }
+}
+
 const user = requireRole("teacher", "admin");
 if (user) {
   renderShell({ user, active: "reports", title: "Reports & Analytics" });
   $("legend").innerHTML = Object.values(EVENTS).map(({ label, color }) => `<li><i style="background:${color}"></i>${label}</li>`).join("");
   $("filters").addEventListener("submit", (e) => e.preventDefault());
   $("filters").addEventListener("change", show);
-  $("filters").addEventListener("reset", () => setTimeout(show));
+  $("filters").addEventListener("reset", () => setTimeout(() => { $("f-demo").checked = demoDefault(); show(); }));
   $("detail-close").addEventListener("click", () => choose(""));
+  $("detail-remove").addEventListener("click", removeSession);
   $("sessions").addEventListener("click", (e) => {
     const open = e.target.closest("[data-open]");
     if (!open) return;
@@ -90,10 +114,14 @@ if (user) {
   });
   loadReports().then((answer) => {
     data = answer;
-    $("sample-badge").hidden = !data.sample;
     const courses = [...new Set(data.sessions.map((s) => s.course))].sort();
     $("f-course").innerHTML = `<option value="">All courses</option>${courses.map((c) => `<option>${escapeHtml(c)}</option>`).join("")}`;
+    $("f-demo").checked = demoDefault();
+    // Live Monitoring links here with ?session=
+    const wanted = data.sessions.find((s) => s.id === new URLSearchParams(location.search).get("session"));
+    if (wanted?.source === "demo") $("f-demo").checked = true;
     show();
+    if (wanted) choose(wanted.id);
   }).catch((err) => {
     $("page-alert").textContent = err.message;
     $("page-alert").hidden = false;
