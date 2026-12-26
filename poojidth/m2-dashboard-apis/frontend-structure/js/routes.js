@@ -16,7 +16,7 @@ export const ROUTES = {
   classPage:      { path: "/ui/dashboards/class-page-ui/",                         title: "Class",                 icon: "people", ready: true },
   logbook:        { path: "/ui/dashboards/logbook-ui/",                            title: "Logbook & Tasks",       icon: "file", ready: true },
   liveMonitoring: { path: "/ui/monitoring/live-monitoring-ui/",                    title: "Live Monitoring",       icon: "camera", ready: true },
-  reports:        { path: "/ui/monitoring/reports-analytics-ui/",                  title: "Reports & Analytics",   icon: "chart", ready: false },
+  reports:        { path: "/ui/monitoring/reports-analytics-ui/",                  title: "Reports & Analytics",   icon: "chart", ready: true },
 
   // Student (Karthikeyan)
   studentHome:    { path: "/ui/student/student-dashboard/",                        title: "My Dashboard",          icon: "book", ready: true },
