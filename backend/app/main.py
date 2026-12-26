@@ -12,6 +12,7 @@ from app.api import (
     auth,
     classroom,
     courses,
+    devices,
     generation,
     lesson_review,
     lessons,
@@ -97,6 +98,7 @@ app.include_router(lesson_review.router)
 app.include_router(student.router)
 app.include_router(student_learning.router)
 app.include_router(admin.router)
+app.include_router(devices.router)
 app.include_router(classroom.router)
 app.include_router(classroom.teacher_router)
 app.include_router(logbook.router)

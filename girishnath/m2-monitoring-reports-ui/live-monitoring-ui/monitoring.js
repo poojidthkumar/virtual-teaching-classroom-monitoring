@@ -6,6 +6,7 @@
  * Module 4 (YOLO) replaces DemoSource with the real feed; until then the demo
  * source is labelled on screen and in the reports. session.js saves the events.
  */
+import { api } from "/ui/core/js/api.js";
 import { requireRole } from "/ui/core/js/auth.js";
 import { renderShell } from "/ui/core/js/layout.js";
 import { chooseClass, endSession, startSession, watchClass } from "./session.js";
@@ -135,6 +136,11 @@ export function updateCounters(frame) {
   document.dispatchEvent(new CustomEvent("lx:frame", { detail: frame }));   // for the event log (M2-G03)
 }
 
+/* For the device list of the administrator (M2-P06). Monitoring works without it. */
+function reportCamera(working, detail) {
+  api.put("/api/devices/camera", { working, detail: detail.slice(0, 255) }).catch(() => {});
+}
+
 async function openCamera() {
   const note = $("cam-note");
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -148,11 +154,12 @@ async function openCamera() {
     video.hidden = false;
     $("mon-idle").hidden = true;
     note.textContent = "";
+    reportCamera(true, stream.getVideoTracks()[0]?.label || "Working");
     return stream;
   } catch (err) {
-    note.textContent = err && err.name === "NotAllowedError"
-      ? "Camera permission was denied. Showing detections only."
-      : "No camera found. Showing detections only.";
+    const reason = err && err.name === "NotAllowedError" ? "Camera permission was denied." : "No camera found.";
+    note.textContent = `${reason} Showing detections only.`;
+    reportCamera(false, reason);
     return null;
   }
 }
