@@ -107,7 +107,9 @@ def test_voices_are_prepared_once(client, tokens):
 def test_go_online_is_never_open_to_everybody(monkeypatch, capsys):
     from app.scripts import go_online
     assert go_online.check_emails(["Guide@Gmail.com"]) == ["guide@gmail.com"]
-    for pattern in ("*@gmail.com", "@gmail.com", "guide"):
+    for pattern in ("*@gmail.com", "guide*@gmail.com", "?@gmail.com", "@gmail.com", "guide"):
+        with pytest.raises(ValueError):
+            go_online.check_emails([pattern])
         assert go_online.main([pattern]) == 1
     with pytest.raises(SystemExit):
         go_online.main([])                                     # no email, no address
@@ -118,3 +120,11 @@ def test_go_online_is_never_open_to_everybody(monkeypatch, capsys):
     assert go_online.version_of("cloudflared version 2026.9.2 (built)") < go_online.MIN_CLOUDFLARED
     monkeypatch.setattr("shutil.which", lambda _: None)
     assert go_online.main(["a@b.com"]) == 1 and "not installed" in capsys.readouterr().out
+
+
+def test_window_for_starting_without_a_terminal():
+    pytest.importorskip("tkinter")
+    from app.scripts import online_window
+    assert online_window.split_emails("a@b.com, c@d.com\n a@b.com;") == ["a@b.com", "c@d.com"]
+    assert online_window.public_address("INF |  https://blue-river.trycloudflare.com  |") == "https://blue-river.trycloudflare.com"
+    assert online_window.public_address("Requesting https://api.trycloudflare.com...") is None

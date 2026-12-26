@@ -4,6 +4,19 @@ The server runs on the laptop. A Cloudflare Quick Tunnel gives it an HTTPS addre
 people you name can open, with a one-time PIN sent to their email. The lessons, voices and
 accounts stay on the laptop.
 
+## Without a terminal
+
+Double click **`LearnX Start.bat`** in the main folder of the project.
+
+| Button | What it does |
+|---|---|
+| Go online | Write the emails, press it, and send the link that appears. The first time it installs Cloudflare Tunnel |
+| Only this laptop | Starts LearnX and opens it in the browser |
+| Stop | Ends the server and the link. Closing the window does the same |
+| New administrator account | Needed once. Other accounts: sign in as administrator, Admin Console, Users |
+
+The rest of this page does the same in a terminal. Code: `backend/app/scripts/online_window.py`.
+
 ## Once
 
 ```bash

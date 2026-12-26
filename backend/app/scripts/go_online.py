@@ -20,16 +20,37 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
-from pydantic import EmailStr, TypeAdapter, ValidationError
+from pydantic import EmailStr, TypeAdapter
 
 MIN_CLOUDFLARED = (2026, 9, 3)      # the first version with --allowed-mail
 START_SECONDS = 40
 
 
+def find_cloudflared() -> str | None:
+    """The program. Right after its installation it is not in PATH yet, so its usual folders are searched too."""
+    found = shutil.which("cloudflared")
+    if found:
+        return found
+    places = [("LOCALAPPDATA", "Microsoft/WinGet/Links"), ("ProgramFiles", "cloudflared"), ("ProgramFiles(x86)", "cloudflared"),
+              ("ProgramFiles", "WinGet/Links")]
+    for variable, folder in places:
+        if os.environ.get(variable):
+            program = Path(os.environ[variable], folder, "cloudflared.exe")
+            if program.is_file():
+                return str(program)
+    return None
+
+
 def check_emails(emails: list[str]) -> list[str]:
     """Whole addresses only: a pattern such as *@gmail.com would let everybody in."""
-    return [TypeAdapter(EmailStr).validate_python(email).lower() for email in emails]
+    checked = [TypeAdapter(EmailStr).validate_python(email).lower() for email in emails]
+    for email in checked:
+        # "*" is a legal letter in an email address, but cloudflared reads it as "everybody"
+        if not re.fullmatch(r"[a-z0-9._%+-]+@[a-z0-9.-]+", email):
+            raise ValueError(f"Not a whole email address: {email}")
+    return checked
 
 
 def version_of(text: str) -> tuple[int, ...]:
@@ -83,10 +104,10 @@ def main(arguments: list[str] | None = None) -> int:
     args = parser.parse_args(arguments)
     try:
         emails = check_emails(args.emails)
-    except ValidationError:
+    except ValueError:            # also pydantic's ValidationError
         print("Error: write whole email addresses, for example guide@gmail.com")
         return 1
-    program = shutil.which("cloudflared")
+    program = find_cloudflared()
     if program is None:
         print("Error: cloudflared is not installed. Run: winget install Cloudflare.cloudflared\n"
               "Then close this terminal and open a new one.")
