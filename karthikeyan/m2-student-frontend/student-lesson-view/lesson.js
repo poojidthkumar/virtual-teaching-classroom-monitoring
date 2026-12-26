@@ -9,7 +9,8 @@ import { requireRole } from "/ui/core/js/auth.js";
 import { renderShell, escapeHtml } from "/ui/core/js/layout.js";
 import { urlFor } from "/ui/core/js/routes.js";
 import { createPlayer, findSections, LANGUAGES, SPEEDS } from "./player.js";
-import { setupDeviceBadge } from "./device-status.js";
+import { createSelfView, setupDeviceBadge } from "./device-status.js";
+import { createQuizRoom, quizTime } from "./quiz-room.js";
 import { clock, createVideoPlayer } from "./video-player.js";
 import { createVisuals, keywords } from "./visuals.js";
 import { createServerVoice } from "./voice.js";
@@ -206,17 +207,46 @@ setInterval(() => {
   $("timer").value = "0";
   $("timer-custom").hidden = true;
   setTimer(0);
-  openQuiz("Time is over.");
+  openQuiz("Time is over");
 }, 250);
 
-/* From the video straight to the quiz. In hologram mode the class stays on the fan. */
+/* After the video the quiz is offered in the full window. In hologram mode the class stays on the fan. */
+const quizRoom = createQuizRoom({
+  onOpen() { if (player.state.playing) player.pause(); video.setMode("page"); },
+  onDone: showResult,
+});
 function openQuiz(reason) {
-  if ($("stage").classList.contains("lv-holo") || !page.lesson.content.quiz.length) return;
-  $("quiz-note").textContent = `${reason} You learned for ${clock(timer.played)}. Now answer the questions.`;
+  const { quiz } = page.lesson.content;
+  if ($("stage").classList.contains("lv-holo") || !quiz.length) return;
+  quizRoom.offer(quiz, { title: reason || "Quiz", text: `${timer.played >= 1 ? `You learned for ${clock(timer.played)}. ` : ""}Now answer the questions about “${page.lesson.lesson_title}”.` });
+}
+/* The questions with the right answers, on the page. */
+function showResult({ answers, right, total, seconds, leaves, reason }) {
+  $("quiz-score").textContent = `${right} of ${total} correct`;
+  $("quiz-note").textContent = `${reason ? `${reason} ` : ""}You have ${right} of ${total} right in ${clock(seconds)}.${leaves ? ` You left the quiz ${leaves} time${leaves === 1 ? "" : "s"}.` : ""}`;
   $("quiz-note").hidden = false;
-  video.setMode("page");
+  $("quiz-start").textContent = "↻ Take the quiz again";
+  $("quiz").innerHTML = page.lesson.content.quiz.map((q, i) => `
+    <fieldset class="lv-question" data-result="${answers[i] === q.answer ? "right" : "wrong"}">
+      <legend>${i + 1}. ${escapeHtml(q.question)}</legend>
+      <div class="lv-options">${q.options.map((o, k) =>
+        `<div class="lv-option ${k === q.answer ? "lv-right" : k === answers[i] ? "lv-wrong" : ""}"><b>${"ABCD"[k]}</b><span>${escapeHtml(o)}</span></div>`).join("")}</div>
+      <p class="lv-feedback">${answers[i] === q.answer ? "Correct!" : `${answers[i] === null ? "Not answered" : `Your answer: ${"ABCD"[answers[i]]}`}. Right: ${"ABCD"[q.answer]}`}</p>
+    </fieldset>`).join("");
   $("quiz-card").scrollIntoView({ behavior: "smooth", block: "start" });
-  $("quiz").querySelector("button")?.focus({ preventScroll: true });
+}
+
+/* Camera and microphone are on while the video plays (not in hologram mode, where the fan shows the class). */
+const devices = { playing: false, follow() {} };
+function followDevices(playing) {
+  if (playing === devices.playing) return;
+  devices.playing = playing;
+  devices.follow(playing);
+}
+function tellAboutDevices(text) {
+  $("page-alert").textContent = text;
+  $("page-alert").hidden = !text;
+  if (text) video.notice(text, 6);
 }
 
 let video = { draw() {} };       // the pop-up video player, created right after the player
@@ -236,6 +266,7 @@ const player = createPlayer({
       speed: state.speed, voice: state.voice && state.voiceAvailable, meaning: page.lines[state.index].source,
     });
     visuals.setPlaying(state.playing);
+    followDevices(state.playing && !$("stage").classList.contains("lv-holo"));
     teacher?.setState(state.playing && !state.loading ? "speaking" : $("doubt-panel").hidden ? "idle" : "listening");
     if (state.playing && state.voice && state.source && state.source !== page.toldSource) tellAboutVoice();
     if (page.lesson && !page.recap && (state.ended ? 0 : state.index) !== page.lesson.position) rememberPlace();
@@ -243,11 +274,11 @@ const player = createPlayer({
     else if (!page.quizOpened) {
       page.quizOpened = true;
       if (page.recap) {
-        openQuiz("Recap finished.");
+        openQuiz("Recap finished");
         setTimeout(() => showRecap(false));          // the whole lesson is back for the next time
       } else {
         completeLesson();
-        openQuiz("Lesson finished.");
+        openQuiz("Lesson finished");
       }
     }
   },
@@ -259,7 +290,7 @@ video = createVideoPlayer({
   onPrev: () => step(-1),
   onNext: () => step(1, player.state.playing || player.state.ended),
   onDoubt: (wasPlaying) => openDoubt(wasPlaying),
-  onQuiz: () => openQuiz("Lesson finished."),
+  onQuiz: () => openQuiz("Lesson finished"),
   onMode: (mode) => { if (mode !== "page") loadTeacher(); teacher?.setCentred(mode === "mini"); teacher?.setAside(mode === "popup"); visuals.setShown(mode === "popup"); },
   onCharacter: () => {
     const kinds = Object.keys(TEACHERS);
@@ -453,33 +484,10 @@ function renderPractice(content) {
   $("activities").innerHTML = content.activities.map((a) => `<li>${escapeHtml(a)}</li>`).join("");
   $("quiz-card").hidden = !content.quiz.length;
   $("quiz-score").textContent = `${content.quiz.length} question${content.quiz.length === 1 ? "" : "s"}`;
-  $("quiz").innerHTML = content.quiz.map((q, i) => `
-    <fieldset class="lv-question" data-question="${i}">
-      <legend>${i + 1}. ${escapeHtml(q.question)}</legend>
-      <div class="lv-options">${q.options.map((o, j) =>
-        `<button type="button" class="lv-option" data-option="${j}"><b>${"ABCD"[j]}</b><span>${escapeHtml(o)}</span></button>`).join("")}</div>
-      <p class="lv-feedback" role="status"></p>
-    </fieldset>`).join("");
+  $("quiz-info").textContent = `${quizTime(content.quiz.length)} minutes, full window`;
+  $("quiz-start").textContent = "📝 Take the quiz";
+  $("quiz").innerHTML = "";
 }
-
-$("quiz").addEventListener("click", (e) => {
-  const option = e.target.closest(".lv-option");
-  if (!option || option.getAttribute("aria-disabled") === "true") return;
-  const box = option.closest(".lv-question");
-  const question = page.lesson.content.quiz[Number(box.dataset.question)];
-  const correct = Number(option.dataset.option) === question.answer;
-  box.dataset.result = correct ? "right" : "wrong";
-  for (const b of box.querySelectorAll(".lv-option")) {
-    b.setAttribute("aria-disabled", "true");
-    if (Number(b.dataset.option) === question.answer) b.classList.add("lv-right");
-  }
-  if (!correct) option.classList.add("lv-wrong");
-  box.querySelector(".lv-feedback").textContent = correct ? "Correct!"
-    : `Not quite. The answer is ${"ABCD"[question.answer]}: ${question.options[question.answer]}`;
-  const answered = $("quiz").querySelectorAll("[data-result]").length;
-  const right = $("quiz").querySelectorAll('[data-result="right"]').length;
-  $("quiz-score").textContent = `${right} of ${answered} correct`;
-});
 
 /* ---------- Open a lesson ---------- */
 async function openLesson(id, { push = true, autoplay = false } = {}) {
@@ -671,7 +679,9 @@ function bindEvents() {
       }
     });
   }
+  $("quiz-start").addEventListener("click", () => openQuiz(""));
   document.addEventListener("keydown", (e) => {
+    if (quizRoom.open) return;
     const holo = $("stage").classList.contains("lv-holo");
     if (holo && e.key.toLowerCase() === "v") { page.panel = !page.panel; setHologram(true); return; }
     if (!holo && video.key(e)) return;
@@ -687,8 +697,14 @@ function bindEvents() {
     if (id) openLesson(id, { push: false });
   });
   window.addEventListener("pagehide", () => { savePlace(); player.stop(); });
-  setupDeviceBadge($("mic-btn"), "audio", { onError: showError });
-  setupDeviceBadge($("cam-btn"), "video", { onError: showError, preview: $("self-view") });
+  // The video goes on when a device is blocked or missing; the note says why.
+  const problems = {};
+  const onError = (kind) => (text) => { problems[kind] = text; tellAboutDevices(Object.values(problems).filter(Boolean).join(" ")); };
+  const view = createSelfView({ box: $("self-view"), video: $("self-video"), level: $("self-level") });
+  const microphone = setupDeviceBadge($("mic-btn"), "audio", { onError: onError("mic"), onChange: view.microphone });
+  const camera = setupDeviceBadge($("cam-btn"), "video", { onError: onError("cam"), onChange: view.camera });
+  // One question after the other: some browsers drop the second one when both are asked together.
+  devices.follow = (playing) => { camera.auto(playing).then(() => microphone.auto(devices.playing)); };
 }
 
 function showEmpty(text) {

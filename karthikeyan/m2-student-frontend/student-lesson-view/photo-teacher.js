@@ -96,15 +96,7 @@ function reliefGeometry(depth) {
 export function buildPhotoTeacher({ renderer, scene, time, reveal, accent, onReady, onError }) {
   const body = new THREE.Group();
   scene.add(body);
-  /* The photo itself never moves its lips or arms. Rings of light behind it show the voice. */
-  const waves = [0, 1, 2].map(() => {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 72), new THREE.MeshBasicMaterial({
-      color: accent, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-    ring.position.set(0, 1.25, -0.45);
-    body.add(ring);
-    return ring;
-  });
-  let loudness = 0;
+  /* The photo never moves its lips or arms; the voice and the captions tell who speaks. */
   loadPhoto(renderer).then(({ depth, texture }) => {
     body.add(new THREE.Mesh(reliefGeometry(depth), new THREE.ShaderMaterial({
       vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, side: THREE.DoubleSide, forceSinglePass: true,
@@ -120,14 +112,8 @@ export function buildPhotoTeacher({ renderer, scene, time, reveal, accent, onRea
     body, torso: new THREE.Group(), head: new THREE.Group(), eyes: [], brows: [], right: null, left: null,
     shapeMouth() {},
     /* The whole figure turns slowly, which shows its depth. */
-    update(t, voice = 0) {
+    update(t) {
       body.rotation.y = Math.sin(t * 0.45) * 0.2;
-      loudness += ((voice > 0.08 ? 1 : 0) - loudness) * (voice > 0.08 ? 0.3 : 0.05);
-      waves.forEach((ring, i) => {
-        const age = (t * 0.55 + i / 3) % 1;
-        ring.scale.setScalar(0.32 + age * 0.55);
-        ring.material.opacity = loudness * 0.75 * (1 - age);
-      });
     },
   };
 }
