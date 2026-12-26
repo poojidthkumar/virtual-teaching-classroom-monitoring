@@ -40,8 +40,16 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | POST / PATCH | /api/teacher/tasks[/{id}] | Assign a task to the teacher or the virtual teacher; mark it done | review part 2 |
 | GET | /api/public/intro/{student\|teacher}[/speech/{index}] | Fixed introduction of the hologram teacher, no sign-in | review part 2 |
 | GET | /api/public/covers/{name} | Course picture | review part 2 |
+| POST / PATCH / DELETE | /api/sessions[/{id}] | Start a monitored class (`course_id`, `lesson_id`, `source` camera or demo); sign of life, students in view, end; remove | M2-G06 |
+| POST | /api/events | Store one event or a list of up to 200 (`shared/event-schema.json`); all or nothing | M2-G06 (M4-K03 connects YOLO) |
+| GET | /api/events/live?after={id} | Running class and its events above this id. Own class; the administrator sees all | M2-G06 (M4-K04) |
+| GET | /api/reports | Last 500 sessions with event totals, and the doubts asked in them; no student names | M2-G06 |
+| GET / POST | /api/admin/users | Accounts with `search`, `role`, `active`, `limit`, `offset` and counts / create a teacher or student | M2-P06 |
+| PATCH | /api/admin/users/{id} | Name, role, `is_active`. 409 for administrators, and for a role change of a user with courses | M2-P06 |
+| PUT | /api/admin/users/{id}/password | New password for a user who forgot it | M2-P06 |
+| GET | /api/admin/system-status | Database, AI, voice, storage, Google Sheet; camera, microphone, speaker, hologram fan. Quick, nothing goes online | M2-P06 |
+| POST | /api/admin/system-status/check | The same, and really asks the AI and the voice service once | M2-P06 |
+| PUT | /api/devices/{camera\|microphone\|speaker\|hologram_fan} | The classroom computer reports a device (`working`, `detail`) | M2-P06 (M3-K06 adds the fan) |
 | POST | /api/syllabus/upload | Upload PDF/DOCX | M1-N02 |
 | POST | /api/lessons/generate | Trigger AI lesson generation | M1-G03 |
-| POST | /api/events | Log classroom event | M4-K03 |
-| GET | /api/events/live | Live event stream | M4-K04 |
 | POST | /api/doubt/ask | Student doubt to LLM | M5-K02 |

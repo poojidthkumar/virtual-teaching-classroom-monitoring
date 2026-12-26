@@ -16,12 +16,13 @@
       <p class="lx-regular">Hand raises, speaking and phone use detected by the classroom camera.</p>
     </div>
     <div class="lx-row">
-      <label class="lx-label" for="classroom" style="margin:0">Classroom</label>
-      <select class="lx-select" id="classroom" style="width:auto">
-        <option>Room 1 &middot; Operating Systems</option>
-      </select>
       <span class="lx-badge lx-badge-muted" id="session-state"><span class="lx-dot"></span>Not live</span>
     </div>
+  </div>
+
+  <div class="lx-card mon-choice" id="class-choice">
+    <div><label class="lx-label" for="course">Course</label><select class="lx-select" id="course"></select></div>
+    <div><label class="lx-label" for="lesson">Lesson</label><select class="lx-select" id="lesson"></select></div>
   </div>
 
   <div class="mon-layout">
@@ -46,6 +47,8 @@
         <span class="mon-source lx-badge lx-badge-warning" id="mon-source" hidden>Demo detections · real YOLO feed in Module 4</span>
       </div>
       <p class="lx-muted lx-regular mon-cam-note" id="cam-note"></p>
+      <p class="lx-regular mon-save" id="save-note" role="status"></p>
+      <p class="lx-muted lx-regular mon-cam-note">Tell the students that monitoring is active. LearnX does not recognise faces and stores no video, sound or names.</p>
     </section>
 
     <!-- Region C: live event log sidebar (M2-G03) -->
@@ -74,12 +77,14 @@
 
     <!-- Region D: behaviour timeline (M2-G06 with the events API) -->
     <section class="lx-card mon-timeline" aria-labelledby="tl-title">
-      <div class="lx-card-title"><span id="tl-title">Classroom behaviour timeline</span><span class="lx-muted lx-regular" style="font-size:.85rem">Click a point to inspect evidence</span></div>
-      <div class="lx-placeholder" style="min-height:120px">Timeline of events across the session<br><small class="lx-regular">Region D · filled in M2-G06</small></div>
+      <div class="lx-card-title"><span id="tl-title">Classroom behaviour timeline</span><span class="lx-muted lx-regular" style="font-size:.85rem">Choose a point to see its events</span></div>
+      <div id="timeline"></div>
+      <div class="mon-evidence" id="evidence" aria-live="polite" hidden></div>
     </section>
   </div>
 </main>
 <script type="module" src="monitoring.js"></script>
 <script type="module" src="eventlog.js"></script>
+<script type="module" src="timeline.js"></script>
 </body>
 </html>

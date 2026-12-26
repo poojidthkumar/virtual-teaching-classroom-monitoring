@@ -48,7 +48,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | 12 | M2-P03 | 22-12 | Real-time AI generation progress polling endpoint | Completed | 21-12 | backend/app/api/generation.py, backend/app/services/lesson_generation.py, backend/tests/test_generation.py; implemented by Poojidth, guide verified |
 | 13 | M2-P04 | 23-12 | Student Dashboard API (enrolled courses & completion %) | Completed | 22-12 | backend/app/api/student_learning.py, backend/app/models/enrollment.py, backend/tests/test_student_learning.py; implemented by Poojidth, guide verified |
 | 14 | M2-P05 | 24-12 | API endpoints for fetching & updating unit-wise lesson content | Completed | 21-12 | backend/app/api/lesson_review.py, backend/tests/test_approval.py (8 tests); implemented by Poojidth, guide verified |
-| 15 | M2-P06 | 25-12 | Admin & Device Status API (user management & device health check) | Not Started |  |  |
+| 15 | M2-P06 | 25-12 | Admin & Device Status API (user management & device health check) | Under Review | 26-12 | backend/app/api/{admin,devices}.py, backend/app/services/health.py, tests/test_admin_system.py; implemented by Poojidth (guide approved) |
 | 16 | M2-P07 | 28-12 | Global frontend error banner, loading spinners & 401 session redirect | Not Started |  |  |
 | 17 | M2-P08 | 29-12 | Verify end-to-end API bindings across Teacher, Student & Admin dashboards | Not Started |  |  |
 | 18 | M2-P09 | 30-12 | Resolve CORS, payload validation & broken link defects | Not Started |  |  |

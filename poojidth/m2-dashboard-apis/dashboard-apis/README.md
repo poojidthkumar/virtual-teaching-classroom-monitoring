@@ -62,3 +62,26 @@ Tests: `backend/tests/test_approval.py` (replaces the placeholder that was skipp
 Completion % = completed approved lessons ÷ approved lessons. Draft, pending and rejected lessons
 never reach a student (Karthikeyan's M1-K07 rule, now enforced by the API).
 New tables: `enrollments`, `lesson_progress`. Tests: `backend/tests/test_student_learning.py`.
+
+## M2-P06: Administrator and device status
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/admin/users` | Accounts by name; `search` (name, email), `role`, `active`, `limit`, `offset`; counts per role and of disabled accounts |
+| `POST /api/admin/users` | Create a teacher or student, also when public registration is closed |
+| `PATCH /api/admin/users/{id}` | Name, role, `is_active` |
+| `PUT /api/admin/users/{id}/password` | New password (rules of `manage_user`: 10 characters, not easy to guess) |
+| `GET /api/admin/system-status` | Quick status of services and devices; sends nothing online |
+| `POST /api/admin/system-status/check` | Full check: one short question to the AI, one short sentence to the voice service |
+| `PUT /api/devices/{kind}` | The classroom computer (teacher or administrator) reports camera, microphone, speaker or hologram fan |
+
+Rules:
+- Administrators are created and changed only on the server (`create_admin`, `manage_user`), so nobody can lock out the last one.
+- Accounts are disabled, not deleted. A disabled user is signed out at once; courses and progress stay.
+- The role stays when a teacher has courses or a student is enrolled.
+- After a new password, an older login of that user stays valid for up to 60 minutes. To end it at once, disable the account first.
+- Status words: `ok`, `problem`, `off` (not set up), `unknown` (never checked, or longer than a day ago). Keys and links are never returned.
+- The server cannot see classroom devices, so it shows only what the classroom computer reported. Live Monitoring reports the
+  camera at each start. Microphone, speaker and fan follow with the screen M2-N08 and M3-K06; until then they are "Not checked yet".
+
+Code: `backend/app/api/{admin,devices}.py`, `backend/app/services/health.py`. Tests: `backend/tests/test_admin_system.py`.

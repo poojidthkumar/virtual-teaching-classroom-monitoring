@@ -1,7 +1,9 @@
 /* Reports & Analytics (M2-G04, M2-G05). Shared styles: learnx.css */
 #lx-main > section, .rp-charts, .rp-filters { margin-bottom: var(--lx-gap); }
 #lx-main h2 { margin: 0 0 14px; font-size: 1.2rem; }
-.rp-filters { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.8fr auto; gap: 14px; align-items: end; }
+.rp-filters { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.8fr auto auto; gap: 14px; align-items: end; }
+.rp-demo { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; white-space: nowrap; }
+.rp-demo input { width: 18px; height: 18px; accent-color: var(--lx-indigo-600); }
 #filter-error:empty { display: none; }
 .rp-note { margin: 12px 0 0; font-size: var(--lx-fs-sm); }
 

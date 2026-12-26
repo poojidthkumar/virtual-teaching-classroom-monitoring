@@ -15,7 +15,7 @@
       <h1>Reports &amp; Analytics</h1>
       <p class="lx-regular">Past classroom sessions, their events and the doubts of the students.</p>
     </div>
-    <span class="lx-badge lx-badge-warning" id="sample-badge" hidden>Sample data · real sessions come with M2-G06</span>
+    <span class="lx-badge lx-badge-warning" id="demo-badge" hidden>Includes demo detections</span>
   </div>
   <div id="page-alert" class="lx-alert lx-alert-error" role="alert" hidden></div>
 
@@ -24,6 +24,7 @@
     <div><label class="lx-label" for="f-from">From</label><input class="lx-input" id="f-from" type="date"></div>
     <div><label class="lx-label" for="f-to">To</label><input class="lx-input" id="f-to" type="date"></div>
     <div><label class="lx-label" for="f-session">Session</label><select class="lx-select" id="f-session"></select></div>
+    <label class="lx-check rp-demo"><input type="checkbox" id="f-demo"> Demo sessions</label>
     <button class="lx-btn lx-btn-secondary" id="f-reset" type="reset">Reset</button>
   </form>
   <p class="lx-field-error" id="filter-error" role="alert"></p>
@@ -37,7 +38,7 @@
 
   <!-- One session, after it is chosen in the filter, the chart or the table (SRS UC-05) -->
   <section class="lx-card rp-detail" id="detail" aria-labelledby="detail-title" hidden>
-    <div class="lx-card-title"><span id="detail-title"></span><button class="lx-btn lx-btn-ghost lx-btn-sm" id="detail-close" type="button">Show all sessions</button></div>
+    <div class="lx-card-title"><span id="detail-title"></span><span class="lx-row"><button class="lx-btn lx-btn-ghost lx-btn-sm" id="detail-remove" type="button">Remove session</button><button class="lx-btn lx-btn-ghost lx-btn-sm" id="detail-close" type="button">Show all sessions</button></span></div>
     <dl id="detail-list"></dl>
   </section>
 

@@ -3,11 +3,13 @@
  *
  * The page shows the classroom camera and draws detection boxes on top.
  * Detections come from a "source" object with start(onFrame) and stop().
- * Module 4 (YOLO + GET /api/events/live) replaces DemoSource with the real
- * feed; until then the demo source is labelled on screen.
+ * Module 4 (YOLO) replaces DemoSource with the real feed; until then the demo
+ * source is labelled on screen and in the reports. session.js saves the events.
  */
+import { api } from "/ui/core/js/api.js";
 import { requireRole } from "/ui/core/js/auth.js";
 import { renderShell } from "/ui/core/js/layout.js";
+import { chooseClass, endSession, startSession, watchClass } from "./session.js";
 
 const user = requireRole("teacher", "admin");
 if (user) renderShell({ user, active: "liveMonitoring", title: "Live Monitoring" });
@@ -19,6 +21,8 @@ const LABELS = { hand_raise: "Hand raise", speaking: "Speaking", phone: "Phone",
 
 /* Demo detections in the same shape the Module 4 feed will send. */
 export class DemoSource {
+  kind = "demo";                      // stored with the session; the camera feed uses "camera"
+
   constructor({ students = 12, intervalMs = 1000 } = {}) {
     this.students = students;
     this.intervalMs = intervalMs;
@@ -34,7 +38,7 @@ export class DemoSource {
     const tick = () => {
       const detections = this.seats.map((seat, i) => {
         const r = Math.random();
-        const label = r < 0.06 ? "hand_raise" : r < 0.12 ? "speaking" : r < 0.15 ? "phone" : "student";
+        const label = r < 0.01 ? "hand_raise" : r < 0.02 ? "speaking" : r < 0.025 ? "phone" : "student";
         return { id: i, label, confidence: 0.75 + Math.random() * 0.24, box: [seat.x, seat.y, 0.16, 0.22] };
       });
       onFrame({ timestamp: Date.now(), studentsInView: detections.length, detections });
@@ -132,6 +136,11 @@ export function updateCounters(frame) {
   document.dispatchEvent(new CustomEvent("lx:frame", { detail: frame }));   // for the event log (M2-G03)
 }
 
+/* For the device list of the administrator (M2-P06). Monitoring works without it. */
+function reportCamera(working, detail) {
+  api.put("/api/devices/camera", { working, detail: detail.slice(0, 255) }).catch(() => {});
+}
+
 async function openCamera() {
   const note = $("cam-note");
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -145,11 +154,12 @@ async function openCamera() {
     video.hidden = false;
     $("mon-idle").hidden = true;
     note.textContent = "";
+    reportCamera(true, stream.getVideoTracks()[0]?.label || "Working");
     return stream;
   } catch (err) {
-    note.textContent = err && err.name === "NotAllowedError"
-      ? "Camera permission was denied. Showing detections only."
-      : "No camera found. Showing detections only.";
+    const reason = err && err.name === "NotAllowedError" ? "Camera permission was denied." : "No camera found.";
+    note.textContent = `${reason} Showing detections only.`;
+    reportCamera(false, reason);
     return null;
   }
 }
@@ -157,6 +167,11 @@ async function openCamera() {
 async function start() {
   if (state.live) return;
   $("start-btn").disabled = true;
+  const source = new DemoSource();
+  if (!await startSession(source.kind)) {
+    $("start-btn").disabled = false;
+    return;
+  }
   state.stream = await openCamera();
   if (!state.stream) {
     $("mon-idle").querySelector("b").textContent = "No camera image";
@@ -166,14 +181,14 @@ async function start() {
   document.dispatchEvent(new CustomEvent("lx:session-start"));
   state.startedAt = Date.now();
   state.clock = setInterval(() => { $("session-timer").textContent = formatClock(Date.now() - state.startedAt); }, 500);
-  state.source = new DemoSource();
+  state.source = source;
   $("mon-source").hidden = false;
   state.source.start((frame) => { drawOverlay(frame); updateCounters(frame); });
   setLive(true);
   $("start-btn").disabled = false;
 }
 
-function stop() {
+function stop(event) {
   if (!state.live) return;
   state.source.stop();
   clearInterval(state.clock);
@@ -186,9 +201,48 @@ function stop() {
   const canvas = $("mon-overlay");
   canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
   setLive(false);
+  endSession({ closing: event?.type === "pagehide" });
 }
 
-if (user) {
+/* The administrator has no own class: the page follows the class that is running now. */
+function watch() {
+  $("start-btn").hidden = true;
+  $("class-choice").hidden = true;
+  const idle = $("mon-idle");
+  idle.querySelector("span").textContent = "The camera image stays in the classroom. Only the events are shown here.";
+  watchClass({
+    onClass(session) {
+      state.totals = { hand_raise: 0, speaking: 0, phone: 0 };
+      showTotals();
+      if (session) document.dispatchEvent(new CustomEvent("lx:session-start"));
+      idle.querySelector("b").textContent = session ? `${session.course_name}${session.lesson_title ? ` · ${session.lesson_title}` : ""}` : "No class is running";
+      $("mon-source").hidden = session?.source !== "demo";
+      setLive(Boolean(session));
+      $("stop-btn").hidden = $("start-btn").hidden = true;
+      clearInterval(state.clock);
+      $("session-timer").textContent = "00:00:00";
+      if (!session) return;
+      state.clock = setInterval(() => { $("session-timer").textContent = formatClock(Math.max(0, Date.now() - new Date(session.started_at))); }, 500);
+    },
+    onEvent(detail) {
+      state.totals[detail.kind] += 1;
+      showTotals();
+      document.dispatchEvent(new CustomEvent("lx:event", { detail }));
+    },
+    onStudents(students) { $("count-students").textContent = students ?? "–"; },
+  });
+}
+
+function showTotals() {
+  for (const k of KINDS) {
+    $(`count-${k}`).textContent = state.totals[k];
+    $(`now-${k}`).textContent = "this session";
+  }
+}
+
+if (user?.role === "admin") watch();
+else if (user) {
+  chooseClass();
   $("start-btn").addEventListener("click", start);
   $("stop-btn").addEventListener("click", stop);
   window.addEventListener("pagehide", stop);

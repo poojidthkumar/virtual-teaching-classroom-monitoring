@@ -32,7 +32,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(method, path, { body, form, auth = true, signal } = {}) {
+async function request(method, path, { body, form, auth = true, signal, keepalive = false } = {}) {
   const headers = { Accept: "application/json" };
   let payload;
   if (form) {
@@ -46,7 +46,7 @@ async function request(method, path, { body, form, auth = true, signal } = {}) {
 
   let response;
   try {
-    response = await fetch(API_BASE + path, { method, headers, body: payload, signal });
+    response = await fetch(API_BASE + path, { method, headers, body: payload, signal, keepalive });
   } catch (networkError) {
     if (networkError.name === "AbortError") throw networkError;
     throw new ApiError(0, "Cannot reach the LearnX server. Check that the backend is running.", null);

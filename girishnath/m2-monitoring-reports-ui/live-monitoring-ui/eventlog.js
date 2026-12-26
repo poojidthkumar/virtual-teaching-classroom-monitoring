@@ -1,7 +1,7 @@
 /*
  * Live Event Log sidebar (M2-G03): hand raise, speaking and phone events,
  * newest first, with type filters. Listens to "lx:event" from monitoring.js;
- * in Module 4 the same events come from GET /api/events/live.
+ * for the administrator they come from GET /api/events/live.
  */
 const MAX_ITEMS = 100;
 const LABEL = { hand_raise: "✋ Hand raise", speaking: "🗣️ Speaking", phone: "📱 Phone use" };
@@ -20,7 +20,7 @@ function render() {
   $("log-list").innerHTML = shown.slice(0, MAX_ITEMS).map((e) => `
     <li data-kind="${e.kind}">
       <time datetime="${new Date(e.timestamp).toISOString()}">${timeOf(e.timestamp)}</time>
-      <span>${LABEL[e.kind]} · Seat ${e.studentId + 1}</span>
+      <span>${LABEL[e.kind]}${e.studentId === undefined ? "" : ` · Seat ${e.studentId + 1}`}</span>
       <span class="mon-conf">${Math.round(e.confidence * 100)}%</span>
     </li>`).join("");
   const counts = Object.keys(LABEL).map((k) => events.filter((e) => e.kind === k).length);
