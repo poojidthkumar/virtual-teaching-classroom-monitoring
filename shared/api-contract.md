@@ -12,7 +12,7 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | POST | /api/teacher/lessons/regenerate | Regenerate one topic | M1-G06 |
 | POST | /api/teacher/courses/{id}/syllabus | Upload PDF/DOCX/TXT or text; topics saved | M1 integration (N02-N05) |
 | GET | /api/teacher/courses/{id}/topics | Topics grouped by unit | M1 integration |
-| POST | /api/teacher/courses/{id}/generate | Start AI lesson generation job (202). Optional body: `topic_ids`, `options` (`method`, `quiz_questions` 1-10, `quiz_level`) | M1 integration (G03-G07) |
+| POST | /api/teacher/courses/{id}/generate | Start AI lesson generation job (202). Optional body: `topic_ids`, `options` (`method`, `own_method` text for the method `own`, `quiz_questions` 1-10, `quiz_level`) | M1 integration (G03-G07) |
 | GET | /api/teacher/courses/{id}/lesson-options | Teaching method and quiz options last used for the course | M2-N03 |
 | GET | /api/teacher/generation-jobs/{job_id} | Generation progress for polling | M2-P03 |
 | GET | /api/teacher/courses/{id}/generation-jobs/latest | Latest job of a course | M2-P03 |
@@ -50,6 +50,12 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | GET | /api/admin/system-status | Database, AI, voice, storage, Google Sheet; camera, microphone, speaker, hologram fan. Quick, nothing goes online | M2-P06 |
 | POST | /api/admin/system-status/check | The same, and really asks the AI and the voice service once | M2-P06 |
 | PUT | /api/devices/{camera\|microphone\|speaker\|hologram_fan} | The classroom computer reports a device (`working`, `detail`) | M2-P06 (M3-K06 adds the fan) |
+| DELETE | /api/admin/users/{id} | Delete an account. 409 for administrators and for teachers with courses | M2-N08 |
+| GET | /api/admin/tables | Tables with their columns and number of records (without accounts) | M2-N08 |
+| GET / POST | /api/admin/tables/{table}/rows | Records with `search`, `limit`, `offset` / create one | M2-N08 |
+| GET / PATCH / DELETE | /api/admin/tables/{table}/rows/{id} | Read in full, change, delete | M2-N08 |
+| POST | /api/teacher/courses/{id}/topics/combine | 2 to 10 topics, or their lesson drafts, become one (`topic_ids`, `name`) | review 3 |
+| GET | /api/library | Documents of the Reading Room; `live: false` = stored list | review 3 |
 | POST | /api/syllabus/upload | Upload PDF/DOCX | M1-N02 |
 | POST | /api/lessons/generate | Trigger AI lesson generation | M1-G03 |
 | POST | /api/doubt/ask | Student doubt to LLM | M5-K02 |

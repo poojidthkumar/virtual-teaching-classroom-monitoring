@@ -5,6 +5,7 @@ class TopicOut(BaseModel):
     id: int
     topic_name: str
     lesson_count: int = 0
+    published: bool = False      # has an approved lesson: locked
 
 
 class UnitOut(BaseModel):

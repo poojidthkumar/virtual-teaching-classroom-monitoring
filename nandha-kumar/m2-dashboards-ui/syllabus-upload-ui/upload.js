@@ -63,6 +63,7 @@ function renderTopics(data) {
     </details>`).join("") : "";
 
   $("generate-box").hidden = !has;
+  setupCombine(has ? data.units : []);
   showChoice();
 }
 
@@ -90,11 +91,15 @@ function changeChoice(e) {
   showChoice();
 }
 
+const showOwnMethod = () => { $("own-box").hidden = $("method").value !== "own"; };
+
 async function loadOptions(id) {
   const o = await api.get(`/api/teacher/courses/${id}/lesson-options`);
   $("method").value = o.method;
   $("quiz-count").value = o.quiz_questions;
   $("quiz-level").value = o.quiz_level;
+  $("own-method").value = o.own_method;
+  showOwnMethod();
 }
 
 async function loadTopics() {
@@ -106,6 +111,47 @@ async function loadTopics() {
     await loadOptions(id);
   } catch (err) {
     pageError(err);
+  }
+}
+
+/* ---------- Combine topics, or the lessons made from them ---------- */
+function setupCombine(units) {
+  const free = units.flatMap((u) => u.topics).filter((t) => !t.published);
+  $("combine-btn").hidden = free.length < 2;
+  $("combine-box").hidden = true;
+  $("combine-list").innerHTML = units.map((u) => `<b>${escapeHtml(u.unit_name)}</b>${u.topics.map((t) => `<label><input type="checkbox" value="${t.id}" data-lesson="${t.lesson_count ? 1 : ""}" data-name="${escapeHtml(t.topic_name)}" ${t.published ? "disabled" : ""}>
+    <span>${escapeHtml(t.topic_name)}</span>${t.lesson_count ? `<span class="lx-badge ${t.published ? "lx-badge-success" : ""}">${t.published ? "published, locked" : "lesson draft"}</span>` : ""}</label>`).join("")}`).join("");
+}
+function openCombine(open) {
+  $("combine-box").hidden = !open;
+  $("combine-btn").hidden = open;
+  $("combine-error").textContent = "";
+  if (open) { $("combine-box").scrollIntoView({ behavior: "smooth", block: "nearest" }); $("combine-list").querySelector("input:not(:disabled)")?.focus({ preventScroll: true }); }
+}
+const combineTicks = () => [...$("combine-list").querySelectorAll("input:checked")];
+/* The name is suggested from the ticked topics until the teacher writes an own one. A topic and a lesson cannot be mixed. */
+function changeCombine() {
+  const ticks = combineTicks();
+  const name = $("combine-name");
+  if (!name.value || name.value === name.dataset.suggested) name.value = name.dataset.suggested = ticks.map((t) => t.dataset.name).join(" and ").slice(0, 200);
+  $("combine-error").textContent = new Set(ticks.map((t) => t.dataset.lesson)).size > 1 ? "Tick only topics without a lesson, or only lesson drafts." : "";
+}
+async function combine(e) {
+  e.preventDefault();
+  const ticks = combineTicks();
+  changeCombine();
+  if ($("combine-error").textContent) return;
+  if (ticks.length < 2 || ticks.length > 10) { $("combine-error").textContent = "Tick 2 to 10 topics."; return; }
+  $("combine-save").disabled = true;
+  try {
+    const data = await api.post(`/api/teacher/courses/${courseId()}/topics/combine`, { topic_ids: ticks.map((t) => Number(t.value)), name: $("combine-name").value });
+    $("combine-name").value = "";
+    renderTopics(data);
+    $("combine-btn").focus();
+  } catch (err) {
+    $("combine-error").textContent = err instanceof ApiError ? (err.fieldErrors().name || err.message) : String(err);
+  } finally {
+    $("combine-save").disabled = false;
   }
 }
 
@@ -122,6 +168,7 @@ async function loadCourses() {
     select.innerHTML = courses.map((c) =>
       `<option value="${c.id}" ${c.id === wanted ? "selected" : ""}>${escapeHtml(c.course_name)} · ${c.syllabus_status}</option>`).join("");
     await loadTopics();
+    if (new URLSearchParams(location.search).get("combine") && !$("combine-btn").hidden) openCombine(true);
   } catch (err) {
     pageError(err);
   }
@@ -161,12 +208,16 @@ async function generate() {
   pageError(null);
   const quiz = Number($("quiz-count").value);
   if (!Number.isInteger(quiz) || quiz < 1 || quiz > 10) return pageError("Choose 1 to 10 quiz questions per lesson.");
+  if ($("method").value === "own" && $("own-method").value.trim().length < 10) {
+    $("own-method").focus();
+    return pageError("Describe your own teaching method in at least 10 characters.");
+  }
   const button = $("generate-btn");
   button.disabled = true;
   try {
     const job = await api.post(`/api/teacher/courses/${courseId()}/generate`, {
       topic_ids: openTopics($("units")).filter((t) => t.checked).map((t) => Number(t.dataset.topic)),
-      options: { method: $("method").value, quiz_questions: quiz, quiz_level: $("quiz-level").value },
+      options: { method: $("method").value, quiz_questions: quiz, quiz_level: $("quiz-level").value, own_method: $("own-method").value },
     });
     window.location.href = urlFor("aiProgress", { job: job.id });
   } catch (err) {
@@ -201,5 +252,10 @@ if (user) {
   $("generate-btn").addEventListener("click", generate);
   $("units").addEventListener("change", changeChoice);
   $("all").addEventListener("change", changeChoice);
+  $("method").addEventListener("change", () => { showOwnMethod(); if ($("method").value === "own") $("own-method").focus(); });
+  $("combine-btn").addEventListener("click", () => openCombine(true));
+  $("combine-cancel").addEventListener("click", () => { openCombine(false); $("combine-btn").focus(); });
+  $("combine-list").addEventListener("change", changeCombine);
+  $("combine-box").addEventListener("submit", combine);
   loadCourses();
 }

@@ -7,6 +7,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.deps import AUTH_RESPONSES, get_current_user, require_roles
@@ -119,6 +120,22 @@ def set_password(user_id: int, payload: NewPassword, admin: User = Depends(get_c
     user.password_hash = _checked_password(payload.password)
     db.commit()
     logger.info("Admin %s set a new password for account %s", admin.id, user.id)
+
+
+@router.delete("/users/{user_id}", status_code=204,
+               responses={404: {"description": "User not found"}, 409: {"description": "Administrator, or a teacher with courses"}})
+def delete_user(user_id: int, admin: User = Depends(get_current_user), db: Session = Depends(get_db)) -> None:
+    """Delete an account for good, with the progress of a student. To keep the data, disable the account."""
+    user = _account(db, user_id)
+    if db.scalar(select(Course.id).where(Course.teacher_id == user.id).limit(1)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "This teacher has courses. Remove the courses first, or disable the account")
+    db.delete(user)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Other data still needs this account. Disable it instead")
+    logger.info("Admin %s deleted account %s", admin.id, user_id)
 
 
 # ---- Health of services and devices ----

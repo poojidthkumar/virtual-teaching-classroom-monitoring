@@ -16,7 +16,7 @@ from app.core.roles import ROLE_TEACHER
 from app.db.session import get_db
 from app.models.generation import JOB_ACTIVE, JOB_COMPLETED, JOB_FAILED, JOB_QUEUED, GenerationJob
 from app.models.lesson import Topic
-from app.models.teaching_options import TeachingOptions
+from app.models.teaching_options import OwnTeachingMethod, TeachingOptions
 from app.models.user import User
 from app.schemas.generation import GenerateRequest, GenerationJobOut, GenerationStep, LessonOptionsIn
 from app.services.lesson_generation import options_of, run_generation_job, topics_without_lessons
@@ -70,8 +70,14 @@ def _save_options(db: Session, course_id: int, options: LessonOptionsIn) -> None
     if saved is None:
         saved = TeachingOptions(course_id=course_id)
         db.add(saved)
-    for field, value in options.model_dump().items():
-        setattr(saved, field, value)
+    for field in ("method", "quiz_questions", "quiz_level"):
+        setattr(saved, field, getattr(options, field))
+    if options.own_method:              # kept when another method is chosen, so it can be used again
+        own = db.scalar(select(OwnTeachingMethod).where(OwnTeachingMethod.course_id == course_id))
+        if own is None:
+            own = OwnTeachingMethod(course_id=course_id)
+            db.add(own)
+        own.text = options.own_method
 
 
 @router.get("/courses/{course_id}/lesson-options", response_model=LessonOptionsIn)

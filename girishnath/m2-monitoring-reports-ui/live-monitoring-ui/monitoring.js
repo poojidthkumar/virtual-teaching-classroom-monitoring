@@ -242,7 +242,13 @@ function showTotals() {
 
 if (user?.role === "admin") watch();
 else if (user) {
-  chooseClass();
+  const wanted = new URLSearchParams(location.search);
+  chooseClass().then(() => {
+    // "Start class" on the dashboard. The address is cleaned, so a reload does not start a second session.
+    if (!wanted.get("start")) return;
+    history.replaceState(null, "", `?course=${encodeURIComponent(wanted.get("course") || "")}`);
+    if ($("course").value === wanted.get("course")) start();
+  });
   $("start-btn").addEventListener("click", start);
   $("stop-btn").addEventListener("click", stop);
   window.addEventListener("pagehide", stop);

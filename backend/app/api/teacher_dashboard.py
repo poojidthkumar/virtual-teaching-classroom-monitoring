@@ -65,10 +65,6 @@ def _course_rows(db: Session, teacher_id: int):
     return db.execute(query).all()
 
 
-def _plural(n: int, word: str) -> str:
-    return f"{n} {word}" + ("" if n == 1 else "s")
-
-
 @router.get("/summary", response_model=TeacherDashboardSummary)
 def teacher_dashboard_summary(
     current_user: User = Depends(get_current_user),
@@ -98,16 +94,10 @@ def teacher_dashboard_summary(
                 message=f"Upload a syllabus for {course.course_name} to start lesson generation.",
                 course_id=course.id,
             ))
-        if pending:
-            alerts.append(DashboardAlert(
-                level="warning",
-                message=f"{_plural(pending, 'lesson')} in {course.course_name} waiting for your review.",
-                course_id=course.id,
-            ))
         if rejected:
             alerts.append(DashboardAlert(
                 level="info",
-                message=f"{_plural(rejected, 'rejected lesson')} in {course.course_name} can be regenerated.",
+                message=f"Rejected lessons in {course.course_name} can be regenerated.",
                 course_id=course.id,
             ))
         if len(courses) < MAX_COURSES:
@@ -123,9 +113,6 @@ def teacher_dashboard_summary(
                 theme=looks[course.id].theme, cover=looks[course.id].cover,
                 updated_at=course.updated_at,
             ))
-
-    # Review work first, then reminders.
-    alerts.sort(key=lambda a: 0 if a.level == "warning" else 1)
 
     return TeacherDashboardSummary(
         counts=DashboardCounts(

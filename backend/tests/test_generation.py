@@ -175,11 +175,11 @@ def test_teacher_chooses_topics_method_and_quiz(client, tokens):
         topics = [t["id"] for u in client.get(f"/api/teacher/courses/{cid}/topics", headers=h).json()["units"] for t in u["topics"]]
         options = {"method": "story", "quiz_questions": 5, "quiz_level": "hard"}
         url = f"/api/teacher/courses/{cid}"
-        assert client.get(f"{url}/lesson-options", headers=h).json() == {"method": "standard", "quiz_questions": 3, "quiz_level": "mixed"}
+        assert client.get(f"{url}/lesson-options", headers=h).json() == {"method": "standard", "quiz_questions": 3, "quiz_level": "mixed", "own_method": ""}
 
         r = client.post(f"{url}/generate", json={"topic_ids": topics[:2], "options": options}, headers=h)
         assert r.status_code == 202 and r.json()["total_topics"] == 2
-        assert client.get(f"{url}/lesson-options", headers=h).json() == options
+        assert client.get(f"{url}/lesson-options", headers=h).json() == {**options, "own_method": ""}
         assert "one short story" in prompts[0]
         assert "exactly 5 multiple-choice questions" in prompts[1] and "All questions are hard" in prompts[1]
         with SessionLocal() as db:

@@ -15,11 +15,11 @@ from app.db.session import SessionLocal
 from app.models.course import Course
 from app.models.generation import JOB_ACTIVE, JOB_COMPLETED, JOB_FAILED, JOB_RUNNING, GenerationJob
 from app.models.lesson import LESSON_DRAFT, Lesson, LessonApproval, Topic
-from app.models.teaching_options import TeachingOptions
+from app.models.teaching_options import OwnTeachingMethod, TeachingOptions
 from app.services.activities_quiz import generate_lesson_package
 from app.services.llm_client import LLMAuthError, LLMBusyError, minutes
 from app.services.spoken_script import build_classroom_script
-from app.services.teaching_methods import LessonOptions
+from app.services.teaching_methods import OWN_METHOD, LessonOptions
 
 logger = logging.getLogger("app.generation")
 ATTEMPTS_PER_TOPIC = 2
@@ -41,7 +41,11 @@ def topics_without_lessons(db, course_id: int) -> list[Topic]:
 def options_of(db, course_id: int) -> LessonOptions:
     """What the teacher chose for the course, or the standard options."""
     saved = db.scalar(select(TeachingOptions).where(TeachingOptions.course_id == course_id))
-    return LessonOptions(saved.method, saved.quiz_questions, saved.quiz_level) if saved else LessonOptions()
+    own = db.scalar(select(OwnTeachingMethod.text).where(OwnTeachingMethod.course_id == course_id)) or ""
+    if saved is None:
+        return LessonOptions(own_method=own)
+    method = "standard" if saved.method == OWN_METHOD and not own else saved.method
+    return LessonOptions(method, saved.quiz_questions, saved.quiz_level, own)
 
 
 def generate_topic_package(llm_call, course_name: str, topic: Topic, options: LessonOptions = LessonOptions()) -> dict:

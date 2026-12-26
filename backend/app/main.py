@@ -9,13 +9,16 @@ from sqlalchemy.orm import Session
 import app.models  # noqa: F401  (registers the models on Base.metadata)
 from app.api import (
     admin,
+    admin_data,
     auth,
     classroom,
+    combine,
     courses,
     devices,
     generation,
     lesson_review,
     lessons,
+    library,
     logbook,
     monitoring,
     public,
@@ -98,6 +101,9 @@ app.include_router(lesson_review.router)
 app.include_router(student.router)
 app.include_router(student_learning.router)
 app.include_router(admin.router)
+app.include_router(admin_data.router)
+app.include_router(library.router)
+app.include_router(combine.router)
 app.include_router(devices.router)
 app.include_router(classroom.router)
 app.include_router(classroom.teacher_router)

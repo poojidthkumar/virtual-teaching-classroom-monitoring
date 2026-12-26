@@ -15,7 +15,7 @@ from app.core.deps import AUTH_RESPONSES, get_current_user, require_roles
 from app.core.roles import ROLE_TEACHER
 from app.db.session import get_db
 from app.models.course import SYLLABUS_ANALYZED, Course
-from app.models.lesson import Lesson, Topic
+from app.models.lesson import LESSON_APPROVED, Lesson, LessonApproval, Topic
 from app.models.user import User
 from app.schemas.course import MAX_SYLLABUS_CHARS
 from app.schemas.syllabus import CourseTopicsOut, TopicOut, UnitOut
@@ -41,11 +41,16 @@ def course_topics(db: Session, course: Course) -> CourseTopicsOut:
             .group_by(Lesson.topic_id)
         ).all()
     )
+    published = set(db.scalars(
+        select(Lesson.topic_id).join(LessonApproval, LessonApproval.lesson_id == Lesson.id)
+        .join(Topic, Topic.id == Lesson.topic_id)
+        .where(Topic.course_id == course.id, LessonApproval.status == LESSON_APPROVED)
+    ))
     topics = db.scalars(select(Topic).where(Topic.course_id == course.id).order_by(Topic.id)).all()
     units: "OrderedDict[str, list[TopicOut]]" = OrderedDict()
     for t in topics:
         units.setdefault(t.unit_name, []).append(
-            TopicOut(id=t.id, topic_name=t.topic_name, lesson_count=lesson_counts.get(t.id, 0))
+            TopicOut(id=t.id, topic_name=t.topic_name, lesson_count=lesson_counts.get(t.id, 0), published=t.id in published)
         )
     return CourseTopicsOut(
         course_id=course.id,

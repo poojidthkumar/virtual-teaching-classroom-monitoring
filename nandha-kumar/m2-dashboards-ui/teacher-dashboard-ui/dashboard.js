@@ -37,6 +37,14 @@ function renderStats(c) {
     : "Nothing is waiting for your review.";
 }
 
+/* Opens Live Monitoring with this course and starts it. */
+const startUrl = (c) => urlFor("liveMonitoring", { course: c.id, start: 1 });
+
+function renderStartMenu(courses) {
+  $("start-class").hidden = !courses.length;
+  $("start-list").innerHTML = courses.map((c) => `<li><a href="${startUrl({ id: c.id })}">${escapeHtml(c.course_name)}</a></li>`).join("");
+}
+
 function renderCourses(courses) {
   $("courses-loading").hidden = true;
   $("course-count").textContent = courses.length;
@@ -53,6 +61,7 @@ function renderCourses(courses) {
         <dl><div><dt>Topics</dt><dd>${c.topic_count}</dd></div><div><dt>Lessons</dt><dd>${c.lesson_count}</dd></div><div><dt>Students</dt><dd>${c.enrolled_count}</dd></div></dl>
       </div>
       <div class="td-card-foot">
+        <a class="lx-btn lx-btn-success lx-btn-sm td-go" href="${startUrl(c)}" aria-label="Start the class ${name}">▶ Start class</a>
         <a class="lx-btn lx-btn-secondary lx-btn-sm" href="${urlFor("syllabusUpload", { course: c.id })}">Syllabus</a>
         <a class="lx-btn lx-btn-secondary lx-btn-sm" href="${urlFor("lessonReview", { course: c.id })}">Lessons</a>
         <button class="lx-btn lx-btn-ghost lx-btn-sm td-remove" type="button" data-remove="${c.id}" data-name="${name}" data-students="${c.enrolled_count}">Remove</button>
@@ -73,7 +82,8 @@ function renderAlerts(alerts) {
 
 async function load() {
   try {
-    const data = await api.get("/api/teacher/dashboard/summary");
+    const [data, all] = await Promise.all([api.get("/api/teacher/dashboard/summary"), api.get("/api/teacher/courses")]);
+    renderStartMenu(all);
     renderStats(data.counts);
     renderCourses(data.courses);
     renderAlerts(data.alerts);
@@ -139,6 +149,9 @@ function init() {
     if (button) removeCourse(button.dataset);
   });
   setupNewCourse();
+  const menu = $("start-class");
+  document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.open = false; });
+  menu.addEventListener("keydown", (e) => { if (e.key === "Escape") { menu.open = false; menu.querySelector("summary").focus(); } });
   load();
 }
 

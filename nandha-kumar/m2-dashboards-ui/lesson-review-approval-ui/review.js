@@ -6,6 +6,7 @@
  */
 import { api, ApiError } from "/ui/core/js/api.js";
 import { requireRole } from "/ui/core/js/auth.js";
+import { urlFor } from "/ui/core/js/routes.js";
 import { renderShell, escapeHtml } from "/ui/core/js/layout.js";
 
 const $ = (id) => document.getElementById(id);
@@ -50,6 +51,9 @@ export async function loadQueue() {
     const data = await api.get(`/api/teacher/courses/${state.courseId}/lessons`);
     renderQueue(data.units);
     showTranslations();
+    // published lessons are locked, so only drafts can be combined
+    $("combine-link").hidden = data.units.flatMap((u) => u.lessons).filter((l) => l.status !== "approved").length < 2;
+    $("combine-link").href = urlFor("syllabusUpload", { course: state.courseId, combine: 1 });
   } catch (err) {
     $("queue-loading").hidden = true;
     showError("page-alert", err);

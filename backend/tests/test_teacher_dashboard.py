@@ -48,8 +48,8 @@ def test_counts_courses_and_alerts(client, tokens):
     assert (os_row["lesson_count"], os_row["pending_count"], os_row["approved_count"]) == (4, 2, 1)
 
     messages = [a["message"] for a in body["alerts"]]
-    assert body["alerts"][0]["level"] == "warning"
-    assert "2 lessons in Operating Systems waiting for your review." in messages
+    assert "Rejected lessons in Operating Systems can be regenerated." in messages
+    assert not any("review" in m for m in messages)         # the number of lessons to review is not an alert
     assert "Upload a syllabus for Computer Networks to start lesson generation." in messages
 
 

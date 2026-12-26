@@ -23,14 +23,17 @@ export const ROUTES = {
   lessonView:     { path: "/ui/student/student-lesson-view/",                      title: "Lesson View",           icon: "play", ready: true },
 
   // Admin (Nandha)
-  adminHome:      { path: "/ui/dashboards/admin-device-status-ui/",                title: "Users & Devices",       icon: "tools", ready: false },
+  adminHome:      { path: "/ui/dashboards/admin-device-status-ui/",                title: "Admin Console",         icon: "tools", ready: true },
+
+  // Everybody
+  library:        { path: "/ui/student/library-ui/",                               title: "Library",               icon: "book", ready: true },
 };
 
 /* Sidebar menu per role, in display order. */
 export const NAV = {
-  teacher: ["teacherHome", "syllabusUpload", "aiProgress", "lessonReview", "logbook", "liveMonitoring", "reports"],
-  student: ["studentHome", "lessonView"],
-  admin:   ["adminHome", "liveMonitoring", "reports"],
+  teacher: ["teacherHome", "syllabusUpload", "aiProgress", "lessonReview", "logbook", "liveMonitoring", "reports", "library"],
+  student: ["studentHome", "lessonView", "library"],
+  admin:   ["adminHome", "liveMonitoring", "reports", "library"],
 };
 
 /* First screen after login for each role. */
