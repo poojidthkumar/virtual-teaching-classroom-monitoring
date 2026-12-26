@@ -35,8 +35,8 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | 1 | M2-G01 | 18-12 | Design layout for Teacher Live Monitoring & Analytics screens | Completed | 21-12 | m2-monitoring-reports-ui/live-monitoring-ui/, evidence/M2-G01-live-monitoring-layout.png, M2-G01-tablet.png; implemented by Poojidth, guide verified |
 | 2 | M2-G02 | 21-12 | Build Live Classroom Monitoring UI (camera frame box & live counters) | Completed | 21-12 | m2-monitoring-reports-ui/live-monitoring-ui/monitoring.js, evidence/M2-G02-live-monitoring.png, M2-G02-tablet.png; implemented by Poojidth, guide verified |
 | 3 | M2-G03 | 22-12 | Build Live Event Log sidebar UI (hand raise, speaking & phone tags) | Completed | 21-12 | m2-monitoring-reports-ui/live-monitoring-ui/eventlog.js, evidence/M2-G03-event-log.png; implemented by Poojidth, guide verified |
-| 4 | M2-G04 | 23-12 | Build Reports & Analytics UI (session records & student doubts log) | Not Started |  |  |
-| 5 | M2-G05 | 24-12 | Integrate charts for Events per Session & Doubts by Topic | Not Started |  |  |
+| 4 | M2-G04 | 23-12 | Build Reports & Analytics UI (session records & student doubts log) | Under Review | 26-12 | m2-monitoring-reports-ui/reports-analytics-ui/, evidence/M2-G04-reports.png, M2-G04-phone.png; sample data until M2-G06; implemented by Poojidth (guide approved) |
+| 5 | M2-G05 | 24-12 | Integrate charts for Events per Session & Doubts by Topic | Under Review | 26-12 | m2-monitoring-reports-ui/reports-analytics-ui/, evidence/M2-G05-charts-one-session.png; sample data until M2-G06; implemented by Poojidth (guide approved) |
 | 6 | M2-G06 | 25-12 | Connect monitoring & reports screens to classroom events API | Not Started |  |  |
 | 7 | M2-G07 | 28-12 | Build AI answer chat bubble with Replay & Resume lesson buttons | Not Started |  |  |
 | 8 | M2-G08 | 29-12 | Add PDF/CSV export button logic on Teacher Reports screen | Not Started |  |  |
