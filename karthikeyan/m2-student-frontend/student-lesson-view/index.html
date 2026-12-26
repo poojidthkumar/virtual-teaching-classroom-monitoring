@@ -58,7 +58,8 @@
           </div>
           <!-- What the teacher says now; the words light up while they are spoken -->
           <div class="lv-board" aria-hidden="true"><span id="screen-label"></span><p id="board-text"></p></div>
-          <video class="lv-self" id="self-view" autoplay muted playsinline hidden aria-label="Your camera"></video>
+          <!-- Camera and microphone of the student while the video plays -->
+          <div class="lv-self" id="self-view" hidden><video id="self-video" autoplay muted playsinline hidden aria-label="Your camera"></video><meter id="self-level" min="0" max="1" value="0" aria-label="Level of your microphone" hidden></meter><span>Live · not recorded</span></div>
           <p class="lv-holo-hint" id="holo-hint" hidden>Hologram mode · Space: play or pause · V: pictures on or off · Esc: exit</p>
         </div>
         <input class="lv-seek" id="seek" type="range" min="0" value="0" aria-label="Position in the lesson">
@@ -94,7 +95,7 @@
       </section>
 
       <section class="lx-card" id="refs-card" aria-labelledby="refs-title" hidden>
-        <h2 id="refs-title">Learn more on official websites</h2>
+        <h2 id="refs-title">Learn more</h2>
         <ul class="lv-refs" id="refs"></ul>
       </section>
 
@@ -109,6 +110,7 @@
           <span class="lx-badge" id="quiz-score" aria-live="polite"></span>
         </div>
         <p class="lx-alert lx-alert-success" id="quiz-note" role="status" hidden></p>
+        <div class="lx-row" id="quiz-start-box"><button class="lx-btn lx-btn-primary" id="quiz-start" type="button">📝 Take the quiz</button><span class="lx-regular lx-muted" id="quiz-info"></span></div>
         <div id="quiz"></div>
         <button class="lx-btn lx-btn-primary" id="quiz-next" type="button">Next lesson ⏭</button>
       </section>

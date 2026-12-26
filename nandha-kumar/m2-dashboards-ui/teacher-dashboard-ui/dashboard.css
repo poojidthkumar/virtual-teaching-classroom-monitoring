@@ -39,3 +39,14 @@
 .td-card dd { margin: 0; font-size: 1.15rem; font-weight: 700; }
 .td-card-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--lx-border); }
 .td-card-foot .td-remove { margin-left: auto; }
+
+/* Start class: a menu with every course */
+.lx-hero:has(.td-start[open]) { overflow: visible; z-index: 5; }
+.lx-hero:has(.td-start[open])::before { inset: 0; border-radius: 22px; animation: none; }
+.td-start { position: relative; }
+.td-start summary { list-style: none; cursor: pointer; }
+.td-start summary::-webkit-details-marker { display: none; }
+.td-start ul { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: max-content; min-width: 100%; max-width: min(320px, 80vw); max-height: 300px; overflow-y: auto; margin: 0; padding: 8px; list-style: none; border-radius: var(--lx-radius-sm); background: #fff; box-shadow: var(--lx-shadow-hover); }
+.td-start li a { display: block; padding: 10px 14px; border-radius: 8px; color: var(--lx-ink); overflow-wrap: anywhere; }
+.td-start li a:hover, .td-start li a:focus-visible { background: var(--lx-indigo-50); text-decoration: none; }
+.td-go { flex: 1 0 100%; }

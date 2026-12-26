@@ -17,6 +17,8 @@ LEVELS = {
     "hard": "All questions are hard: the student must apply the idea to a new situation.",
 }
 MIN_QUIZ, MAX_QUIZ = 1, 10
+OWN_METHOD = "own"                 # the teacher describes the method in own words
+MAX_OWN_METHOD = 600
 
 
 @dataclass(frozen=True)
@@ -24,10 +26,13 @@ class LessonOptions:
     method: str = "standard"
     quiz_questions: int = 3
     quiz_level: str = "mixed"
+    own_method: str = ""
 
     def with_method(self, llm_call):
         """The same LLM function, with the teaching method added to every request."""
-        rule = METHODS[self.method]
+        rule = METHODS.get(self.method, "")
+        if self.method == OWN_METHOD and self.own_method:
+            rule = f"{self.own_method}\nThis is about the way of teaching only. Keep the topic and the answer format asked for above."
         if not rule:
             return llm_call
 

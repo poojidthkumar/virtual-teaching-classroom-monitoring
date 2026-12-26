@@ -55,6 +55,17 @@
       <div id="topics-empty" class="lx-placeholder">Units and topics appear here after extraction.</div>
       <label class="su-all" id="all-box" hidden><input type="checkbox" id="all"> <b>Choose all units and topics</b></label>
       <div id="units"></div>
+      <button class="lx-btn lx-btn-secondary lx-btn-sm" id="combine-btn" type="button" hidden>🔗 Combine topics or lessons</button>
+      <form class="su-combine" id="combine-box" aria-labelledby="combine-title" hidden novalidate>
+        <h3 id="combine-title">Combine topics or lessons</h3>
+        <p class="lx-regular lx-muted">Tick 2 to 10 of them. Topics become one topic with one lesson. Finished drafts become one draft with all their texts and questions. This cannot be undone.</p>
+        <div id="combine-list"></div>
+        <label class="lx-label" for="combine-name">New name</label>
+        <input class="lx-input" id="combine-name" maxlength="200">
+        <p class="lx-field-error" id="combine-error" role="alert"></p>
+        <div class="lx-row"><button class="lx-btn lx-btn-primary lx-btn-sm" id="combine-save" type="submit">Combine</button>
+          <button class="lx-btn lx-btn-secondary lx-btn-sm" id="combine-cancel" type="button">Cancel</button></div>
+      </form>
       <div class="su-generate" id="generate-box" hidden>
         <div class="su-options">
           <div><label class="lx-label" for="method">Teaching method</label>
@@ -65,6 +76,7 @@
               <option value="questions">Question and answer</option>
               <option value="exam">Board exam preparation</option>
               <option value="simple">Very simple, for beginners</option>
+              <option value="own">✏️ My own method</option>
             </select></div>
           <div><label class="lx-label" for="quiz-count">Quiz questions per lesson</label>
             <input class="lx-input" id="quiz-count" type="number" min="1" max="10" value="3"></div>
@@ -72,6 +84,10 @@
             <select class="lx-select" id="quiz-level">
               <option value="mixed">Mixed</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
             </select></div>
+        </div>
+        <div class="lx-field su-own" id="own-box" hidden>
+          <label class="lx-label" for="own-method">Describe how you want to teach</label>
+          <textarea class="lx-textarea" id="own-method" rows="3" maxlength="600" placeholder="Start with a question, compare the idea with cricket, then show one small program and end with two points to remember."></textarea>
         </div>
         <p class="lx-regular lx-muted" id="generate-note" aria-live="polite"></p>
         <button class="lx-btn lx-btn-success" id="generate-btn" type="button"><i class="lx-i" data-icon="spark" aria-hidden="true"></i> Generate lessons with AI</button>

@@ -58,7 +58,14 @@
 .lv-slide-kicker { font-size: var(--lx-fs-xs); letter-spacing: 0.08em; text-transform: uppercase; color: #67e8f9; }
 .lv-slide-title { font-size: 1.25rem; line-height: 1.25; }
 .lv-slide-text { font-weight: 400; line-height: 1.5; color: #dbe6ff; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
-.lv-self { position: absolute; left: 14px; top: 14px; width: 132px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--lx-radius-sm); border: 2px solid #fff; transform: scaleX(-1); }
+.lv-self { position: absolute; left: 14px; top: 14px; z-index: 1; width: 132px; border-radius: var(--lx-radius-sm); border: 2px solid #fff; overflow: hidden; background: #0a1230; pointer-events: none; }
+.lv-self[hidden] { display: none; }
+.lv-self video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transform: scaleX(-1); }
+.lv-self video[hidden] { display: none; }
+.lv-self span { display: flex; align-items: center; gap: 6px; padding: 3px 8px; color: #fff; font-size: 12px; line-height: 1.4; }
+.lv-self span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; animation: lx-pulse 1.4s infinite; }
+.lv-self meter { display: block; width: calc(100% - 16px); height: 8px; margin: 0 8px 6px; }
+.lv-in-popup .lv-self { top: 70px; width: clamp(96px, 13%, 180px); }
 
 /* ---------- Controls ---------- */
 .lv-seek {
@@ -180,11 +187,10 @@
 .lv-video button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .lv-video button:disabled { opacity: 0.4; cursor: default; }
 .lv-video :focus-visible { outline: 2px solid #67e8f9; outline-offset: 2px; }
-/* Start of the lesson: the LearnX mark on a turning hologram ring */
+/* Start of the lesson: the LearnX mark */
 .lv-start { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: rgba(6, 10, 28, 0.38); }
 .lv-start > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .lv-mark { position: relative; display: grid; place-items: center; width: 112px; height: 112px; border-radius: 50%; background: rgba(255, 255, 255, 0.94); box-shadow: 0 0 44px rgba(34, 211, 238, 0.55); }
-.lv-mark::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 3px solid transparent; border-top-color: #67e8f9; border-bottom-color: #818cf8; animation: lx-spin 5s linear infinite; }
 .lv-video .lv-start button { min-height: 46px; padding: 0 24px; border-radius: 99px; font-weight: 700; }
 .lv-video .lv-big { background: var(--lx-gradient); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
 .lv-video .lv-again { border: 1.5px solid rgba(255, 255, 255, 0.6); background: rgba(6, 10, 28, 0.6); }
@@ -337,3 +343,25 @@
 .lv-refs a { display: flex; align-items: center; gap: 12px; height: 100%; padding: 12px 14px; border: 1.5px solid var(--lx-border); border-radius: 14px; color: var(--lx-ink); overflow-wrap: anywhere; }
 .lv-refs a:hover { border-color: #06b6d4; background: var(--lx-cyan-50); text-decoration: none; }
 .lv-refs small { display: block; color: var(--lx-muted); font-weight: 400; }
+
+/* Quiz in the full window (quiz-room.js) */
+.lv-exam { position: fixed; inset: 0; z-index: 300; overflow-y: auto; background: #f8fafc; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.lv-exam-open { overflow: hidden; }
+.lv-exam-top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 12px clamp(14px, 4vw, 48px); background: #fff; border-bottom: 1px solid var(--lx-border); }
+.lv-exam-top strong { flex: 1; min-width: 160px; }
+.lv-exam-time { padding: 6px 16px; border-radius: 99px; background: var(--lx-indigo-50); color: var(--lx-indigo-600); font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lv-exam-time.is-low { background: #fee2e2; color: #b91c1c; }
+.lv-exam-body { max-width: 860px; margin: 0 auto; padding: 26px clamp(14px, 4vw, 32px) 60px; }
+.lv-exam .lv-question { padding: 20px; border: 1px solid var(--lx-border); border-radius: var(--lx-radius); background: #fff; }
+.lv-exam legend { float: left; width: 100%; font-weight: 700; }
+.lv-exam legend + * { clear: both; }
+.lv-exam .lv-option[aria-pressed="true"] { border-color: var(--lx-indigo-600); background: var(--lx-indigo-50); box-shadow: 0 0 0 2px var(--lx-indigo-600); }
+.lv-exam-end { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.lv-exam-card { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: #f8fafc; }
+.lv-exam-card h2 { margin: 0; font-size: 1.8rem; }
+.lv-exam-card p { margin: 0; max-width: 560px; font-weight: 400; line-height: 1.6; }
+.lv-exam-card ul { margin: 0; padding-left: 20px; text-align: left; font-weight: 400; line-height: 1.8; }
+.lv-exam-away { position: fixed; z-index: 2; }
+.lv-exam-away[hidden] { display: none; }
+#quiz-next { margin-top: 18px; }
+@media print { body:has(.lv-exam) { display: none; } }

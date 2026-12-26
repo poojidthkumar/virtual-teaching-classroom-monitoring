@@ -50,7 +50,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | 14 | M2-N05 | 24-12 | Build Lesson Review & Approval screen (unit sidebar + editable lesson form) | Completed | 21-12 | m2-dashboards-ui/lesson-review-approval-ui/, evidence/M2-N05-review-editor.png; implemented by Poojidth, guide verified |
 | 15 | M2-N06 | 25-12 | Wire Approve & Publish, Regenerate & Reject buttons to backend APIs | Completed | 21-12 | m2-dashboards-ui/lesson-review-approval-ui/actions.js, evidence/M2-N06-approved-locked.png, M2-N06-rejected.png, M2-N06-dashboard-after-review.png; implemented by Poojidth, guide verified |
 | 16 | M2-N07 | 28-12 | Build Doubt Solving modal/screen UI (mic listening wave + STT text box) | Not Started |  |  |
-| 17 | M2-N08 | 29-12 | Build Admin & Device Status screen UI (Users table, Device list & AI settings) | Not Started |  |  |
+| 17 | M2-N08 | 29-12 | Build Admin & Device Status screen UI (Users table, Device list & AI settings) | Under Review | 26-12 | m2-dashboards-ui/admin-device-status-ui/, backend/app/api/admin_data.py, m2-dashboards-ui/evidence/M2-N08-*.png; AI settings are shown, they are changed in .env; implemented by Poojidth (guide approved) |
 | 18 | M2-N09 | 30-12 | Fix mobile/tablet responsive CSS issues across all dashboard layouts | Not Started |  |  |
 | 19 | M2-N10 | 31-12 | Complete Module 2 UI walkthrough & sign-off with Project Guide | Not Started |  |  |
 

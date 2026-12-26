@@ -98,7 +98,7 @@ const FRAGMENT = `
       color += uAccent * rim * 0.75;
     }
     color += uAccent * smoothstep(0.07, 0.0, uReveal - vWorldY) * step(uReveal, 1.95) * 1.6;   // bright projection edge
-    gl_FragColor = vec4(color, smoothstep(0.02, 0.42, vWorldY));   // fades into the light beam
+    gl_FragColor = vec4(color, smoothstep(0.02, 0.42, vWorldY));   // fades out at the bottom
     #include <colorspace_fragment>
   }`;
 
@@ -459,57 +459,6 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
     moveJoint(arm, "tx", thumb, "x", bend[4] * 0.7, 90, seconds);
   }
 
-  /* ---- Projector base, beam and dust, hidden in hologram mode ---- */
-  const stage = new THREE.Group();
-  scene.add(stage);
-  const glow = (color, opacity) => new THREE.MeshBasicMaterial({
-    color, opacity, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
-  });
-  const rings = [[0.5, 0.515, 0.9], [0.4, 0.404, 0.5], [0.58, 0.584, 0.35]].map(([inner, outer, opacity]) => {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 72), glow(COLORS.accent, opacity));
-    ring.rotation.x = -Math.PI / 2;
-    stage.add(ring);
-    return ring;
-  });
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.45, 1.5, 48, 1, true), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { uAccent: { value: new THREE.Color(COLORS.accent) } },
-    vertexShader: "varying float h; void main(){ h = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: "uniform vec3 uAccent; varying float h; void main(){ gl_FragColor = vec4(uAccent, 0.16 * pow(1.0 - h, 2.2)); }",
-  }));
-  beam.position.y = 0.75;
-  beam.renderOrder = -1;
-  stage.add(beam);
-  const dustGeometry = new THREE.BufferGeometry();
-  const dustPoints = [];
-  for (let i = 0; i < 70; i++) {
-    const angle = i * 2.4;
-    const radius = 0.42 + 0.4 * ((i * 0.618) % 1);
-    dustPoints.push(Math.cos(angle) * radius, ((i * 0.377) % 1) * 1.7, Math.sin(angle) * radius);
-  }
-  dustGeometry.setAttribute("position", new THREE.Float32BufferAttribute(dustPoints, 3));
-  const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({
-    color: 0x8be9ff, size: 0.012, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false,
-  }));
-  stage.add(dust);
-
-  /* ---- Hologram mode: bright orbits around the teacher, on black ---- */
-  const orbit = new THREE.Group();
-  orbit.position.y = 0.5;
-  orbit.visible = false;
-  [[0.74, 1.5, COLORS.accent, 4.2], [0.82, 1.42, 0x818cf8, 2.4], [0.9, 1.54, COLORS.accent, 1.1]].forEach(([radius, tilt, color, length]) => {
-    const holder = new THREE.Group();
-    holder.rotation.x = tilt;
-    const line = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.005, 6, 90, length), glow(color, 0.95));
-    const spark = new THREE.Mesh(sphere(0.02, 12), glow(0xffffff, 1));
-    spark.position.set(radius, 0, 0);
-    const turning = new THREE.Group();
-    turning.add(line, spark);
-    holder.add(turning);
-    orbit.add(holder);
-  });
-  scene.add(orbit);
-
   /* ---- State and drawing ---- */
   let state = "idle";
   let gesture = { name: "explain" };
@@ -632,10 +581,6 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
     // Projection effect: the figure is drawn from the floor upwards in under a second.
     if (revealFrom === null) revealFrom = t;
     reveal.value = now ? 3 : 0.1 + ((t - revealFrom) / 0.8) * 1.75 > 1.9 ? 3 : 0.1 + ((t - revealFrom) / 0.8) * 1.75;
-    orbit.children.forEach(({ children: [ring] }, k) => { ring.rotation.z = t * (0.5 + k * 0.23) * (k % 2 ? -1 : 1); });
-    orbit.rotation.y = Math.sin(t * 0.3) * 0.25;
-    rings[0].scale.setScalar(1 + Math.sin(t * 2) * 0.012);
-    dust.rotation.y = t * 0.06;
     time.value = t;
   }
 
@@ -714,7 +659,7 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
     setAside(on) { aside = on; refresh(); },
     setCharacter(kind) { if (who !== characters[kind]) { showCharacter(kind); refresh(); } },
     /* panel: an animated picture is shown beside the teacher */
-    setHologram(on, panel = false) { hologram = on && !panel; aside = on && panel; orbit.visible = on; beam.visible = !on; if (on) revealFrom = null; refresh(); },
+    setHologram(on, panel = false) { hologram = on && !panel; aside = on && panel; if (on) revealFrom = null; refresh(); },
     get quality() { return { pixelRatio, framesPerSecond: Math.round(1000 / frameGap) }; },
   };
 }

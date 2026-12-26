@@ -146,7 +146,7 @@ const appsIn = (words) => [...words.filter((w) => /music|song|video|movie|game|d
 /* ---------- Scenes: (tools, context, seconds, { words, topic }) ---------- */
 const SCENES = {
   title(d, g, t, { topic }) {
-    for (let i = 0; i < 3; i++) { const a = t * (0.5 + i * 0.14) + i * 2.1; g.globalAlpha = 0.5; g.beginPath(); g.ellipse(320, 170, 150 + i * 42, 56 + i * 22, i * 0.5, 0, 7); g.strokeStyle = HUES[i]; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; const c = Math.cos(i * 0.5), s = Math.sin(i * 0.5), px = Math.cos(a) * (150 + i * 42), py = Math.sin(a) * (56 + i * 22); d.dot(320 + px * c - py * s, 170 + px * s + py * c, 9, HUES[i]); }
+    for (let i = 0; i < 3; i++) { const a = t * (0.5 + i * 0.14) + i * 2.1; const c = Math.cos(i * 0.5), s = Math.sin(i * 0.5), px = Math.cos(a) * (150 + i * 42), py = Math.sin(a) * (56 + i * 22); d.dot(320 + px * c - py * s, 170 + px * s + py * c, 9, HUES[i]); }
     d.at(320, 170, pop(t, 0.1, 0.7), () => { d.box(-170, -42, 340, 84, "rgba(23,40,95,0.95)", { r: 42, line: C.cyan, width: 3 }); d.text(topic, 0, 2, 28, C.ink, 300); });
   },
   cpu(d, g, t, { words }) {

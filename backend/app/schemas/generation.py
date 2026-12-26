@@ -1,9 +1,9 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.services.teaching_methods import MAX_QUIZ, MIN_QUIZ
+from app.services.teaching_methods import MAX_OWN_METHOD, MAX_QUIZ, MIN_QUIZ, OWN_METHOD
 
 
 class GenerationStep(BaseModel):
@@ -31,9 +31,17 @@ class LessonOptionsIn(BaseModel):
     """How the AI writes the lessons of a course."""
     model_config = ConfigDict(from_attributes=True)
 
-    method: Literal["standard", "story", "practical", "questions", "exam", "simple"] = "standard"
+    method: Literal["standard", "story", "practical", "questions", "exam", "simple", "own"] = "standard"
     quiz_questions: int = Field(default=3, ge=MIN_QUIZ, le=MAX_QUIZ)
     quiz_level: Literal["mixed", "easy", "medium", "hard"] = "mixed"
+    own_method: str = Field(default="", max_length=MAX_OWN_METHOD)
+
+    @model_validator(mode="after")
+    def own_method_has_text(self):
+        self.own_method = self.own_method.strip()
+        if self.method == OWN_METHOD and len(self.own_method) < 10:
+            raise ValueError("Describe your own teaching method in at least 10 characters")
+        return self
 
 
 class GenerateRequest(BaseModel):

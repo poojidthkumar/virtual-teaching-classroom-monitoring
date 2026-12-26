@@ -2,8 +2,11 @@
 
 Governments, universities and the makers of a technology. Sites where anybody
 can publish (YouTube, blogs, Wikipedia) are not in the list.
+The library of the project (Reading Room) is also allowed.
 """
 from urllib.parse import urlsplit
+
+from app.services.library import LIBRARY_HOST
 
 ENDINGS = (".gov", ".gov.in", ".nic.in", ".ac.in", ".edu", ".edu.in", ".ac.uk", ".res.in")
 SITES = (
@@ -27,7 +30,7 @@ def check_official(url: str) -> str:
         raise ValueError("This is not a valid link") from exc
     if parts.scheme != "https" or not host or parts.username or port not in (None, 443) or any(c.isspace() or c in '<>"\\' for c in url):
         raise ValueError("Paste the full link of the page. It must start with https://")
-    if host.endswith(ENDINGS) or any(host == site or host.endswith(f".{site}") for site in SITES):
+    if host == LIBRARY_HOST or host.endswith(ENDINGS) or any(host == site or host.endswith(f".{site}") for site in SITES):
         return url
     raise ValueError(f"{host} is not in the list of official websites. Use a government, university or NPTEL page, "
                      "or the website of the maker, such as python.org")

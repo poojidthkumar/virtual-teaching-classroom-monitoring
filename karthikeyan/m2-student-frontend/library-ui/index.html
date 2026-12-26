@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Library · LearnX</title>
+  <link rel="icon" href="/ui/design/img/logo-mark.svg">
+  <link rel="stylesheet" href="/ui/design/css/learnx.css">
+  <link rel="stylesheet" href="library.css">
+</head>
+<body>
+<main id="lx-main">
+  <div class="lx-page-head">
+    <div>
+      <h1>Library</h1>
+      <p class="lx-regular">Notes and full courses to read online, from the Reading Room.</p>
+    </div>
+    <a class="lx-btn lx-btn-secondary" id="site" target="_blank" rel="noopener noreferrer" hidden>Open the Reading Room ↗</a>
+  </div>
+  <div id="page-alert" class="lx-alert lx-alert-error" role="alert" hidden></div>
+  <form class="lx-card lb-find" role="search">
+    <div><label class="lx-label" for="search">Search</label><input class="lx-input" id="search" type="search" placeholder="Python, Deep Learning, PostgreSQL"></div>
+    <div><label class="lx-label" for="sort">Order</label><select class="lx-select" id="sort"><option value="new">Newest first</option><option value="title">Title A to Z</option><option value="pages">Most pages</option></select></div>
+    <div class="lb-kinds" id="kinds" role="group" aria-label="Category"></div>
+  </form>
+  <p class="lx-regular lx-muted" id="count" role="status">Loading the library...</p>
+  <ul class="lb-shelf" id="shelf"></ul>
+</main>
+<script type="module" src="library.js"></script>
+</body>
+</html>

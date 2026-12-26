@@ -11,7 +11,8 @@ opens the first unfinished one; without a course it continues from the student d
 | `img/` | M2-K05 | Still pictures of the teachers, shown first and on computers without WebGL |
 | `voice.js` | M2-K08 | Fetches the teacher's voice before it is needed |
 | `index.html`, `lesson.css`, `lesson.js` | M2-K05, M2-K06 | Page, lesson outline and live transcript |
-| `device-status.js` | M2-K07 | Mic / Cam badges |
+| `device-status.js` | M2-K07 | Mic / Cam badges, automatic start with the video, live view |
+| `quiz-room.js` | review 3 | Quiz in the full window with a timer |
 | `video-player.js` | M2-K05, M2-K08 | Pop-up video player: large player, mini player, full screen, time bar, captions |
 | `visuals.js` | M2-K05 | 25 animated scenes shown beside the teacher in the video |
 | `player.js` | M2-K08 | Playback state: play, pause, seek, speed, voice |
@@ -74,15 +75,14 @@ makes every stored Tamil lesson new the next time it is opened. The result still
 - The start screen shows the LearnX mark with "Begin lesson", or "Continue from 0:42" and "Begin again". The place is stored on
   the server (`lesson_positions`). The same two buttons appear after "Ask a Doubt".
 - The video shows the time left. With a lesson timer (5 to 30 minutes, or an own time) it counts down while the teacher speaks.
-- When the lesson or the timer ends, the quiz opens by itself. In hologram mode the class stays on the fan.
+- When the lesson or the timer ends, the quiz is offered by itself. In hologram mode the class stays on the fan.
 
 ## Recap, references and photo teacher (review corrections, 25-12-2026)
 
 - "1 min recap" speaks the most important approved sentences of the lesson again, up to about one minute, in the chosen
   language (`backend/app/services/recap.py`). It uses no AI and does not mark the lesson as completed. It covers one lesson, not a whole unit.
 - References of the teacher are shown as links. Only official websites are accepted (`backend/app/services/official_sites.py`).
-- The photo teacher speaks, shows the pictures and lights the words like the others. The photo of a real person is not animated;
-  rings of light behind it follow the voice. "Boy" is the cartoon teacher with moving lips and arms.
+- The photo teacher speaks, shows the pictures and lights the words like the others. The photo of a real person is not animated; the words on the screen follow the voice. "Boy" is the cartoon teacher with moving lips and arms.
 
 ## Every word is spoken
 
@@ -115,3 +115,14 @@ makes every stored Tamil lesson new the next time it is opened. The result still
 - Lighthouse on opening: performance 98, accessibility 100, best practices 100.
 
 Implemented by Poojidth Kumar S (guide approved).
+
+## Review 3 (26-12-2026)
+
+- The light cone, the rings and the dust around the teacher are removed, also in hologram mode and in the pictures.
+- **Camera and microphone** start with the video and stop three seconds after it. The browser asks the student the first time.
+  The live view shows the camera and the level of the microphone. Nothing is recorded or sent (SRS NFR-04, DR-04). A device
+  the student switches off stays off. They do not start in hologram mode.
+- **Quiz:** after the video "Take the quiz" opens the full window: 60 seconds per question, copying and printing off, answers
+  shown only at the end. Leaving the window covers the questions and is counted; the third time hands the quiz in.
+- Limits: a web page cannot lock a computer. It cannot stop a screenshot, a second phone or the browser's developer tools,
+  and iPhones have no full screen for pages (the quiz still fills the window). The result is not stored.

@@ -32,6 +32,8 @@ export async function chooseClass() {
   try {
     const courses = await api.get("/api/teacher/courses");
     course.innerHTML = courses.map((c) => `<option value="${c.id}">${escapeHtml(c.course_name)}</option>`).join("") + nothing;
+    const wanted = new URLSearchParams(location.search).get("course");
+    if (courses.some((c) => String(c.id) === wanted)) course.value = wanted;
     if (!courses.length) note("Add a course first to save sessions for the reports.");
   } catch (err) {
     note(`Your courses could not be loaded. ${err.message}`, true);

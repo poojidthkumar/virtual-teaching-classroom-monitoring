@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Console · LearnX</title>
+  <link rel="icon" href="/ui/design/img/logo-mark.svg">
+  <link rel="stylesheet" href="/ui/design/css/learnx.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<main id="lx-main">
+  <div class="lx-page-head"><div><h1>Admin Console</h1><p class="lx-regular">Accounts, devices and services, and every table of the database.</p></div></div>
+  <div class="lx-tabs ad-tabs" role="tablist" aria-label="Admin console">
+    <button class="lx-tab" role="tab" id="tab-users" aria-controls="users" type="button">Users</button>
+    <button class="lx-tab" role="tab" id="tab-devices" aria-controls="devices" type="button">Devices &amp; AI</button>
+    <button class="lx-tab" role="tab" id="tab-database" aria-controls="database" type="button">Database</button>
+  </div>
+  <div id="page-alert" class="lx-alert" role="alert" hidden></div>
+
+  <section class="lx-card" id="users" role="tabpanel" aria-labelledby="tab-users" hidden>
+    <div class="ad-tools">
+      <div class="ad-grow"><label class="lx-label" for="u-search">Search</label><input class="lx-input" id="u-search" type="search" placeholder="Name or email"></div>
+      <div><label class="lx-label" for="u-role">Role</label><select class="lx-select" id="u-role"><option value="">All</option><option value="teacher">Teachers</option><option value="student">Students</option></select></div>
+      <div><label class="lx-label" for="u-active">Status</label><select class="lx-select" id="u-active"><option value="">All</option><option value="true">Active</option><option value="false">Disabled</option></select></div>
+      <button class="lx-btn lx-btn-primary" id="u-new" type="button">+ New user</button>
+    </div>
+    <p class="lx-regular lx-muted" id="u-count" role="status"></p>
+    <div class="lx-table-wrap"><table class="lx-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Since</th><th>Actions</th></tr></thead><tbody id="u-rows"></tbody></table></div>
+    <div class="ad-pages" id="u-pages"></div>
+  </section>
+
+  <section id="devices" role="tabpanel" aria-labelledby="tab-devices" hidden>
+    <div class="ad-two">
+      <div class="lx-card"><div class="lx-card-title"><span>Services and AI</span><button class="lx-btn lx-btn-secondary lx-btn-sm" id="d-check" type="button">Full check</button></div>
+        <ul class="ad-list" id="d-services"></ul><p class="lx-regular lx-muted ad-note">Keys and models are set in the file .env on the server, never in the browser. The full check asks the AI and the voice service once.</p></div>
+      <div class="lx-card"><div class="lx-card-title"><span>Classroom devices</span></div>
+        <ul class="ad-list" id="d-devices"></ul><p class="lx-regular lx-muted ad-note">Check them on the computer in the classroom. Nothing is recorded.</p></div>
+    </div>
+  </section>
+
+  <section class="lx-card" id="database" role="tabpanel" aria-labelledby="tab-database" hidden>
+    <div class="ad-tools">
+      <div class="ad-grow"><label class="lx-label" for="t-table">Table</label><select class="lx-select" id="t-table"></select></div>
+      <div class="ad-grow"><label class="lx-label" for="t-search">Search</label><input class="lx-input" id="t-search" type="search" placeholder="Any value"></div>
+      <button class="lx-btn lx-btn-primary" id="t-new" type="button">+ New record</button>
+    </div>
+    <p class="lx-regular lx-muted" id="t-count" role="status"></p>
+    <div class="lx-table-wrap"><table class="lx-table ad-data"><thead id="t-head"></thead><tbody id="t-rows"></tbody></table></div>
+    <div class="ad-pages" id="t-pages"></div>
+  </section>
+</main>
+<script type="module" src="admin.js"></script>
+</body>
+</html>
