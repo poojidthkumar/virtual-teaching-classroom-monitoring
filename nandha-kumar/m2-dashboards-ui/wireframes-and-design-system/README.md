@@ -6,7 +6,8 @@ wireframe in `docs/wireframes/learnx-interactive-wireframe.html`.
 | File | Purpose |
 |---|---|
 | `css/learnx.css` | Design tokens (colours, type, spacing), buttons, forms, role tabs, cards, badges, tables, alerts, spinner, app shell (top bar + sidebar), responsive rules |
-| `img/logo-mark.svg` | LearnX logo mark (hologram pyramid X, AI teacher, detection corners) |
+| `img/logo-mark.svg` | LearnX logo mark: compact Academy Badge (graduation cap on a hologram projector) for the favicon, top bars and other small spots |
+| `img/logo-badge.svg` | Full LearnX Academy Badge with "LEARNX" and "VIRTUAL TEACHING" around the ring, for large spots (login, lesson start screen, style guide) |
 | `fonts/` | PT Serif Regular and Bold (SIL OFL), bundled for offline use |
 | `styleguide.html` | Every component on one page, plus the screen-to-task map |
 
