@@ -2,7 +2,7 @@
 .rv-layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: var(--lx-gap); align-items: start; }
 .rv-side { position: sticky; top: calc(var(--lx-topbar-h) + 16px); max-height: calc(100vh - var(--lx-topbar-h) - 40px); overflow-y: auto; }
 .rv-filter { margin-bottom: 12px; }
-.rv-filter .lx-tab { padding: 6px 4px; font-size: var(--lx-fs-xs); }
+.rv-filter .lx-tab { min-height: 38px; padding: 6px 4px; font-size: var(--lx-fs-xs); }
 .rv-unit { margin: 12px 0 6px; font-size: var(--lx-fs-xs); color: var(--lx-muted); text-transform: uppercase; letter-spacing: .05em; }
 .rv-item {
   display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; margin-bottom: 4px;

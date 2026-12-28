@@ -1,5 +1,5 @@
 /* Home page. Shared styles: /ui/design/css/learnx.css */
-.home { overflow-x: hidden; }
+html:has(.home), .home { overflow-x: clip; }
 .home-bar, .home main, .home-foot { width: min(1280px, 100% - 48px); margin-inline: auto; }
 .home-bar { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
 .home-logo { display: flex; align-items: center; gap: 10px; color: var(--lx-ink); font-size: 1.5rem; }
