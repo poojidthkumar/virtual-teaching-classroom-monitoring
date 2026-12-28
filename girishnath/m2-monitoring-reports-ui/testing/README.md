@@ -26,8 +26,21 @@ node --test girishnath/m2-monitoring-reports-ui/testing/report-filters.test.mjs
 The same cases were run in headless Chrome with this data in place of the server answer (`evidence/M2-G09-*.png`).
 Live Monitoring was tested with demo detections in M2-G06; detections of a real camera come with Module 4.
 
+## M2-G10: charts and tables without console errors
+
+Headless Chrome, 28-12-2026. Counted: console errors and warnings, exceptions of scripts, failed requests.
+
+| Run | Screens | With a problem |
+|---|---|---|
+| With data (10 lessons, mock reports with 13 sessions and 17 chart marks) | 17 | 0 |
+| New database, only three accounts | 15 | 0 |
+
+On each screen the main actions were used too: filters, tabs, dialogs, opening and closing a session, export, monitoring for six
+seconds, lesson video, a doubt, three languages, all database tables, another window width. A message of the graphics driver of the
+test browser was not counted. Not covered: real camera, real AI and voice service, other browsers.
+
 ## Checklist
 - [x] M2-G09 (Under Review)
-- [ ] M2-G10
+- [x] M2-G10 (Under Review)
 
 Commit format: `M2-G09: short message`
