@@ -51,9 +51,10 @@ opens the first unfinished one; without a course it continues from the student d
 - **Hologram mode:** full screen, the teacher with orbit lights, the picture and the words on pure black. V hides the
   picture and the words, so only the teacher is left. The 42-inch hologram fan shows
   black as empty air. Space plays or pauses, Esc exits.
-- **Ask a Doubt:** pauses the lesson, shows the sentence where it stopped, and sends the
-  `lx:ask-doubt` event with the lesson, the sentence and functions for the voice of the teacher.
-  The doubt screen (M2-N07) and the answer chat (M2-G07) fill the panel.
+- **Ask a Doubt:** everything happens inside the video. The lesson pauses, the teacher listens, and the student speaks or
+  types. The answer is taught like the lesson: words on the board, pictures, gestures, voice and lips. Then the teacher asks
+  if it is clear: Replay answer, Explain it simpler, a next doubt, or Resume lesson from the same line. `lesson.js` sends
+  `lx:ask-doubt` with functions for the board and the teacher; M2-N07 (screen) and M2-G07 (answer) fill the panel.
 - **Mic / Cam badges:** "On" only while the browser receives that device. Nothing is recorded or sent.
 
 ## No sound?
@@ -74,7 +75,7 @@ makes every stored Tamil lesson new the next time it is opened. The result still
 
 - The topics stand on the left and the video on the right. "Swap" changes the sides, "Topics" hides the list; both choices are kept in the browser.
 - The start screen shows the LearnX mark with "Begin lesson", or "Continue from 0:42" and "Begin again". The place is stored on
-  the server (`lesson_positions`). The same two buttons appear after "Ask a Doubt".
+  the server (`lesson_positions`). The doubt panel has the same choice: Resume lesson or Begin again.
 - The video shows the time left. With a lesson timer (5 to 30 minutes, or an own time) it counts down while the teacher speaks.
 - When the lesson or the timer ends, the quiz is offered by itself. In hologram mode the class stays on the fan.
 

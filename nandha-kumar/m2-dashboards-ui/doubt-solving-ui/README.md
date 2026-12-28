@@ -4,8 +4,8 @@
 **Module:** M2 - Teacher & Student Dashboards  
 **Tasks:** M2-N07
 
-Doubt Solving screen (mic wave + STT text box). It opens inside the Student Lesson View, under the teacher,
-so the teacher stays on the page.
+Doubt Solving screen (mic wave + STT text box). It opens inside the lesson video, beside the teacher.
+While the teacher explains the answer only the buttons stay, so the board is free.
 
 | File | What it does |
 |---|---|

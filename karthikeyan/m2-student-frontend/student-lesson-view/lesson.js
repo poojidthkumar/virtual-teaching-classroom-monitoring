@@ -20,7 +20,7 @@ const $ = (id) => document.getElementById(id);
 const TEACHERS = { hologram: "male", male: "male", female: "female", photo: "male" };
 const FIRST_TEACHER = "hologram";
 /* lines: what the teacher says ({ kind, source: English, text }); sentences: the text in the chosen language. */
-const page = { course: null, lesson: null, language: "en", wanted: "en", character: FIRST_TEACHER, panel: true, lines: [], sentences: [], sections: [], translations: new Map(), shownIndex: -1, opening: 0, recap: false };
+const page = { course: null, lesson: null, language: "en", wanted: "en", character: FIRST_TEACHER, panel: true, lines: [], sentences: [], sections: [], translations: new Map(), shownIndex: -1, opening: 0, recap: false, doubt: false };
 let teacher = null;       // the 3D teacher, once it has loaded
 let resumeAfterDoubt = false;
 const visuals = createVisuals($("visual"), { reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });
@@ -100,11 +100,11 @@ function showBoard(line, sentence) {
     return span;
   }).join(" ");
 }
-function lightWords(state) {
+function lightWords(state, length = page.sentences[state.index].length) {
   const words = $("board-text").children;
   let now = -1;
   if (state.playing || state.char > 0) for (const [i, word] of [...words].entries()) if (Number(word.dataset.at) <= state.char) now = i;
-  const done = state.char >= page.sentences[state.index].length;
+  const done = state.char >= length;
   for (const [i, word] of [...words].entries()) {
     word.classList.toggle("lv-spoken", i <= now);
     word.classList.toggle("lv-now", i === now && !done);
@@ -115,7 +115,7 @@ function showSentence(state) {
   const { sentences } = page;
   const lines = $("transcript").children;
   const sentence = sentences[state.index];
-  if (sentence === undefined) return;
+  if (sentence === undefined || page.doubt) return;        // during a doubt the board shows the answer
   const line = lines[state.index];
   if (page.shownIndex !== state.index) {
     const old = lines[page.shownIndex];
@@ -265,9 +265,9 @@ const player = createPlayer({
     if (state.playing) teacher?.say(page.sentences[state.index], state.char, {
       speed: state.speed, voice: state.voice && state.voiceAvailable, meaning: page.lines[state.index].source,
     });
-    visuals.setPlaying(state.playing);
+    if (!page.doubt) visuals.setPlaying(state.playing);
     followDevices(state.playing && !$("stage").classList.contains("lv-holo"));
-    teacher?.setState(state.playing && !state.loading ? "speaking" : $("doubt-panel").hidden ? "idle" : "listening");
+    if (!page.doubt) teacher?.setState(state.playing && !state.loading ? "speaking" : "idle");
     if (state.playing && state.voice && state.source && state.source !== page.toldSource) tellAboutVoice();
     if (page.lesson && !page.recap && (state.ended ? 0 : state.index) !== page.lesson.position) rememberPlace();
     if (!state.ended) page.quizOpened = false;
@@ -291,7 +291,7 @@ video = createVideoPlayer({
   onNext: () => step(1, player.state.playing || player.state.ended),
   onDoubt: (wasPlaying) => openDoubt(wasPlaying),
   onQuiz: () => openQuiz("Lesson finished"),
-  onMode: (mode) => { if (mode !== "page") loadTeacher(); teacher?.setCentred(mode === "mini"); teacher?.setAside(mode === "popup"); visuals.setShown(mode === "popup"); },
+  onMode: (mode) => { if (mode !== "popup") closeDoubt(); if (mode !== "page") loadTeacher(); teacher?.setCentred(mode === "mini"); teacher?.setAside(mode === "popup"); visuals.setShown(mode === "popup"); },
   onCharacter: () => {
     const kinds = Object.keys(TEACHERS);
     setCharacter(kinds[(kinds.indexOf(page.character) + 1) % kinds.length]);
@@ -543,35 +543,69 @@ function step(offset, autoplay = player.state.playing) {
   if (next) openLesson(next.id, { autoplay });
 }
 
-/* ---------- Ask a Doubt (M2-K07) ---------- */
+/* ---------- Ask a Doubt (M2-K07) ----------
+ * Everything happens inside the lesson video: the student asks, and the teacher explains the answer
+ * on the same board, with pictures and gestures, as in the lesson. */
+const ASK_ME = { en: "Yes, tell me your doubt", ta: "சொல்லுங்க, என்ன doubt?", te: "చెప్పండి, మీ doubt ఏమిటి?" };
+const IS_CLEAR = { en: "Is it clear now?", ta: "இப்போ புரிஞ்சுதா?", te: "ఇప్పుడు అర్థమైందా?" };
+function showOnBoard(text, meaning, kind) {
+  showBoard({ kind: "teach", source: meaning }, text);
+  visuals.show({ sentence: meaning, topic: page.doubtAbout, kind });
+  visuals.setPlaying(true);
+}
 function openDoubt(wasPlaying = player.state.playing) {
+  if (page.doubt || !page.lesson) return;
   resumeAfterDoubt = wasPlaying;
-  loadTeacher();
-  $("doubt-panel").hidden = false;
-  $("doubt-btn").setAttribute("aria-expanded", "true");
   player.pause();
+  loadTeacher();
+  video.setMode("popup");
+  page.doubt = true;
+  $("stage").classList.add("lv-doubting");
+  $("doubt-panel").hidden = false;
   teacher?.setState("listening");
-  const sentence = page.sentences[player.state.index] || "";
-  $("doubt-at").textContent = `Stopped at: “${sentence}”`;
+  $("doubt-title").lang = page.language;
+  $("doubt-at").textContent = `Lesson paused at: “${page.sentences[player.state.index] || ""}”`;
   $("begin-btn").hidden = player.state.index === 0;
-  $("doubt-panel").focus();
   document.dispatchEvent(new CustomEvent("lx:ask-doubt", {
     detail: {
       lessonId: page.lesson.id, sentence: page.lines[player.state.index]?.source || "", container: $("doubt-chat"),
-      language: () => page.language, voice: () => player.state.gender, aloud: () => player.state.voice,
-      // the teacher speaks the answer with moving lips
-      onSpeak(text, char) { teacher?.say(text, char, { voice: true }); teacher?.setState("speaking"); },
-      onQuiet() { teacher?.setState("listening"); },
-      resume() { closeDoubt({ resume: true, always: true }); },
+      language: () => page.language, voice: () => player.state.gender, aloud: () => player.state.voice, speed: () => player.state.speed,
+      onStep(step) {
+        $("doubt-panel").dataset.step = $("stage").dataset.doubt = step;
+        $("doubt-title").textContent = (step === "done" ? IS_CLEAR : ASK_ME)[page.language];
+      },
+      onThink(question) {
+        page.doubtAbout = keywords(question, 1)[0] || "";       // the centre of the pictures; a Tamil doubt can have no English word
+        $("screen-label").textContent = "Your doubt";
+        showOnBoard(question, question, "check");
+      },
+      onStart(text, meaning, isLast) {
+        page.doubtAbout ||= keywords(meaning, 1)[0] || page.lesson.lesson_title;
+        const check = isLast && meaning.endsWith("?");
+        $("screen-label").textContent = check ? "Is it clear?" : "Your doubt, explained";
+        showOnBoard(text, meaning, check ? "check" : undefined);
+      },
+      onSpeak(text, char, meaning, hasVoice) {
+        teacher?.say(text, char, { speed: player.state.speed, voice: hasVoice, meaning });
+        teacher?.setState("speaking");
+        visuals.setPlaying(true);
+        lightWords({ playing: true, char }, text.length);
+        visuals.follow(char / Math.max(1, text.length));
+      },
+      onQuiet() { teacher?.setState("listening"); visuals.setPlaying(false); },
     },
   }));
 }
 function closeDoubt({ resume = false, always = false } = {}) {
-  if ($("doubt-panel").hidden) return;
-  $("doubt-panel").hidden = true;
+  if (!page.doubt) return;
   document.dispatchEvent(new CustomEvent("lx:doubt-closed"));
-  $("doubt-btn").setAttribute("aria-expanded", "false");
+  page.doubt = false;
+  $("doubt-panel").hidden = true;
+  $("stage").classList.remove("lv-doubting");
+  visuals.setPlaying(false);
   teacher?.setState("idle");
+  page.shownIndex = -1;               // the board goes back to the line of the lesson
+  showSentence(player.state);
   if (resume && (resumeAfterDoubt || always)) video.open();
   resumeAfterDoubt = false;
 }
@@ -616,7 +650,7 @@ async function loadTeacher() {
     if ($("stage").classList.contains("lv-holo")) teacher.setHologram(true, page.panel);
     teacher.setCentred(video.mode === "mini");
     teacher.setAside(video.mode === "popup");
-    teacher.setState(player.state.playing ? "speaking" : "idle");
+    teacher.setState(page.doubt ? "listening" : player.state.playing ? "speaking" : "idle");
     $("stage").classList.add("lv-ready");
   } catch (err) {
     // No WebGL on this computer: the still picture of the teacher stays.
@@ -670,7 +704,7 @@ function bindEvents() {
   $("recap-btn").addEventListener("click", () => { if (page.lesson) showRecap(!page.recap); });
   $("seek").addEventListener("input", () => player.seek(Number($("seek").value)));
   $("holo-btn").addEventListener("click", enterHologram);
-  $("doubt-btn").addEventListener("click", () => { if ($("doubt-panel").hidden) openDoubt(); else closeDoubt({ resume: true }); });
+  $("doubt-btn").addEventListener("click", () => openDoubt());
   $("resume-btn").addEventListener("click", () => closeDoubt({ resume: true, always: true }));
   $("begin-btn").addEventListener("click", () => { player.seek(0); closeDoubt({ resume: true, always: true }); });
   $("timer").innerHTML = `<option value="0">⏱ Timer</option>${TIMER_MINUTES.map((m) => `<option value="${m}">⏱ ${m} min</option>`).join("")}<option value="custom">⏱ My time</option>`;
@@ -690,7 +724,7 @@ function bindEvents() {
   }
   $("quiz-start").addEventListener("click", () => openQuiz(""));
   document.addEventListener("keydown", (e) => {
-    if (quizRoom.open) return;
+    if (quizRoom.open || page.doubt) return;             // doubt.js has its own keys
     const holo = $("stage").classList.contains("lv-holo");
     if (holo && e.key.toLowerCase() === "v") { page.panel = !page.panel; setHologram(true); return; }
     if (!holo && video.key(e)) return;
