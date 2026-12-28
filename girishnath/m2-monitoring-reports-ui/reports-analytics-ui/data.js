@@ -3,7 +3,8 @@
  *
  *   session: { id, course, lesson, source, started_at, ended_at, students, events: { hand_raise, speaking, mobile_phone } }
  *            source is "camera", or "demo" for invented detections; ended_at is null while the class is running
- *   doubt:   { id, session_id, topic, question, answer, asked_at }      answer is null when the AI could not answer
+ *   doubt:   { id, session_id, course, topic, question, answer, asked_at }      answer is null when the AI could not answer,
+ *            session_id is null when no class was monitored at that time
  */
 import { api } from "/ui/core/js/api.js";
 
@@ -23,15 +24,16 @@ export function dayOf(iso) {
   return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
 }
 
-/* sessions: match course and dates, without demo sessions if demo is false. chosen and doubts: also limited to one session, when it is given. */
+/* sessions: match course and dates, without demo sessions if demo is false. chosen and doubts: also limited to one session, when it is given.
+   Doubts are real also in a demo session, so they do not depend on it. */
 export function filterReports({ sessions, doubts }, { course = "", from = "", to = "", session = "", demo = true } = {}) {
   const inRange = sessions
     .filter((s) => (demo || s.source !== "demo") && (!course || s.course === course) && (!from || dayOf(s.started_at) >= from) && (!to || dayOf(s.started_at) <= to))
     .sort((a, b) => (a.started_at < b.started_at ? 1 : -1));
   const one = inRange.find((s) => s.id === session);
   const chosen = one ? [one] : inRange;
-  const ids = new Set(chosen.map((s) => s.id));
-  return { sessions: inRange, chosen, doubts: doubts.filter((d) => ids.has(d.session_id)).sort((a, b) => (a.asked_at < b.asked_at ? 1 : -1)) };
+  const wanted = (d) => (one ? d.session_id === one.id : (!course || d.course === course) && (!from || dayOf(d.asked_at) >= from) && (!to || dayOf(d.asked_at) <= to));
+  return { sessions: inRange, chosen, doubts: doubts.filter(wanted).sort((a, b) => (a.asked_at < b.asked_at ? 1 : -1)) };
 }
 
 export function totalsOf(sessions) {

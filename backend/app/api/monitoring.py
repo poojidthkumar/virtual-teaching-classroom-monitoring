@@ -13,6 +13,7 @@ from app.api.courses import _get_own_course
 from app.core.deps import AUTH_RESPONSES, get_current_user, require_roles
 from app.core.roles import ROLE_ADMIN, ROLE_TEACHER
 from app.db.session import get_db
+from app.models.course import Course
 from app.models.lesson import Lesson, Topic
 from app.models.monitoring import ClassroomEvent, ClassroomSession, Question
 from app.models.user import User
@@ -36,6 +37,7 @@ SILENT = timedelta(minutes=2)            # a session without a sign of life for 
 CLOCK_DIFFERENCE = timedelta(minutes=2)  # the clock of the camera computer may be a little wrong
 MAX_EVENTS = 200                         # in one request
 MAX_SESSIONS = 500                       # in the report
+MAX_DOUBTS = 1000
 
 
 def _now() -> datetime:
@@ -151,7 +153,7 @@ def live_events(after: int = 0, current_user: User = Depends(get_current_user), 
 
 @router.get("/reports", response_model=ReportsOut)
 def reports(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """The last 500 sessions with their event totals, and the doubts asked in them. No student names."""
+    """The last 500 sessions with their event totals, and the last 1000 doubts of the students. No student names."""
     query = select(ClassroomSession)
     if current_user.role != ROLE_ADMIN:
         query = query.where(ClassroomSession.teacher_id == current_user.id)
@@ -162,12 +164,15 @@ def reports(current_user: User = Depends(get_current_user), db: Session = Depend
             select(ClassroomEvent.session_id, ClassroomEvent.event_type, func.count(ClassroomEvent.id))
             .where(ClassroomEvent.session_id.in_(ids)).group_by(ClassroomEvent.session_id, ClassroomEvent.event_type)):
         totals[session_id][kind] = count
-    doubts = db.execute(select(Question, Lesson.lesson_title).join(Lesson, Lesson.id == Question.lesson_id)
-                        .where(Question.session_id.in_(ids)).order_by(Question.asked_at.desc())).all()
+    doubt_query = select(Question, Lesson.lesson_title, Course.course_name).join(Lesson, Lesson.id == Question.lesson_id).join(
+        Topic, Topic.id == Lesson.topic_id).join(Course, Course.id == Topic.course_id)
+    if current_user.role != ROLE_ADMIN:
+        doubt_query = doubt_query.where(Course.teacher_id == current_user.id)
+    doubts = db.execute(doubt_query.order_by(Question.asked_at.desc()).limit(MAX_DOUBTS)).all()
     return ReportsOut(
         sessions=[ReportSession(
             id=str(s.id), course=s.course_name, lesson=s.lesson_title or s.course_name, source=s.source, started_at=s.started_at,
             ended_at=_end(s), students=s.students,
             events={"hand_raise": 0, "speaking": 0, "mobile_phone": 0} | totals[s.id]) for s in sessions],
-        doubts=[ReportDoubt(id=str(q.id), session_id=str(q.session_id), topic=title, question=q.question_text,
-                            answer=q.answer_text, asked_at=q.asked_at) for q, title in doubts])
+        doubts=[ReportDoubt(id=str(q.id), session_id=str(q.session_id) if q.session_id else None, course=course, topic=title, question=q.question_text,
+                            answer=q.answer_text, asked_at=q.asked_at) for q, title, course in doubts])
