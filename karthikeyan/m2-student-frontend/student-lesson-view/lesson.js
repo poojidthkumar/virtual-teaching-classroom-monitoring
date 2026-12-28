@@ -546,6 +546,7 @@ function step(offset, autoplay = player.state.playing) {
 /* ---------- Ask a Doubt (M2-K07) ---------- */
 function openDoubt(wasPlaying = player.state.playing) {
   resumeAfterDoubt = wasPlaying;
+  loadTeacher();
   $("doubt-panel").hidden = false;
   $("doubt-btn").setAttribute("aria-expanded", "true");
   player.pause();
@@ -555,12 +556,20 @@ function openDoubt(wasPlaying = player.state.playing) {
   $("begin-btn").hidden = player.state.index === 0;
   $("doubt-panel").focus();
   document.dispatchEvent(new CustomEvent("lx:ask-doubt", {
-    detail: { lessonId: page.lesson.id, sentence, container: $("doubt-chat") },
+    detail: {
+      lessonId: page.lesson.id, sentence: page.lines[player.state.index]?.source || "", container: $("doubt-chat"),
+      language: () => page.language, voice: () => player.state.gender, aloud: () => player.state.voice,
+      // the teacher speaks the answer with moving lips
+      onSpeak(text, char) { teacher?.say(text, char, { voice: true }); teacher?.setState("speaking"); },
+      onQuiet() { teacher?.setState("listening"); },
+      resume() { closeDoubt({ resume: true, always: true }); },
+    },
   }));
 }
 function closeDoubt({ resume = false, always = false } = {}) {
   if ($("doubt-panel").hidden) return;
   $("doubt-panel").hidden = true;
+  document.dispatchEvent(new CustomEvent("lx:doubt-closed"));
   $("doubt-btn").setAttribute("aria-expanded", "false");
   teacher?.setState("idle");
   if (resume && (resumeAfterDoubt || always)) video.open();

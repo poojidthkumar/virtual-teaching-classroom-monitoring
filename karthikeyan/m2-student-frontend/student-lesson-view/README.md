@@ -52,7 +52,8 @@ opens the first unfinished one; without a course it continues from the student d
   picture and the words, so only the teacher is left. The 42-inch hologram fan shows
   black as empty air. Space plays or pauses, Esc exits.
 - **Ask a Doubt:** pauses the lesson, shows the sentence where it stopped, and sends the
-  `lx:ask-doubt` event (`lessonId`, `sentence`, `container`). The answer chat bubble (M2-G07) plugs in there.
+  `lx:ask-doubt` event with the lesson, the sentence and functions for the voice of the teacher.
+  The doubt screen (M2-N07) and the answer chat (M2-G07) fill the panel.
 - **Mic / Cam badges:** "On" only while the browser receives that device. Nothing is recorded or sent.
 
 ## No sound?
@@ -104,7 +105,7 @@ makes every stored Tamil lesson new the next time it is opened. The result still
   server and can stop working if Microsoft changes the service; the browser voice is the fallback. The final voice engine is M5-N02.
 - Voice and translation were tested with test doubles, not with the real services. A Tamil and a Telugu reader should
   check the fixed classroom phrases (`backend/app/services/teaching.py`) and real translations.
-- AI answers to doubts come with M2-G07 and Module 5.
+- Follow-up questions to an answer come with Module 5.
 - Hologram mode was checked on a normal screen only; the real fan test is M3-N04.
 
 ## Checked (23-12-2026, headless Chrome with a test voice)
