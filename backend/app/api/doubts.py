@@ -19,8 +19,9 @@ from app.models.course import Course
 from app.models.monitoring import ClassroomSession, Question
 from app.models.user import User
 from app.schemas.student import SentenceSpeech
-from app.services.doubts import answer_doubt, ask_llm, build_messages, language_of
+from app.services.doubts import NotRespectful, answer_doubt, ask_llm, build_messages, language_of
 from app.services.llm_client import LLMAuthError, LLMBusyError, minutes
+from app.services.manners import INSTRUCTIONS, has_rude_word, is_clearly_rude
 from app.services.speech import SpeechUnavailable, speak
 from app.services.translation import split_sentences
 
@@ -52,8 +53,23 @@ class DoubtIn(BaseModel):
         return value
 
 
+class TextIn(BaseModel):
+    text: str = Field(max_length=500)
+
+
+class TextOut(BaseModel):
+    respectful: bool
+
+
+class InstructionPart(BaseModel):
+    text: str
+    meaning: str                # in English
+    speech: SentenceSpeech | None       # None: the voice service is not available
+
+
 class DoubtOut(BaseModel):
-    id: int
+    respectful: bool = True     # False: nothing was stored or answered, the teacher asks for good words
+    id: int | None
     question: str
     answer: str
     language: str
@@ -79,6 +95,9 @@ def _running_session(db: Session, course_id: int) -> int | None:
 def ask_doubt(payload: DoubtIn, current_user: User = Depends(get_current_user), db: Session = Depends(get_db), llm_call=Depends(get_doubt_llm)):
     """Ask about an approved lesson. The doubt is stored first, so the teacher sees it even without an answer."""
     lesson, topic = _available_lesson(db, payload.lesson_id, current_user.id)
+    not_respectful = DoubtOut(respectful=False, id=None, question="", answer="", language=payload.language, sentences=[], meanings=[])
+    if is_clearly_rude(payload.question):
+        return not_respectful
     now = datetime.now(timezone.utc)
     if db.scalar(select(func.count(Question.id)).where(Question.student_id == current_user.id,
                                                        Question.asked_at > now - timedelta(hours=1))) >= MAX_PER_HOUR:
@@ -96,6 +115,10 @@ def ask_doubt(payload: DoubtIn, current_user: User = Depends(get_current_user), 
     db.commit()             # also gives the connection back while the AI writes
     try:
         answer = answer_doubt(llm_call, messages, payload.question, payload.language)
+    except NotRespectful:
+        db.delete(doubt)
+        db.commit()
+        return not_respectful
     except LLMBusyError as exc:
         raise HTTPException(503, f"The AI teacher is busy. Try again in about {minutes(exc.wait)}. {SAVED}") from exc
     except LLMAuthError as exc:
@@ -111,6 +134,28 @@ def ask_doubt(payload: DoubtIn, current_user: User = Depends(get_current_user), 
     db.commit()
     return DoubtOut(id=doubt.id, question=answer.question, answer=answer.text, language=payload.language,
                     sentences=answer.sentences, meanings=answer.meanings)
+
+
+@router.post("/check", response_model=TextOut)
+def check_words(payload: TextIn):
+    """Were good words used? For speech heard in the class. The text is not stored and not sent to the AI."""
+    return TextOut(respectful=not has_rude_word(payload.text))
+
+
+@router.get("/say/{name}", response_model=list[InstructionPart], responses={404: {"description": "No such instruction"}})
+def say_instruction(name: str, language: Literal["en", "ta", "te"] = "en", voice: Literal["male", "female"] = "male", synth=Depends(get_speech_service)):
+    """A fixed instruction of the teacher, such as "please raise your hand first"."""
+    if name not in INSTRUCTIONS:
+        raise HTTPException(404, "Instruction not found")
+    parts = []
+    for text, meaning in zip(split_sentences(INSTRUCTIONS[name][language]), split_sentences(INSTRUCTIONS[name]["en"])):
+        try:
+            audio, marks = speak(text, language, voice, synth)
+            speech = SentenceSpeech(audio=base64.b64encode(audio).decode(), marks=marks)
+        except SpeechUnavailable:
+            speech = None
+        parts.append(InstructionPart(text=text, meaning=meaning, speech=speech))
+    return parts
 
 
 @router.get("/{doubt_id}/speech/{index}", response_model=SentenceSpeech,

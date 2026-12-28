@@ -4,9 +4,10 @@
  *   const chat = createAnswerChat({ box, bar, voice(): "male" | "female", aloud(), speed(),
  *                                   onStart(sentence, meaning, isLast), onSpeak(sentence, char, meaning, hasVoice), onQuiet(), onStep(step), onSimpler() });
  *   const wait = chat.ask("What is paging?");        question and thinking dots
- *   wait.answer({ id, question, sentences, meanings, language });  or  wait.fail("reason");
+ *   wait.answer({ id, question, sentences, meanings, language });  or  wait.fail("reason");  or  wait.remove();
+ *   await chat.instruct("interrupted", "en");        a fixed instruction of the teacher; false when it was stopped
  *
- * box holds the bubbles, bar the buttons. Steps: "ask", "think", "teach", "done".
+ * box holds the bubbles, bar the buttons. Steps: "ask", "think", "teach", "tell" (an instruction), "done".
  * The voice comes from GET /api/doubt/{id}/speech/{n}, then from the browser. Without a voice the words go on in reading speed.
  */
 import { api } from "/ui/core/js/api.js";
@@ -63,7 +64,7 @@ export function createAnswerChat({ box, bar, voice, aloud, speed, onStart, onSpe
     else { sound?.play().catch(() => {}); globalThis.speechSynthesis?.resume(); }
   }
 
-  const speech = (doubt, n) => (doubt.sounds[n] ||= api.get(`/api/doubt/${doubt.id}/speech/${n}?voice=${doubt.gender}`).catch((err) => { delete doubt.sounds[n]; throw err; }));
+  const speech = (doubt, n) => (doubt.sounds[n] ||= doubt.isInstruction ? Promise.reject(new Error("no voice")) : api.get(`/api/doubt/${doubt.id}/speech/${n}?voice=${doubt.gender}`).catch((err) => { delete doubt.sounds[n]; throw err; }));
 
   /* The three ways to say a sentence. Each ends at once when another reading starts. */
   function playServer({ audio, marks }, mine, tell) {
@@ -114,19 +115,19 @@ export function createAnswerChat({ box, bar, voice, aloud, speed, onStart, onSpe
     });
   }
 
-  async function read() {
+  /* Says every sentence. True at the end, undefined when something else started meanwhile. */
+  async function read(doubt = last) {
     stop();
-    const doubt = last;
     const mine = run;
-    if (doubt.gender !== voice()) Object.assign(doubt, { gender: voice(), sounds: [] });
-    const note = doubt.bubble.querySelector(".ab-note");
-    note.textContent = "";
-    setStep("teach");
+    if (!doubt.isInstruction && doubt.gender !== voice()) Object.assign(doubt, { gender: voice(), sounds: [] });
+    const note = doubt.bubble?.querySelector(".ab-note");
+    if (note) note.textContent = "";
+    setStep(doubt.isInstruction ? "tell" : "teach");
     const ways = aloud() ? ["server", "browser", "silent"] : ["silent"];
     for (const [n, text] of doubt.sentences.entries()) {
       const meaning = doubt.meanings[n];
       const tell = (char, hasVoice) => onSpeak(text, char, meaning, hasVoice);
-      onStart(text, meaning, n === doubt.sentences.length - 1);
+      onStart(text, meaning, n === doubt.sentences.length - 1, Boolean(doubt.isInstruction));
       for (;;) {
         try {
           if (ways[0] === "server") {
@@ -140,14 +141,17 @@ export function createAnswerChat({ box, bar, voice, aloud, speed, onStart, onSpe
         } catch {
           if (mine !== run) return;
           ways.shift();
-          if (ways[0] === "silent") note.textContent = "The voice is not available now, so the answer was only shown.";
+          if (ways[0] === "silent" && note) note.textContent = "The voice is not available now, so the answer was only shown.";
         }
       }
       if (mine !== run) return;
     }
     onQuiet();
-    setStep("done");
-    button("replay").focus({ preventScroll: true, focusVisible: false });
+    if (!doubt.isInstruction) {
+      setStep("done");
+      button("replay").focus({ preventScroll: true, focusVisible: false });
+    }
+    return true;
   }
 
   bar.addEventListener("click", (e) => {
@@ -164,6 +168,17 @@ export function createAnswerChat({ box, bar, voice, aloud, speed, onStart, onSpe
     togglePause,
     get last() { return last; },
     clear() { stop(); last = null; box.innerHTML = ""; },
+    async instruct(name, language) {
+      stop();
+      const mine = run;
+      setStep("tell");
+      let parts = [];
+      try { parts = await api.get(`/api/doubt/say/${name}?language=${language}&voice=${voice()}`); } catch { /* the class goes on without it */ }
+      if (mine !== run) return false;
+      if (!parts.length) return true;
+      return Boolean(await read({ isInstruction: true, language, sentences: parts.map((p) => p.text), meanings: parts.map((p) => p.meaning),
+        sounds: parts.map((p) => (p.speech ? Promise.resolve(p.speech) : undefined)) }));
+    },
     ask(question) {
       stop();
       const mine = run;
@@ -177,6 +192,7 @@ export function createAnswerChat({ box, bar, voice, aloud, speed, onStart, onSpe
           last = { ...doubt, bubble: wait, sounds: [], gender: voice() };
           if (mine === run) read(); else setStep("done");     // not aloud when the student closed the video meanwhile
         },
+        remove() { mineRow.remove(); wait.remove(); },
         fail(reason) {
           wait.classList.add("ab-failed");
           wait.innerHTML = `<p role="alert">${escapeHtml(reason)}</p>`;

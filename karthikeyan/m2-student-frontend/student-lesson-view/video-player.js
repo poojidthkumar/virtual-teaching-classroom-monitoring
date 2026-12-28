@@ -82,7 +82,7 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
         <button data-do="next" type="button" aria-label="Next lesson" title="Next lesson">${icon("next")}</button>
         <button data-do="voice" type="button"></button>
         <span class="lv-time"></span><span class="lv-chapter"></span>
-        <button data-do="doubt" type="button" aria-label="Ask a Doubt" title="Ask a Doubt">${icon("hand")}<span>Ask a Doubt</span></button>
+        <button data-do="doubt" type="button" aria-label="Ask a Doubt" title="Raise your hand: Ask a Doubt (h)">${icon("hand")}<span>Ask a Doubt</span></button>
         <button data-do="captions" type="button" aria-label="Captions" aria-pressed="false" title="Captions (c)">${icon("captions")}</button>
         <button data-do="character" class="lv-who" type="button"></button>
         <select class="lv-pick-language" aria-label="Lesson language" title="Lesson language">${Object.entries(languages).map(([code, name]) => `<option value="${code}">${name}</option>`).join("")}</select>
@@ -221,6 +221,7 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
     else if (mode === "popup" && name === "f") toggleFull();
     else if (mode === "popup" && name === "c") setCaptions(!captions);
     else if (name === "m") actions.voice();
+    else if (mode === "popup" && name === "h") actions.doubt();
     else if (name === "i") setMode(mode === "mini" ? "popup" : "mini");
     else return false;
     e.preventDefault();

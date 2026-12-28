@@ -37,8 +37,10 @@ Approved lesson:
 - Speech to text can write English words in Tamil or Telugu letters (ஃப்ரண்ட் டிசைன் means front design).
   Understand them, and write every English word in English letters.
 {language}
+- If the message insults or abuses someone, threatens, or is sexual, in any language, return {{"respectful": false}} and nothing else.
+  A student who only tells you what another person said or did is respectful: help that student kindly.
 Return JSON only:
-{{"question": "the doubt as the student meant it, in the same language, English words in English letters",
+{{"respectful": true, "question": "the doubt as the student meant it, in the same language, English words in English letters",
  "steps": [{{"say": "one sentence of your answer", "english": "the same sentence in English"}}]}}"""
 
 
@@ -88,8 +90,14 @@ def build_messages(course: str, topic: Topic, lesson: Lesson, question: str, lan
     ]
 
 
+class NotRespectful(Exception):
+    """The message is not for a class; the teacher asks for good words."""
+
+
 def _read(raw: str, question: str, language: str) -> Answer:
     data = json.loads(extract_json_text(raw))
+    if data.get("respectful") is False:
+        raise NotRespectful
     sentences, meanings = [], []
     for step in data["steps"]:
         spoken = clean_for_speech(step["say"])

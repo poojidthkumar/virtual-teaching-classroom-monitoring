@@ -1,0 +1,59 @@
+# Words that are not used in a class (app/services/manners.py). One entry for each line, small letters.
+# word    the whole word        word*   every word that starts like this        two words are found side by side
+# Mild words (stupid, mad) are not here: a student may say "this is a stupid question". The AI checks how they are used.
+# English
+fuck*
+motherfuck*
+shit
+bullshit
+bitch*
+bastard*
+asshole*
+dickhead*
+slut*
+whore*
+shut up
+you idiot*
+you stupid
+you fool
+# Tamil in English letters
+thevidiya*
+thevdiya*
+punda*
+pundai*
+koothi*
+koodhi*
+otha
+ommala*
+loosu
+porukki*
+naaye
+mayiru
+mayir
+# Tamil
+தேவடியா*
+தேவிடியா*
+புண்ட*
+கூதி*
+ஒத்தா*
+ஓத்தா*
+மயிரு*
+லூசு*
+பொறுக்கி*
+நாயே
+முட்டாளே
+# Telugu
+lanja*
+dengey*
+erripuk*
+లంజ*
+దెంగు*
+పూకు*
+ఎర్రిపూక*
+వెధవ*
+# Hindi, often heard in class
+chutiya*
+madarchod*
+bhenchod*
+behenchod*
+gandu

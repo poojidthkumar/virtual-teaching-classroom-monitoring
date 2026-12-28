@@ -12,6 +12,7 @@ from app.main import app
 from app.models import Enrollment, Lesson, LessonApproval, Question, Topic, User
 from app.services.doubts import language_of
 from app.services.llm_client import LLMAuthError, LLMBusyError
+from app.services.manners import INSTRUCTIONS
 from app.services.translation import split_sentences
 from tests.conftest import auth_header
 
@@ -111,6 +112,37 @@ def test_next_doubt_follows_the_last_one(client, lesson, asked, tokens):
     assert [m["role"] for m in asked[1]] == ["system", "user", "assistant", "user"] and asked[1][2]["content"] == ANSWER
     ask(client, lesson, question="Explain it again", previous_id=999)
     assert len(asked[2]) == 2
+
+
+@pytest.mark.parametrize("text", ["fuck you", "F.U.C.K", "fuuuuck", "f u c k", "f***", "sh1t", "shut up teacher", "you idiot", "லூசு மாதிரி பேசாத", "ஒத்தா!", "వెధవ"])
+def test_rude_words_get_an_instruction_and_are_not_stored(client, lesson, asked, text):
+    r = ask(client, lesson, question=text)
+    assert r.status_code == 201 and r.json()["respectful"] is False and r.json()["id"] is None and asked == []
+    assert client.post("/api/doubt/check", json={"text": text}, headers=lesson["s"]).json() == {"respectful": False}
+    assert client.get("/api/reports", headers=lesson["t"]).json()["doubts"] == []
+
+
+@pytest.mark.parametrize("text", ["How to kill a process?", "Is this a stupid question?", "What is an assembly class?", "What is **kwargs and *args?", "a b c d are variables?",
+                                  "Why is 5 * 3 ** 2 not 225?", "Zombie process-னா என்ன?", "முட்டாள்தனமான கேள்வியா?", "What is a shitake parser?"])
+def test_normal_questions_are_not_blocked(client, lesson, asked, text):
+    assert ask(client, lesson, question=text).json()["respectful"] is True and len(asked) == 1
+
+
+def test_ai_judges_the_rest(client, lesson, asked):
+    long = "A boy in my class says shut up to me every day and I feel very sad"
+    assert ask(client, lesson, question=long).json()["respectful"] is True and len(asked) == 1       # a report, not an insult
+    asked.say = json.dumps({"respectful": False})
+    assert ask(client, lesson, question="You are a useless donkey").json()["respectful"] is False
+    assert len(client.get("/api/reports", headers=lesson["t"]).json()["doubts"]) == 1
+
+
+def test_instructions_are_spoken_in_three_languages(client, lesson, asked):
+    for name, texts in INSTRUCTIONS.items():
+        assert len({len(split_sentences(t)) for t in texts.values()}) == 1, name
+        for language in ("en", "ta", "te"):
+            parts = client.get(f"/api/doubt/say/{name}?language={language}", headers=lesson["s"]).json()
+            assert " ".join(p["text"] for p in parts) == texts[language] and parts[0]["speech"]["audio"]
+    assert client.get("/api/doubt/say/nothing", headers=lesson["s"]).status_code == 404
 
 
 def test_access_and_limits(client, tokens, lesson, asked):

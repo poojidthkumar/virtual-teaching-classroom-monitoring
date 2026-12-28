@@ -339,9 +339,9 @@
 .lv-doubt-chat { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .lv-doubt-chat > :not(.ab-chat) { flex: none; margin: 0; }
 /* While the teacher thinks and explains, the board is free: only the buttons stay */
-.lv-doubt-panel:is([data-step="think"], [data-step="teach"]) { top: auto; left: 0; right: 0; bottom: 18px; margin: 0 auto; width: fit-content; max-width: 94%; flex-flow: row wrap; justify-content: center; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 26px; background: rgba(15, 23, 60, 0.78); animation: none; }
-.lv-doubt-panel:is([data-step="think"], [data-step="teach"]) :is(header, form, #begin-btn) { display: none; }
-.lv-doubt-panel[data-step="teach"] .ab-chat, .lv-doubt-panel[data-step="think"] :is(footer, .ab-bar, .ab-row:not(:last-child)) { display: none; }
+.lv-doubt-panel:is([data-step="think"], [data-step="teach"], [data-step="tell"]) { top: auto; left: 0; right: 0; bottom: 18px; margin: 0 auto; width: fit-content; max-width: 94%; flex-flow: row wrap; justify-content: center; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 26px; background: rgba(15, 23, 60, 0.78); animation: none; }
+.lv-doubt-panel:is([data-step="think"], [data-step="teach"], [data-step="tell"]) :is(header, form, #begin-btn) { display: none; }
+.lv-doubt-panel:is([data-step="teach"], [data-step="tell"]) .ab-chat, .lv-doubt-panel[data-step="tell"] .ab-bar, .lv-doubt-panel[data-step="think"] :is(footer, .ab-bar, .ab-row:not(:last-child)) { display: none; }
 .lv-doubting:is([data-doubt="ask"], [data-doubt="done"]) .lv-board { display: none; }
 @media (max-width: 700px) {
   .lv-in-popup .lv-buttons [data-do="doubt"] { width: 38px; padding: 0; }
@@ -350,7 +350,7 @@
   .lv-doubt-panel:is([data-step="ask"], [data-step="done"]) { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 12px 14px; }
   .lv-doubt-panel[data-step="done"] { top: 70px; }
   .lv-doubt-panel[data-step="done"] :is(header p, form label, form small) { display: none; }
-  .lv-doubt-panel:is([data-step="think"], [data-step="teach"]) { bottom: 10px; }
+  .lv-doubt-panel:is([data-step="think"], [data-step="teach"], [data-step="tell"]) { bottom: 10px; }
 }
 .lv-in-mini .lv-timer { display: none; }
 @media (max-width: 700px) {
