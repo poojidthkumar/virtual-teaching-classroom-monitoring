@@ -12,17 +12,24 @@ from app.main import app
 from app.models import Enrollment, Lesson, LessonApproval, Question, Topic, User
 from app.services.doubts import language_of
 from app.services.llm_client import LLMAuthError, LLMBusyError
+from app.services.translation import split_sentences
 from tests.conftest import auth_header
 
 ANSWER = "A page is a block of a program. It is like one page of a book. The system loads only the pages it needs."
 TAMIL = "Page-னா program-ஓட ஒரு சின்ன பகுதி. ஒரு book-ல இருக்குற page மாதிரி தான் இது."
 
 
+def steps(answer, english=None, **more):
+    """The JSON of the AI, one step for each sentence."""
+    said = split_sentences(answer)
+    return json.dumps({"steps": [{"say": s, "english": e} for s, e in zip(said, english or said)], **more}, ensure_ascii=False)
+
+
 @pytest.fixture
 def asked():
     """Messages the fake AI got; its answer can be changed with asked.say."""
     class Asked(list):
-        say = json.dumps({"answer": ANSWER})
+        say = steps(ANSWER)
     calls = Asked()
 
     def fake(messages):
@@ -76,8 +83,9 @@ def test_doubt_belongs_to_the_running_class(client, lesson, asked):
 
 
 def test_language_and_voice(client, lesson, asked):
-    asked.say = json.dumps({"answer": TAMIL}, ensure_ascii=False)
+    asked.say = steps(TAMIL, ["A page is a part of a program.", "It is like a page of a book."], question="Page-னா என்ன?")
     r = ask(client, lesson, language="ta").json()
+    assert r["question"] == "Page-னா என்ன?" and r["meanings"][1] == "It is like a page of a book." and len(r["sentences"]) == 2
     assert "Tamil" in asked[0][0]["content"] and language_of(TAMIL) == "ta" and language_of(ANSWER) == "en"
     voice = client.get(f"/api/doubt/{r['id']}/speech/1?voice=female", headers=lesson["s"])
     assert voice.status_code == 200
@@ -88,13 +96,21 @@ def test_language_and_voice(client, lesson, asked):
 
 @pytest.mark.parametrize("problem,code,word", [
     (LLMBusyError(600), 503, "10 minutes"), (LLMAuthError("secret-key"), 503, "not set up"), (requests.ConnectionError("https://secret-key"), 503, "internet"),
-    (RuntimeError("secret-key"), 502, "other words"), ("no json", 502, "other words"), ('{"answer": ""}', 502, "other words"), ('{"answer": 5}', 502, "other words"),
+    (RuntimeError("secret-key"), 502, "other words"), ("no json", 502, "other words"), ('{"steps": []}', 502, "other words"), ('{"steps": [{"say": 5}]}', 502, "other words"),
 ])
 def test_without_an_answer_the_doubt_is_kept_for_the_teacher(client, lesson, asked, problem, code, word):
     asked.say = problem
     r = ask(client, lesson)
     assert r.status_code == code and word in r.json()["detail"] and "saved for your teacher" in r.json()["detail"] and "secret-key" not in r.text
     assert client.get("/api/reports", headers=lesson["t"]).json()["doubts"][0]["answer"] is None
+
+
+def test_next_doubt_follows_the_last_one(client, lesson, asked, tokens):
+    first = ask(client, lesson).json()
+    ask(client, lesson, question="Explain it again", previous_id=first["id"])
+    assert [m["role"] for m in asked[1]] == ["system", "user", "assistant", "user"] and asked[1][2]["content"] == ANSWER
+    ask(client, lesson, question="Explain it again", previous_id=999)
+    assert len(asked[2]) == 2
 
 
 def test_access_and_limits(client, tokens, lesson, asked):

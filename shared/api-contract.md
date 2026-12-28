@@ -44,7 +44,7 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | POST | /api/events | Store one event or a list of up to 200 (`shared/event-schema.json`); all or nothing | M2-G06 (M4-K03 connects YOLO) |
 | GET | /api/events/live?after={id} | Running class and its events above this id. Own class; the administrator sees all | M2-G06 (M4-K04) |
 | GET | /api/reports | Last 500 sessions with event totals, and the last 1000 doubts (`session_id` is null outside a monitored class); no student names | M2-G06, M2-G07 |
-| POST | /api/doubt/ask | Student: `{lesson_id, question, language, sentence}`; short AI answer from the approved lesson. 429 after 30 in an hour, 502/503 without an answer (the doubt stays stored) | M2-G07, M2-N07 |
+| POST | /api/doubt/ask | Student: `{lesson_id, question, language, sentence, previous_id}`; AI answer from the approved lesson as `sentences` with their English `meanings`. 429 after 30 in an hour, 502/503 without an answer (the doubt stays stored) | M2-G07, M2-N07 |
 | GET | /api/doubt/{id}/speech/{index} | One sentence of the own answer as sound, `?voice=male` or `female` | M2-G07 |
 | GET / POST | /api/admin/users | Accounts with `search`, `role`, `active`, `limit`, `offset` and counts / create a teacher or student | M2-P06 |
 | PATCH | /api/admin/users/{id} | Name, role, `is_active`. 409 for administrators, and for a role change of a user with courses | M2-P06 |
@@ -60,4 +60,4 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | GET | /api/library | Documents of the Reading Room; `live: false` = stored list | review 3 |
 | POST | /api/syllabus/upload | Upload PDF/DOCX | M1-N02 |
 | POST | /api/lessons/generate | Trigger AI lesson generation | M1-G03 |
-| POST | /api/doubt/ask | Extend the M2 version: follow-up questions, speed | M5-K02, M5-K04, M5-K06 |
+| POST | /api/doubt/ask | Extend the M2 version: longer history, speed | M5-K02, M5-K04, M5-K06 |
