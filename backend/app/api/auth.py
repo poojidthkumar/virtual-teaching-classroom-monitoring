@@ -1,11 +1,14 @@
+import time
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.deps import get_current_user
+from app.core.deps import AUTH_RESPONSES, bearer_scheme, get_current_user
 from app.core.login_limit import login_limit
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import create_access_token, decode_access_token, hash_password, verify_password
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import LoginRequest, TokenOut
@@ -74,6 +77,20 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         expires_in=settings.access_token_expire_minutes * 60,
         user=UserOut.model_validate(user),
     )
+
+
+MAX_SESSION_HOURS = 12           # then the password is asked again
+
+
+@router.post("/renew", response_model=TokenOut, responses={**AUTH_RESPONSES, 403: {"description": "The login is too old"}})
+def renew(credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme), current_user: User = Depends(get_current_user)):
+    """A new token before the old one ends, so a class is not cut off."""
+    payload = decode_access_token(credentials.credentials)
+    since = int(payload.get("since", payload["iat"]))
+    if time.time() - since > MAX_SESSION_HOURS * 3600:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You are signed in for a long time. Please save your work and log in again")
+    return TokenOut(access_token=create_access_token(current_user.id, current_user.role, since=since),
+                    expires_in=get_settings().access_token_expire_minutes * 60, user=UserOut.model_validate(current_user))
 
 
 @router.get("/me", response_model=UserOut)

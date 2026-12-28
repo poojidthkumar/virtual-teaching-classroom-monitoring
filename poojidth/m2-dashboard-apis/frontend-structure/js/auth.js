@@ -6,11 +6,11 @@
  */
 import { ROUTES, HOME, NAV, urlFor } from "./routes.js";
 
-const KEY = "learnx.session";
+export const SESSION_KEY = "learnx.session";
 
 function read() {
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(SESSION_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -24,7 +24,7 @@ export function saveSession(loginResponse) {
     expiresAt: Date.now() + loginResponse.expires_in * 1000,
   };
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(session));
+    window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   } catch {
     /* Storage blocked: the session lasts only for this page. */
   }
@@ -53,7 +53,7 @@ export function getUser() {
 
 export function clearSession() {
   try {
-    window.localStorage.removeItem(KEY);
+    window.localStorage.removeItem(SESSION_KEY);
   } catch {
     /* nothing to clear */
   }

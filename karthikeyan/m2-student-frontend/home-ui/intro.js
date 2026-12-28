@@ -101,7 +101,7 @@ export function createIntro({ stage, map, caption, button }) {
   function fetchLine(index) {
     const key = `${role}/speech/${index}?language=${language}`;
     if (!sounds.has(key)) {
-      sounds.set(key, api.get(`/api/public/intro/${key}`, { auth: false }).then(({ audio, marks }) => {
+      sounds.set(key, api.get(`/api/public/intro/${key}`, { auth: false, quiet: true }).then(({ audio, marks }) => {
         const bytes = Uint8Array.from(atob(audio), (c) => c.charCodeAt(0));
         return { url: URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" })), lips: createLips(bytes, marks), marks };
       }));

@@ -21,7 +21,8 @@ share one origin and need no CORS setup in the classroom.
 | File | Purpose |
 |---|---|
 | `js/routes.js` | Every screen URL in one place, sidebar menu per role, home screen per role |
-| `js/api.js` | `api.get/post/patch/put/del/upload`: adds the Bearer token, sends and parses JSON, turns `{detail, request_id}` errors into `ApiError`, logs out on 401 |
+| `js/api.js` | `api.get/post/patch/put/del/upload`: adds the Bearer token, sends and parses JSON, turns `{detail, request_id}` errors into `ApiError`, logs out on 401; shows the waiting line and global errors |
+| `js/notice.js`, `js/session.js` | M2-P07: banner, waiting line, warning before the session ends |
 | `js/auth.js` | Save / read / clear the login session, `requireRole()` guard, `logout()` |
 | `js/layout.js` | App shell: top bar (logo, role, user, logout) and role-based sidebar |
 

@@ -5,8 +5,10 @@
  *
  *   import { api } from "/ui/core/js/api.js";
  *   const courses = await api.get("/api/teacher/courses");
+ *   await api.get(path, { quiet: true });      no waiting line, for work in the background
  */
 import { getToken, clearSession, redirectToLogin } from "./auth.js";
+import { serverFault, serverLost, waiting } from "./notice.js";
 
 /* Same origin as the page, because the backend serves the UI. */
 export const API_BASE = "";
@@ -32,7 +34,16 @@ export class ApiError extends Error {
   }
 }
 
-async function request(method, path, { body, form, auth = true, signal, keepalive = false } = {}) {
+async function request(method, path, { body, form, auth = true, signal, keepalive = false, quiet = keepalive } = {}) {
+  const done = quiet ? null : waiting();
+  try {
+    return await send(method, path, { body, form, auth, signal, keepalive });
+  } finally {
+    done?.();
+  }
+}
+
+async function send(method, path, { body, form, auth, signal, keepalive }) {
   const headers = { Accept: "application/json" };
   let payload;
   if (form) {
@@ -49,6 +60,7 @@ async function request(method, path, { body, form, auth = true, signal, keepaliv
     response = await fetch(API_BASE + path, { method, headers, body: payload, signal, keepalive });
   } catch (networkError) {
     if (networkError.name === "AbortError") throw networkError;
+    serverLost();
     throw new ApiError(0, "Cannot reach the LearnX server. Check that the backend is running.", null);
   }
 
@@ -69,6 +81,7 @@ async function request(method, path, { body, form, auth = true, signal, keepaliv
       clearSession();
       redirectToLogin("Your session has expired. Please log in again.");
     }
+    if (response.status === 500) serverFault((data && data.request_id) || requestId);
     const detail = data && data.detail !== undefined ? data.detail : response.statusText;
     throw new ApiError(response.status, detail, (data && data.request_id) || requestId);
   }
