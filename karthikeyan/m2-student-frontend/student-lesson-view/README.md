@@ -82,7 +82,8 @@ makes every stored Tamil lesson new the next time it is opened. The result still
 - The start screen shows the LearnX mark with "Begin lesson", or "Continue from 0:42" and "Begin again". The place is stored on
   the server (`lesson_positions`). The doubt panel has the same choice: Resume lesson or Begin again.
 - The video shows the time left. With a lesson timer (5 to 30 minutes, or an own time) it counts down while the teacher speaks.
-- When the lesson or the timer ends, the quiz is offered by itself. In hologram mode the class stays on the fan.
+- Without a timer the quiz is offered after the lesson. With a timer the next lesson follows in the same video, without a stop.
+  When the time is over (or after the last lesson) the sentence is finished and one quiz about all these lessons opens, at most 20 questions. In hologram mode the class stays on the fan.
 
 ## Recap, references and photo teacher (review corrections, 25-12-2026)
 

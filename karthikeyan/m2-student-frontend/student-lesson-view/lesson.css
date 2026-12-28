@@ -228,7 +228,7 @@
 @keyframes lv-flash { from { opacity: 1; transform: scale(0.8); } to { opacity: 0; transform: scale(1.4); } }
 
 .lv-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; background: rgba(2, 6, 23, 0.78); cursor: default; }
-.lv-end[hidden] { display: none; }
+.lv-end[hidden], .lv-going-on .lv-end { display: none; }
 .lv-end p { margin: 0; font-size: 1.5rem; font-weight: 700; }
 .lv-end div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .lv-end button { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 1.5px solid rgba(255, 255, 255, 0.45); border-radius: var(--lx-radius-sm); font-weight: 700; }
