@@ -11,7 +11,7 @@ const AHEAD = 6;            // lines fetched before they are needed
 const RETRY_MS = 30000;     // after giving up, ask the service again at a new line
 
 export function createServerVoice() {
-  const store = new Map();  // key -> { promise, url, marks }
+  const store = new Map();  // key -> { promise, url, marks, bytes }
   const waiting = [];
   let lessonId = 0;
   const languages = new Set(["en"]);      // languages whose text the server already has
@@ -57,6 +57,7 @@ export function createServerVoice() {
         const bytes = Uint8Array.from(atob(audio), (c) => c.charCodeAt(0));
         item.url = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
         item.marks = marks;
+        item.bytes = bytes;             // for the lips (lip-sync.js)
         failures = 0;
         available = true;       // a late answer brings the voice back for the next line
         resolve(item);

@@ -614,6 +614,7 @@ function openDoubt(wasPlaying = player.state.playing, { interrupted = false } = 
         lightWords({ playing: true, char }, text.length);
         visuals.follow(char / Math.max(1, text.length));
       },
+      onVoice(source) { page.doubtVoice = source; },
       onQuiet() { teacher?.setState("listening"); visuals.setPlaying(false); },
     },
   }));
@@ -669,6 +670,7 @@ async function loadTeacher() {
   try {
     const { createTeacher } = await import("./teacher3d.js");
     teacher = createTeacher($("teacher"), { character: page.character, reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });
+    teacher.followVoice(() => (page.doubt ? page.doubtVoice?.() : player.voiceNow()));
     window.learnxTeacher = teacher;      // for checking teacher.quality in the browser console
     if ($("stage").classList.contains("lv-holo")) teacher.setHologram(true, page.panel);
     teacher.setCentred(video.mode === "mini");
