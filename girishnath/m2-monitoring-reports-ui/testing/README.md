@@ -40,7 +40,7 @@ seconds, lesson video, a doubt, three languages, all database tables, another wi
 test browser was not counted. Not covered: real camera, real AI and voice service, other browsers.
 
 ## Checklist
-- [x] M2-G09 (Under Review)
-- [x] M2-G10 (Under Review)
+- [x] M2-G09
+- [x] M2-G10
 
 Commit format: `M2-G09: short message`

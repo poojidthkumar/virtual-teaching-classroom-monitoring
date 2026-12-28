@@ -40,7 +40,7 @@ Before it: test the real AI, voice and microphone on the laptop, and click once 
 Guide: ____________________  Date: ____________  Signature: ____________________
 
 ## Checklist
-- [x] M2-N09 (Under Review)
+- [x] M2-N09
 - [ ] M2-N10
 
 Commit format: `M2-N09: short message`

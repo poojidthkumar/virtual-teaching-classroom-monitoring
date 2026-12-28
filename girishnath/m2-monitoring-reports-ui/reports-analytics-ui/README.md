@@ -22,6 +22,6 @@ URL: `/ui/monitoring/reports-analytics-ui/` (Teacher and Admin only)
 - [x] M2-G04
 - [x] M2-G05
 - [x] M2-G06
-- [x] M2-G08 (Under Review)
+- [x] M2-G08
 
 Implemented by Poojidth Kumar S (guide approved).

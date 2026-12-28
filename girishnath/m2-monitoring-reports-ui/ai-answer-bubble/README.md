@@ -30,6 +30,6 @@ Tests: `backend/tests/test_doubts.py`, and headless Chrome with a test AI and a 
 have to be checked by a teacher.
 
 ## Checklist
-- [x] M2-G07 (Under Review)
+- [x] M2-G07
 
 Commit format: `M2-G07: short message`
