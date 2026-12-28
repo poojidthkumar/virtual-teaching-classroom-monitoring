@@ -19,7 +19,7 @@ const STOP = new Set(("about after again also always and another any are because
   + "for from gets give given goes had has have help helps here how into its just keep keeps kind like long made make makes many more most much must needs not now off "
   + "often once one only other our out over own part same should show shows since some such than that the their them then there these they this those time times today "
   + "todays too two use used uses using very want was way well were what when where which while who why will with without would you your lesson called means mean different "
-  + "basic idea thing things way ways user users very first second third simple important").split(" "));
+  + "good great nice question become becomes basic idea thing things way ways user users very first second third simple important").split(" "));
 
 export function keywords(sentence, limit = 5) {
   const out = [];

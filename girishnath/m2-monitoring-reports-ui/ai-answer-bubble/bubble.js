@@ -1,25 +1,42 @@
 /*
- * Chat of a doubt: question of the student, answer of the AI teacher, Replay and Resume (M2-G07).
+ * Answer of the AI teacher to a doubt: chat bubbles, and the answer taught like the lesson (M2-G07).
  *
- *   const chat = createAnswerChat(box, { voice(): "male" | "female", onSpeak(sentence, char), onQuiet(), onResume() });
- *   const wait = chat.ask("What is paging?");      question and typing dots
- *   wait.answer({ id, sentences });  or  wait.fail("reason");
+ *   const chat = createAnswerChat({ box, bar, voice(): "male" | "female", aloud(), speed(),
+ *                                   onStart(sentence, meaning, isLast), onSpeak(sentence, char, meaning, hasVoice), onQuiet(), onStep(step), onSimpler() });
+ *   const wait = chat.ask("What is paging?");        question and thinking dots
+ *   wait.answer({ id, question, sentences, meanings, language });  or  wait.fail("reason");
  *
- * The voice comes from GET /api/doubt/{id}/speech/{n}. Without it the voice of the browser reads the answer.
+ * box holds the bubbles, bar the buttons. Steps: "ask", "think", "teach", "done".
+ * The voice comes from GET /api/doubt/{id}/speech/{n}, then from the browser. Without a voice the words go on in reading speed.
  */
 import { api } from "/ui/core/js/api.js";
 import { escapeHtml } from "/ui/core/js/layout.js";
 
 const LOCALE = { en: "en-IN", ta: "ta-IN", te: "te-IN" };
+const CHARS_PER_SECOND = 14;        // the reading speed of the lesson player
 
-export function createAnswerChat(box, { voice, onSpeak, onQuiet, onResume }) {
+export function createAnswerChat({ box, bar, voice, aloud, speed, onStart, onSpeak, onQuiet, onStep, onSimpler }) {
   let run = 0;                    // number of the current reading; a new one or stop() ends the old one
   let sound = null;
-  let last = null;                // { id, sentences, language, bubble }
+  let paused = false;
+  let last = null;                // { id, sentences, meanings, language, bubble }
   box.classList.add("ab-chat");
   box.setAttribute("role", "log");
   box.setAttribute("aria-label", "Your doubts and the answers");
+  bar.classList.add("ab-bar");
+  bar.innerHTML = `
+    <button type="button" class="lx-btn lx-btn-secondary lx-btn-sm" data-ab="pause">⏸ Pause</button>
+    <button type="button" class="lx-btn lx-btn-secondary lx-btn-sm" data-ab="stop">✋ Ask more</button>
+    <button type="button" class="lx-btn lx-btn-secondary lx-btn-sm" data-ab="replay">🔁 Replay answer</button>
+    <button type="button" class="lx-btn lx-btn-secondary lx-btn-sm" data-ab="simpler">🤔 Explain it simpler</button>`;
+  const button = (name) => bar.querySelector(`[data-ab="${name}"]`);
 
+  function setStep(step) {
+    button("pause").hidden = button("stop").hidden = step !== "teach";
+    button("replay").hidden = button("simpler").hidden = step !== "done" || !last;
+    onStep(step);
+    if (step === "done" && last) box.scrollTop = last.bubble.offsetTop - box.offsetTop;      // the box was hidden while the teacher spoke
+  }
   function add(kind, html) {
     const item = document.createElement("div");
     item.className = `ab-row ab-${kind}`;
@@ -34,36 +51,40 @@ export function createAnswerChat(box, { voice, onSpeak, onQuiet, onResume }) {
     sound?.pause();
     sound = null;
     globalThis.speechSynthesis?.cancel();
-    show(-1);
+    setPaused(false);
   }
-  /* Marks the sentence that is spoken, and what the Replay button does now. */
-  function show(index) {
-    if (!last) return;
-    last.bubble.querySelectorAll("[data-n]").forEach((s, i) => s.classList.toggle("is-spoken", i === index));
-    last.bubble.querySelector('[data-ab="replay"]').textContent = index < 0 ? "🔁 Replay answer" : "⏹ Stop voice";
-    last.speaking = index >= 0;
+  function setPaused(on) {
+    paused = on;
+    button("pause").textContent = on ? "▶ Play" : "⏸ Pause";
+  }
+  function togglePause() {
+    setPaused(!paused);
+    if (paused) { sound?.pause(); globalThis.speechSynthesis?.pause(); onQuiet(); }
+    else { sound?.play().catch(() => {}); globalThis.speechSynthesis?.resume(); }
   }
 
   const speech = (doubt, n) => (doubt.sounds[n] ||= api.get(`/api/doubt/${doubt.id}/speech/${n}?voice=${doubt.gender}`).catch((err) => { delete doubt.sounds[n]; throw err; }));
 
-  function playServer({ audio, marks }, text, mine) {
+  /* The three ways to say a sentence. Each ends at once when another reading starts. */
+  function playServer({ audio, marks }, mine, tell) {
     return new Promise((done, failed) => {
       const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(audio), (c) => c.charCodeAt(0))], { type: "audio/mpeg" }));
       const player = new Audio(url);
+      player.playbackRate = speed();
       sound = player;
       const follow = setInterval(() => {
-        if (mine !== run) return;
+        if (mine !== run || player.paused) return;
         const now = player.currentTime * 1000;
-        onSpeak(text, marks.findLast(([start]) => start <= now)?.[1] ?? 0);
+        tell(marks.findLast(([start]) => start <= now)?.[1] ?? 0, true);
       }, 60);
       const end = (finish) => () => { clearInterval(follow); URL.revokeObjectURL(url); finish(); };
       player.addEventListener("ended", end(done));
       player.addEventListener("pause", () => { if (mine !== run) end(done)(); });
       player.addEventListener("error", end(() => failed(new Error("sound"))));
-      player.play().catch(end(() => failed(new Error("sound"))));
+      if (!paused) player.play().catch((err) => { if (err.name !== "AbortError") end(() => failed(err))(); });
     });
   }
-  function playBrowser(text, language, mine) {
+  function playBrowser(text, language, mine, tell) {
     return new Promise((done, failed) => {
       const synth = globalThis.speechSynthesis;
       const found = synth?.getVoices().find((v) => v.lang.replace("_", "-").startsWith(language));
@@ -71,11 +92,25 @@ export function createAnswerChat(box, { voice, onSpeak, onQuiet, onResume }) {
       const line = new SpeechSynthesisUtterance(text);
       line.voice = found;
       line.lang = LOCALE[language];
-      line.onboundary = (e) => { if (mine === run) onSpeak(text, e.charIndex); };
+      line.rate = speed();
+      line.onboundary = (e) => { if (mine === run) tell(e.charIndex, true); };
       line.onend = done;
       line.onerror = () => (mine === run ? failed(new Error("voice")) : done());
-      onSpeak(text, 0);
+      tell(0, true);
       synth.speak(line);
+    });
+  }
+  function playSilent(text, mine, tell) {
+    return new Promise((done) => {
+      let char = 0;
+      let before = performance.now();
+      const follow = setInterval(() => {
+        const now = performance.now();
+        if (!paused) char += ((now - before) / 1000) * CHARS_PER_SECOND * speed();
+        before = now;
+        if (mine !== run || char > text.length + CHARS_PER_SECOND / 2) { clearInterval(follow); done(); return; }
+        if (!paused) tell(Math.min(text.length, Math.floor(char)), false);
+      }, 60);
     });
   }
 
@@ -86,62 +121,67 @@ export function createAnswerChat(box, { voice, onSpeak, onQuiet, onResume }) {
     if (doubt.gender !== voice()) Object.assign(doubt, { gender: voice(), sounds: [] });
     const note = doubt.bubble.querySelector(".ab-note");
     note.textContent = "";
-    let server = true;
+    setStep("teach");
+    const ways = aloud() ? ["server", "browser", "silent"] : ["silent"];
     for (const [n, text] of doubt.sentences.entries()) {
-      show(n);
-      try {
-        if (server) {
-          const data = await speech(doubt, n);
-          if (mine !== run) return;
-          if (n + 1 < doubt.sentences.length) speech(doubt, n + 1).catch(() => {});     // the next sentence starts without a gap
-          await playServer(data, text, mine);
-        } else await playBrowser(text, doubt.language, mine);
-      } catch {
-        if (mine !== run) return;
+      const meaning = doubt.meanings[n];
+      const tell = (char, hasVoice) => onSpeak(text, char, meaning, hasVoice);
+      onStart(text, meaning, n === doubt.sentences.length - 1);
+      for (;;) {
         try {
-          if (!server) throw new Error("no voice");
-          server = false;
-          await playBrowser(text, doubt.language, mine);
-        } catch {
-          note.textContent = "The voice is not available now. Please read the answer.";
+          if (ways[0] === "server") {
+            const data = await speech(doubt, n);
+            if (mine !== run) return;
+            if (n + 1 < doubt.sentences.length) speech(doubt, n + 1).catch(() => {});     // the next sentence starts without a gap
+            await playServer(data, mine, tell);
+          } else if (ways[0] === "browser") await playBrowser(text, doubt.language, mine, tell);
+          else await playSilent(text, mine, tell);
           break;
+        } catch {
+          if (mine !== run) return;
+          ways.shift();
+          if (ways[0] === "silent") note.textContent = "The voice is not available now, so the answer was only shown.";
         }
       }
       if (mine !== run) return;
     }
-    show(-1);
     onQuiet();
+    setStep("done");
+    button("replay").focus({ preventScroll: true, focusVisible: false });
   }
 
-  box.addEventListener("click", (e) => {
+  bar.addEventListener("click", (e) => {
     const action = e.target.closest("[data-ab]")?.dataset.ab;
-    if (action === "resume") { stop(); onResume(); }
-    if (action === "replay") { if (last.speaking) { stop(); onQuiet(); } else read(); }
+    if (action === "pause") togglePause();
+    if (action === "stop") { stop(); onQuiet(); setStep("done"); }
+    if (action === "replay") read();
+    if (action === "simpler") onSimpler();
   });
 
   return {
     stop,
+    setStep,
+    togglePause,
+    get last() { return last; },
     clear() { stop(); last = null; box.innerHTML = ""; },
     ask(question) {
       stop();
-      last?.bubble.querySelector(".ab-actions").remove();       // only the newest answer has buttons
-      last = null;
-      add("me", `<p><b class="lx-sr-only">You: </b>${escapeHtml(question)}</p>`);
+      const mine = run;
+      const mineRow = add("me", `<p><b class="lx-sr-only">You: </b><span>${escapeHtml(question)}</span></p>`);
       const wait = add("ai", '<p class="ab-dots" aria-label="The AI teacher is thinking"><i></i><i></i><i></i></p>');
+      setStep("think");
       return {
-        answer({ id, sentences, language }, { aloud = true } = {}) {
-          wait.innerHTML = `<div><b class="ab-name">AI teacher</b><p lang="${language}">${sentences.map((s, n) => `<span data-n="${n}">${escapeHtml(s)}</span>`).join(" ")}</p>
-            <div class="ab-actions"><button class="lx-btn lx-btn-secondary lx-btn-sm" type="button" data-ab="replay">🔁 Replay answer</button>
-              <button class="lx-btn lx-btn-primary lx-btn-sm" type="button" data-ab="resume">▶ Resume lesson</button></div>
-            <small class="ab-note" role="status"></small></div>`;
-          last = { id, sentences, language, bubble: wait, sounds: [], gender: voice(), speaking: false };
-          box.scrollTop = box.scrollHeight;
-          if (aloud) read();
+        answer(doubt) {
+          mineRow.querySelector("span").textContent = doubt.question;
+          wait.innerHTML = `<div><b class="ab-name">AI teacher</b><p lang="${doubt.language}">${escapeHtml(doubt.sentences.join(" "))}</p><small class="ab-note" role="status"></small></div>`;
+          last = { ...doubt, bubble: wait, sounds: [], gender: voice() };
+          if (mine === run) read(); else setStep("done");     // not aloud when the student closed the video meanwhile
         },
         fail(reason) {
           wait.classList.add("ab-failed");
           wait.innerHTML = `<p role="alert">${escapeHtml(reason)}</p>`;
           box.scrollTop = box.scrollHeight;
+          if (mine === run) setStep(last ? "done" : "ask");
         },
       };
     },

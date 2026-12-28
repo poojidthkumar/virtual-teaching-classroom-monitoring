@@ -37,6 +37,7 @@ class DoubtIn(BaseModel):
     question: str = Field(max_length=500)
     language: Literal["en", "ta", "te"] = "en"
     sentence: str = Field(default="", max_length=600)      # where the lesson was stopped
+    previous_id: int | None = None                           # the own doubt this one follows
 
     @field_validator("question", "sentence")
     @classmethod
@@ -57,6 +58,7 @@ class DoubtOut(BaseModel):
     answer: str
     language: str
     sentences: list[str]        # the parts for the voice
+    meanings: list[str]         # the same parts in English, for the board picture and the gesture
 
 
 def get_doubt_llm():
@@ -81,13 +83,19 @@ def ask_doubt(payload: DoubtIn, current_user: User = Depends(get_current_user), 
     if db.scalar(select(func.count(Question.id)).where(Question.student_id == current_user.id,
                                                        Question.asked_at > now - timedelta(hours=1))) >= MAX_PER_HOUR:
         raise HTTPException(429, f"You asked {MAX_PER_HOUR} doubts in one hour. Please ask your class teacher, or try again later")
+    before = None
+    if payload.previous_id is not None:
+        last = db.get(Question, payload.previous_id)
+        if last and last.student_id == current_user.id and last.lesson_id == lesson.id and last.answer_text:
+            before = (last.question_text, last.answer_text)
     doubt = Question(lesson_id=lesson.id, student_id=current_user.id, session_id=_running_session(db, topic.course_id),
                      question_text=payload.question, asked_at=now)
-    messages = build_messages(db.get(Course, topic.course_id).course_name, topic, lesson, payload.question, payload.language, payload.sentence)
+    messages = build_messages(db.get(Course, topic.course_id).course_name, topic, lesson, payload.question, payload.language,
+                              payload.sentence, before)
     db.add(doubt)
     db.commit()             # also gives the connection back while the AI writes
     try:
-        doubt.answer_text = answer_doubt(llm_call, messages, payload.language)
+        answer = answer_doubt(llm_call, messages, payload.question, payload.language)
     except LLMBusyError as exc:
         raise HTTPException(503, f"The AI teacher is busy. Try again in about {minutes(exc.wait)}. {SAVED}") from exc
     except LLMAuthError as exc:
@@ -99,9 +107,10 @@ def ask_doubt(payload: DoubtIn, current_user: User = Depends(get_current_user), 
     except (ValueError, RuntimeError) as exc:
         logger.warning("Doubt %s: %s", doubt.id, exc)
         raise HTTPException(502, f"The AI teacher could not answer this doubt. Try other words. {SAVED}") from exc
+    doubt.answer_text = answer.text
     db.commit()
-    return DoubtOut(id=doubt.id, question=doubt.question_text, answer=doubt.answer_text, language=payload.language,
-                    sentences=split_sentences(doubt.answer_text))
+    return DoubtOut(id=doubt.id, question=answer.question, answer=answer.text, language=payload.language,
+                    sentences=answer.sentences, meanings=answer.meanings)
 
 
 @router.get("/{doubt_id}/speech/{index}", response_model=SentenceSpeech,

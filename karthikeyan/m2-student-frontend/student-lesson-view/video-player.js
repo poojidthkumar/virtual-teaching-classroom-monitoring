@@ -82,7 +82,7 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
         <button data-do="next" type="button" aria-label="Next lesson" title="Next lesson">${icon("next")}</button>
         <button data-do="voice" type="button"></button>
         <span class="lv-time"></span><span class="lv-chapter"></span>
-        <button data-do="doubt" type="button" aria-label="Ask a Doubt" title="Ask a Doubt">${icon("hand")}</button>
+        <button data-do="doubt" type="button" aria-label="Ask a Doubt" title="Ask a Doubt">${icon("hand")}<span>Ask a Doubt</span></button>
         <button data-do="captions" type="button" aria-label="Captions" aria-pressed="false" title="Captions (c)">${icon("captions")}</button>
         <button data-do="character" class="lv-who" type="button"></button>
         <select class="lv-pick-language" aria-label="Lesson language" title="Lesson language">${Object.entries(languages).map(([code, name]) => `<option value="${code}">${name}</option>`).join("")}</select>
@@ -182,7 +182,7 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
     captions: () => setCaptions(!captions),
     character: onCharacter,
     quiz: () => { setMode("page"); onQuiz(); },
-    doubt: () => { const wasPlaying = state.playing; setMode("page"); onDoubt(wasPlaying); },
+    doubt: () => onDoubt(state.playing),
   };
   ui.addEventListener("click", (e) => {
     const button = e.target.closest("[data-do]");

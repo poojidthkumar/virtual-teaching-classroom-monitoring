@@ -1,7 +1,7 @@
 /*
- * Doubt Solving screen (M2-N07): microphone with wave, text box, and the AI answer chat (M2-G07).
- * It fills the panel of the Student Lesson View when "Ask a Doubt" is pressed:
- *   lx:ask-doubt    { lessonId, sentence, container, language(), voice(), aloud(), onSpeak, onQuiet, resume }
+ * Doubt Solving screen inside the lesson video (M2-N07): microphone with wave, text box, and the answer (M2-G07).
+ * The Student Lesson View opens it with "Ask a Doubt":
+ *   lx:ask-doubt    { lessonId, sentence, container, language(), voice(), aloud(), speed(), onThink(question), onStart, onSpeak, onQuiet, onStep }
  *   lx:doubt-closed
  */
 import { api } from "/ui/core/js/api.js";
@@ -10,6 +10,11 @@ import { canListen, listen } from "./listen.js";
 
 const BARS = 28;
 const MAX = 500;
+const SIMPLER = {
+  en: "I did not understand it fully. Please explain it again in a simpler way, with another example.",
+  ta: "முழுசா புரியல. வேற ஒரு example வெச்சு, இன்னும் easy-யா திரும்ப சொல்லுங்க.",
+  te: "పూర్తిగా అర్థం కాలేదు. ఇంకో example తో, ఇంకా easy గా మళ్ళీ చెప్పండి.",
+};
 let screen = null;          // made once; the chat stays while the student is in the same lesson
 
 function createScreen(container) {
@@ -18,6 +23,7 @@ function createScreen(container) {
   let ear = null;
   let isOpen = false;
   let sending = false;
+  let step = "ask";
   container.innerHTML = `
     <div data-ds="chat"></div>
     <form class="ds-form" novalidate>
@@ -30,20 +36,23 @@ function createScreen(container) {
         <button class="lx-btn lx-btn-success lx-btn-sm" data-ds="send" type="submit">Ask the AI teacher</button>
       </div>
       <small class="lx-regular lx-muted" data-ds="note"></small>
-    </form>`;
+    </form>
+    <div data-ds="bar"></div>`;
   const part = (name) => container.querySelector(`[data-ds="${name}"]`);
   const text = container.querySelector("textarea");
   const bars = [...part("wave").querySelectorAll("i")];
-  const chat = createAnswerChat(part("chat"), {
-    voice: () => now.voice(), onSpeak: (...args) => now.onSpeak(...args), onQuiet: () => now.onQuiet(), onResume: () => now.resume(),
+  const chat = createAnswerChat({
+    box: part("chat"), bar: part("bar"),
+    voice: () => now.voice(), aloud: () => now.aloud(), speed: () => now.speed(),
+    onStart: (...args) => now.onStart(...args), onSpeak: (...args) => now.onSpeak(...args), onQuiet: () => now.onQuiet(),
+    onStep(next) { step = next; if (isOpen) now.onStep(next); },
+    onSimpler() { send(SIMPLER[now.language()]); },
   });
   part("mic").hidden = !canListen;
   part("note").textContent = canListen
     ? "Speak: your browser turns the voice into text with its own online service. LearnX stores only the text. Check it before you ask."
     : "This browser cannot turn speech into text. Chrome and Edge can.";
 
-  /* The panel is under the teacher: without this the answer can be below the screen. */
-  const show = () => { if (isOpen) container.scrollIntoView({ block: "nearest" }); };
   const problem = (message = "") => { part("problem").textContent = message; };
 
   function listening(on) {
@@ -80,9 +89,8 @@ function createScreen(container) {
     }
   }
 
-  async function send() {
+  async function send(question = text.value.trim()) {
     if (sending) return;
-    const question = text.value.trim();
     if (question.length < 3) { problem("Write or speak your doubt first."); text.focus(); return; }
     ear?.cancel();
     problem();
@@ -90,20 +98,21 @@ function createScreen(container) {
     part("send").disabled = part("mic").disabled = true;
     now.onQuiet();
     const asked = lesson;
+    const typed = text.value;
+    const previous = chat.last?.id ?? null;
+    now.onThink(question);
     const wait = chat.ask(question);
     text.value = "";
     listening(false);
-    show();
     try {
-      const answer = await api.post("/api/doubt/ask", { lesson_id: lesson, question, language: now.language(), sentence: now.sentence.slice(0, 600) });
-      if (asked === lesson) wait.answer(answer, { aloud: isOpen && now.aloud() });
+      const answer = await api.post("/api/doubt/ask", { lesson_id: lesson, question, language: now.language(), sentence: now.sentence.slice(0, 600), previous_id: previous });
+      if (asked === lesson) wait.answer(answer);
     } catch (err) {
       const message = err.fieldErrors?.().question || err.message;
       if (asked === lesson) wait.fail(message);
-      if (isOpen) text.value = question;       // so the student can try again or change the words
+      if (isOpen) text.value = typed;       // so the student can try again or change the words
     } finally {
       sending = false;
-      show();
       part("send").disabled = part("mic").disabled = false;
     }
   }
@@ -112,6 +121,12 @@ function createScreen(container) {
   container.querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); send(); });
   text.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
   text.addEventListener("input", () => problem());
+  // Space pauses the answer, as it pauses the lesson
+  document.addEventListener("keydown", (e) => {
+    if (!isOpen || step !== "teach" || e.key !== " " || e.target.closest("button, select, input, textarea")) return;
+    e.preventDefault();
+    chat.togglePause();
+  });
 
   return {
     open(detail) {
@@ -124,7 +139,8 @@ function createScreen(container) {
       }
       problem();
       listening(false);
-      show();
+      chat.setStep(chat.last ? "done" : "ask");
+      if (!matchMedia("(pointer: coarse)").matches) text.focus({ preventScroll: true });      // on phones the keyboard would hide the teacher
     },
     close() {
       isOpen = false;

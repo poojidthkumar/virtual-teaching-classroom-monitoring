@@ -90,8 +90,6 @@
 .lv-timer-pick .lx-input { width: 72px; }
 .lv-doubt { margin-left: auto; color: #7c2d12; background: #ffedd5; border-color: #fdba74; }
 .lv-doubt:hover { background: #fed7aa; }
-.lv-doubt-panel { margin: 0 16px 16px; padding: 14px 16px; border-left: 4px solid #fb923c; border-radius: var(--lx-radius-sm); background: #fff7ed; animation: lx-rise var(--lx-base) var(--lx-ease); }
-.lv-doubt-panel p { margin: 6px 0 10px; }
 
 /* ---------- Transcript ---------- */
 .lv-transcript { position: relative; max-height: 260px; overflow-y: auto; }
@@ -289,13 +287,13 @@
   .lv-stage.lv-in-mini { aspect-ratio: 16 / 9; }
   .lv-stage.lv-in-popup:not(.lv-full) { aspect-ratio: auto; height: min(100dvh, 178vw); max-height: none; }
   .lv-notice { width: 88%; max-width: none; font-size: var(--lx-fs-sm); }
-  .lv-in-popup .lv-buttons :is([data-do="prev"], [data-do="next"], [data-do="mini"], [data-do="doubt"]), .lv-in-popup .lv-chapter { display: none; }
+  .lv-in-popup .lv-buttons :is([data-do="prev"], [data-do="next"], [data-do="mini"], [data-do="captions"]), .lv-in-popup .lv-chapter { display: none; }
   .lv-in-popup .lv-buttons .lv-time { display: none; }
   .lv-in-popup [data-do="voice"] { margin-right: auto; }
   .lv-in-popup .lv-bottom { padding-left: 8px; padding-right: 8px; }
   .lv-in-popup .lv-buttons button { width: 38px; }
   .lv-in-popup .lv-time { margin-left: 2px; }
-  .lv-in-popup .lv-buttons select { width: 54px; }
+  .lv-in-popup .lv-buttons select { width: 48px; padding: 0 4px; }
   .lv-caption, .lv-quiet .lv-caption { bottom: calc(108px + 56vw); width: 88%; max-width: none; font-size: var(--lx-fs-sm); }
 }
 
@@ -325,7 +323,35 @@
 }
 #quiz-note { margin: 0 0 4px; }
 #quiz-card { scroll-margin-top: calc(var(--lx-topbar-h) + 16px); }
-.lv-doubt-panel .lx-btn[hidden] { display: none; }
+
+/* ---------- Ask a Doubt inside the video (M2-K07) ---------- */
+.lv-in-popup .lv-buttons [data-do="doubt"] { display: flex; align-items: center; justify-content: center; gap: 7px; width: auto; padding: 0 16px 0 12px; border-radius: 99px; background: #ffedd5; color: #7c2d12; font-size: var(--lx-fs-sm); font-weight: 700; white-space: nowrap; }
+.lv-in-popup .lv-buttons [data-do="doubt"]:hover { background: #fed7aa; }
+.lv-doubting :is(.lv-bottom, .lv-caption, .lv-end, .lv-flash) { display: none; }
+.lv-doubting .lv-video { cursor: default; pointer-events: none; }
+.lv-doubting .lv-top { pointer-events: auto; }
+.lv-doubt-panel { position: absolute; z-index: 3; right: 2.5%; top: 72px; bottom: 20px; width: 50%; display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; border-radius: var(--lx-radius-lg); background: #fffaf4; color: var(--lx-ink); box-shadow: 0 20px 60px rgba(2, 6, 23, 0.55); font-weight: 400; animation: lx-rise var(--lx-base) var(--lx-ease); }
+.lv-doubt-panel[hidden], .lv-doubt-panel .lx-btn[hidden] { display: none; }
+.lv-doubt-panel[data-step="ask"] { top: auto; }
+.lv-doubt-panel header strong { font-size: 1.2rem; }
+.lv-doubt-panel header p { margin: 2px 0 0; color: var(--lx-muted); font-size: var(--lx-fs-sm); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.lv-doubt-panel footer { display: flex; flex-wrap: wrap; gap: 8px; }
+.lv-doubt-chat { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.lv-doubt-chat > :not(.ab-chat) { flex: none; margin: 0; }
+/* While the teacher thinks and explains, the board is free: only the buttons stay */
+.lv-doubt-panel:is([data-step="think"], [data-step="teach"]) { top: auto; left: 0; right: 0; bottom: 18px; margin: 0 auto; width: fit-content; max-width: 94%; flex-flow: row wrap; justify-content: center; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 26px; background: rgba(15, 23, 60, 0.78); animation: none; }
+.lv-doubt-panel:is([data-step="think"], [data-step="teach"]) :is(header, form, #begin-btn) { display: none; }
+.lv-doubt-panel[data-step="teach"] .ab-chat, .lv-doubt-panel[data-step="think"] :is(footer, .ab-bar, .ab-row:not(:last-child)) { display: none; }
+.lv-doubting:is([data-doubt="ask"], [data-doubt="done"]) .lv-board { display: none; }
+@media (max-width: 700px) {
+  .lv-in-popup .lv-buttons [data-do="doubt"] { width: 38px; padding: 0; }
+  .lv-in-popup .lv-buttons { gap: 3px; padding: 5px 6px; }
+  .lv-in-popup .lv-buttons [data-do="doubt"] span { display: none; }
+  .lv-doubt-panel:is([data-step="ask"], [data-step="done"]) { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 12px 14px; }
+  .lv-doubt-panel[data-step="done"] { top: 70px; }
+  .lv-doubt-panel[data-step="done"] :is(header p, form label, form small) { display: none; }
+  .lv-doubt-panel:is([data-step="think"], [data-step="teach"]) { bottom: 10px; }
+}
 .lv-in-mini .lv-timer { display: none; }
 @media (max-width: 700px) {
   .lv-start { gap: 12px; align-content: start; padding-top: 34px; }

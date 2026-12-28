@@ -9,5 +9,3 @@
 .ds-wave { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; padding: 8px 14px; border-radius: var(--lx-radius-sm); background: #fff; border: 1.5px solid #fdba74; font-size: var(--lx-fs-sm); }
 .ds-wave div { flex: 1; display: flex; align-items: center; gap: 3px; height: 44px; min-width: 0; }
 .ds-wave i { flex: 1; height: 12%; border-radius: 3px; background: linear-gradient(#fb923c, #ea580c); transition: height 80ms linear; }
-/* The answer has its own Resume button */
-.lv-doubt-panel:has(.ab-actions) #resume-btn { display: none; }
