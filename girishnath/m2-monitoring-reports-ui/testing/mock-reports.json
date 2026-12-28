@@ -1,0 +1,297 @@
+{
+ "sessions": [
+  {
+   "id": "1",
+   "course": "Operating Systems",
+   "lesson": "Paging",
+   "source": "camera",
+   "started_at": "2026-12-28T04:30:00+00:00",
+   "ended_at": null,
+   "students": 20,
+   "events": {
+    "hand_raise": 0,
+    "speaking": 0,
+    "mobile_phone": 0
+   }
+  },
+  {
+   "id": "2",
+   "course": "Python Programming",
+   "lesson": "Functions",
+   "source": "camera",
+   "started_at": "2026-12-26T03:30:00+00:00",
+   "ended_at": "2026-12-26T04:11:00+00:00",
+   "students": 21,
+   "events": {
+    "hand_raise": 7,
+    "speaking": 5,
+    "mobile_phone": 1
+   }
+  },
+  {
+   "id": "3",
+   "course": "Computer Networks",
+   "lesson": "IP addressing",
+   "source": "camera",
+   "started_at": "2026-12-24T02:30:00+00:00",
+   "ended_at": "2026-12-24T03:12:00+00:00",
+   "students": 22,
+   "events": {
+    "hand_raise": 3,
+    "speaking": 1,
+    "mobile_phone": 2
+   }
+  },
+  {
+   "id": "4",
+   "course": "Operating Systems",
+   "lesson": "Deadlock",
+   "source": "camera",
+   "started_at": "2026-12-22T01:30:00+00:00",
+   "ended_at": "2026-12-22T02:13:00+00:00",
+   "students": 23,
+   "events": {
+    "hand_raise": 10,
+    "speaking": 6,
+    "mobile_phone": 3
+   }
+  },
+  {
+   "id": "5",
+   "course": "Python Programming",
+   "lesson": "Loops",
+   "source": "demo",
+   "started_at": "2026-12-20T04:30:00+00:00",
+   "ended_at": "2026-12-20T05:14:00+00:00",
+   "students": null,
+   "events": {
+    "hand_raise": 6,
+    "speaking": 2,
+    "mobile_phone": 0
+   }
+  },
+  {
+   "id": "6",
+   "course": "Computer Networks",
+   "lesson": "IP addressing",
+   "source": "camera",
+   "started_at": "2026-12-18T03:30:00+00:00",
+   "ended_at": "2026-12-18T04:15:00+00:00",
+   "students": 25,
+   "events": {
+    "hand_raise": 2,
+    "speaking": 7,
+    "mobile_phone": 1
+   }
+  },
+  {
+   "id": "7",
+   "course": "Operating Systems",
+   "lesson": "Paging",
+   "source": "camera",
+   "started_at": "2026-12-16T02:30:00+00:00",
+   "ended_at": "2026-12-16T03:16:00+00:00",
+   "students": 26,
+   "events": {
+    "hand_raise": 9,
+    "speaking": 3,
+    "mobile_phone": 2
+   }
+  },
+  {
+   "id": "8",
+   "course": "Python Programming",
+   "lesson": "Functions",
+   "source": "camera",
+   "started_at": "2026-12-14T01:30:00+00:00",
+   "ended_at": "2026-12-14T02:17:00+00:00",
+   "students": 27,
+   "events": {
+    "hand_raise": 5,
+    "speaking": 8,
+    "mobile_phone": 3
+   }
+  },
+  {
+   "id": "9",
+   "course": "Computer Networks",
+   "lesson": "IP addressing",
+   "source": "camera",
+   "started_at": "2026-12-12T04:30:00+00:00",
+   "ended_at": "2026-12-12T05:18:00+00:00",
+   "students": 28,
+   "events": {
+    "hand_raise": 1,
+    "speaking": 4,
+    "mobile_phone": 0
+   }
+  },
+  {
+   "id": "10",
+   "course": "Operating Systems",
+   "lesson": "Deadlock",
+   "source": "demo",
+   "started_at": "2026-12-10T03:30:00+00:00",
+   "ended_at": "2026-12-10T04:19:00+00:00",
+   "students": 29,
+   "events": {
+    "hand_raise": 8,
+    "speaking": 0,
+    "mobile_phone": 1
+   }
+  },
+  {
+   "id": "11",
+   "course": "Python Programming",
+   "lesson": "Loops",
+   "source": "camera",
+   "started_at": "2026-12-08T02:30:00+00:00",
+   "ended_at": "2026-12-08T03:20:00+00:00",
+   "students": 30,
+   "events": {
+    "hand_raise": 4,
+    "speaking": 5,
+    "mobile_phone": 2
+   }
+  },
+  {
+   "id": "12",
+   "course": "Computer Networks",
+   "lesson": "IP addressing",
+   "source": "camera",
+   "started_at": "2026-12-06T01:30:00+00:00",
+   "ended_at": "2026-12-06T02:21:00+00:00",
+   "students": 31,
+   "events": {
+    "hand_raise": 0,
+    "speaking": 1,
+    "mobile_phone": 3
+   }
+  },
+  {
+   "id": "13",
+   "course": "Operating Systems",
+   "lesson": "Paging",
+   "source": "camera",
+   "started_at": "2026-12-04T04:30:00+00:00",
+   "ended_at": "2026-12-04T05:22:00+00:00",
+   "students": 32,
+   "events": {
+    "hand_raise": 7,
+    "speaking": 6,
+    "mobile_phone": 0
+   }
+  },
+  {
+   "id": "14",
+   "course": "Python Programming",
+   "lesson": "Functions",
+   "source": "camera",
+   "started_at": "2026-12-02T03:30:00+00:00",
+   "ended_at": "2026-12-02T04:23:00+00:00",
+   "students": 33,
+   "events": {
+    "hand_raise": 3,
+    "speaking": 2,
+    "mobile_phone": 1
+   }
+  },
+  {
+   "id": "15",
+   "course": "Computer Networks",
+   "lesson": "IP addressing",
+   "source": "camera",
+   "started_at": "2026-11-30T02:30:00+00:00",
+   "ended_at": "2026-11-30T03:24:00+00:00",
+   "students": 34,
+   "events": {
+    "hand_raise": 10,
+    "speaking": 7,
+    "mobile_phone": 2
+   }
+  }
+ ],
+ "doubts": [
+  {
+   "id": "1",
+   "session_id": "1",
+   "course": "Operating Systems",
+   "topic": "Paging",
+   "question": "What is a page?",
+   "answer": "A page is a block of a program.",
+   "asked_at": "2026-12-28T04:35:00+00:00"
+  },
+  {
+   "id": "2",
+   "session_id": "1",
+   "course": "Operating Systems",
+   "topic": "Paging",
+   "question": "Page fault-னா என்ன?",
+   "answer": "Page memory-ல இல்லன்னா page fault வரும்.",
+   "asked_at": "2026-12-28T04:36:00+00:00"
+  },
+  {
+   "id": "3",
+   "session_id": "4",
+   "course": "Operating Systems",
+   "topic": "Deadlock",
+   "question": "=SUM(A1), what is this?",
+   "answer": null,
+   "asked_at": "2026-12-22T01:37:00+00:00"
+  },
+  {
+   "id": "4",
+   "session_id": "2",
+   "course": "Python Programming",
+   "topic": "Loops",
+   "question": "Why is my loop, \"while True\", endless?",
+   "answer": "The condition is always true.",
+   "asked_at": "2026-12-26T03:38:00+00:00"
+  },
+  {
+   "id": "5",
+   "session_id": null,
+   "course": "Python Programming",
+   "topic": "Loops",
+   "question": "What is a loop?",
+   "answer": "A loop repeats lines.",
+   "asked_at": "2026-12-04T04:30:00+00:00"
+  },
+  {
+   "id": "6",
+   "session_id": "3",
+   "course": "Computer Networks",
+   "topic": "IP addressing",
+   "question": "What is IPv6?",
+   "answer": "A longer address.",
+   "asked_at": "2026-12-24T02:40:00+00:00"
+  },
+  {
+   "id": "7",
+   "session_id": null,
+   "course": "Operating Systems",
+   "topic": "Paging",
+   "question": "Why use paging?",
+   "answer": "It avoids large gaps.",
+   "asked_at": "2026-12-02T04:30:00+00:00"
+  },
+  {
+   "id": "8",
+   "session_id": "5",
+   "course": "Python Programming",
+   "topic": "Functions",
+   "question": "What is return?",
+   "answer": null,
+   "asked_at": "2026-12-20T04:42:00+00:00"
+  },
+  {
+   "id": "9",
+   "session_id": "7",
+   "course": "Operating Systems",
+   "topic": "Paging",
+   "question": "<b>Is this bold?</b>",
+   "answer": "No, it is shown as text.",
+   "asked_at": "2026-12-16T02:43:00+00:00"
+  }
+ ]
+}

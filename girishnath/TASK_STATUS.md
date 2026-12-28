@@ -40,8 +40,8 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | 6 | M2-G06 | 25-12 | Connect monitoring & reports screens to classroom events API | Under Review | 26-12 | backend/app/api/monitoring.py, m2-monitoring-reports-ui/live-monitoring-ui/{session,timeline}.js, evidence/M2-G06-*.png; demo detections until Module 4; implemented by Poojidth (guide approved) |
 | 7 | M2-G07 | 28-12 | Build AI answer chat bubble with Replay & Resume lesson buttons | Under Review | 28-12 | m2-monitoring-reports-ui/ai-answer-bubble/, backend/app/api/doubts.py, backend/app/services/doubts.py, evidence/M2-G07-*.png; tested with a test AI and voice; implemented by Poojidth (guide approved) |
 | 8 | M2-G08 | 29-12 | Add PDF/CSV export button logic on Teacher Reports screen | Under Review | 28-12 | m2-monitoring-reports-ui/reports-analytics-ui/export.js, evidence/M2-G08-*; implemented by Poojidth (guide approved) |
-| 9 | M2-G09 | 30-12 | Test teacher monitoring & report filters with mock session data | Not Started |  |  |
-| 10 | M2-G10 | 31-12 | Verify all dashboard charts & tables render zero console errors | Not Started |  |  |
+| 9 | M2-G09 | 30-12 | Test teacher monitoring & report filters with mock session data | Under Review | 28-12 | m2-monitoring-reports-ui/testing/{report-filters.test.mjs,mock-reports.json}, evidence/M2-G09-*.png; implemented by Poojidth (guide approved) |
+| 10 | M2-G10 | 31-12 | Verify all dashboard charts & tables render zero console errors | Under Review | 28-12 | m2-monitoring-reports-ui/testing/README.md, evidence/M2-G09-mock-data.png; implemented by Poojidth (guide approved) |
 
 ## M3: AI Virtual Teacher & Hologram Display (01-01-2027 to 14-01-2027)
 

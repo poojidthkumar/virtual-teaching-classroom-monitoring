@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger("app.errors")
@@ -46,7 +46,15 @@ async def integrity_error_handler(request: Request, exc: IntegrityError) -> JSON
     return error_response(request, status.HTTP_409_CONFLICT, "The request conflicts with existing data")
 
 
+async def unusable_value_handler(request: Request, exc: Exception) -> JSONResponse:
+    """A value the database cannot hold: a number over 64 bits, or half of an emoji."""
+    logger.warning("Unusable value on %s %s: %s", request.method, request.url.path, type(exc).__name__)
+    return error_response(request, 422, "A number or a character in the request cannot be used")
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
     app.add_exception_handler(IntegrityError, integrity_error_handler)
+    for problem in (OverflowError, UnicodeEncodeError, DataError):
+        app.add_exception_handler(problem, unusable_value_handler)

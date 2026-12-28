@@ -83,7 +83,7 @@ register_request_middleware(app)
 register_security_headers(app, https=not settings.is_development)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o.strip() for o in settings.allowed_origins.split(",") if o.strip()],
+    allow_origins=[o.strip().rstrip("/") for o in settings.allowed_origins.split(",") if o.strip()],
     allow_credentials=False,  # the API uses Bearer tokens, not cookies
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", REQUEST_ID_HEADER],

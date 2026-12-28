@@ -51,7 +51,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | 15 | M2-P06 | 25-12 | Admin & Device Status API (user management & device health check) | Under Review | 26-12 | backend/app/api/{admin,devices}.py, backend/app/services/health.py, tests/test_admin_system.py; implemented by Poojidth (guide approved) |
 | 16 | M2-P07 | 28-12 | Global frontend error banner, loading spinners & 401 session redirect | Under Review | 28-12 | m2-dashboard-apis/frontend-structure/js/{notice,session,api}.js, backend/app/api/auth.py (renew), backend/tests/test_session_renew.py, m2-dashboard-apis/evidence/M2-P07-*.png; implemented by Poojidth |
 | 17 | M2-P08 | 29-12 | Verify end-to-end API bindings across Teacher, Student & Admin dashboards | Under Review | 28-12 | backend/tests/test_ui_bindings.py, backend/tests/test_full_flow.py, m2-dashboard-apis/error-handling-and-integration/README.md; implemented by Poojidth |
-| 18 | M2-P09 | 30-12 | Resolve CORS, payload validation & broken link defects | Not Started |  |  |
+| 18 | M2-P09 | 30-12 | Resolve CORS, payload validation & broken link defects | Under Review | 28-12 | backend/app/core/errors.py, backend/tests/test_payloads.py, backend/tests/test_ui_bindings.py, frontend-structure/js/api.js; implemented by Poojidth |
 | 19 | M2-P10 | 31-12 | Tag v2.0-M2 integrated dashboard release | Not Started |  |  |
 
 ## M3: AI Virtual Teacher & Hologram Display (01-01-2027 to 14-01-2027)
