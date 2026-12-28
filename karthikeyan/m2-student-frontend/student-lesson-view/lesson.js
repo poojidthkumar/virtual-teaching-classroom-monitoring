@@ -181,12 +181,55 @@ function rememberPlace() {
   if (!placeTimer) placeTimer = setTimeout(savePlace, SAVE_AFTER_MS);
 }
 
-/* ---------- Lesson timer: runs while the teacher speaks; at the end the quiz opens ---------- */
+/* ---------- Lesson timer: runs while the teacher speaks ----------
+ * With a timer the class does not stop after a lesson: the next lesson follows in the same video.
+ * At the end of the time the sentence is finished, and one quiz about all these lessons opens. */
 const TIMER_MINUTES = [5, 10, 15, 20, 30];
-const timer = { left: 0, last: 0, played: 0 };       // seconds
+const NEXT_AFTER_MS = 1800;
+const MOST_QUESTIONS = 20;
+const timer = { left: 0, last: 0, played: 0, overAt: -1, lessons: new Map() };       // left and played in seconds
 function setTimer(minutes) {
   timer.left = minutes * 60;
+  timer.overAt = -1;
+  if (minutes) {
+    timer.played = 0;
+    timer.lessons.clear();
+    prepareNext();
+    if (page.lesson && !page.recap && !player.state.playing) loadScript(page.language === "en" ? null : page.translations.get(`${page.lesson.id}:${page.language}`), player.state.index);
+  }
   video.showTimer(minutes ? { text: clock(timer.left), low: false } : null);
+}
+const nextLesson = () => { const lessons = allLessons(); return lessons[lessons.findIndex((l) => l.id === page.lesson.id) + 1]; };
+/* The translation of the next lesson is asked for early, so it can start in the same language. */
+function prepareNext() {
+  const next = page.lesson && nextLesson();
+  if (timer.left && next && page.wanted !== "en") askTranslation(next, page.wanted).catch(() => {});
+}
+/* The next lesson in the same video. False when this was the last one. */
+function goOnWithNext() {
+  const { lesson } = page;
+  const next = nextLesson();
+  if (!next) return false;
+  $("stage").classList.add("lv-going-on");         // no "Lesson finished" card
+  video.notice(`Next lesson: ${next.lesson_title}`, 5);
+  setTimeout(async () => {
+    // Not when the student closed the video or chose something else meanwhile
+    const watching = video.mode !== "page" || $("stage").classList.contains("lv-holo");
+    if (watching && page.lesson === lesson && player.state.ended && !page.doubt) {
+      await step(1, true);
+      if (page.lesson === lesson) endTimer("The next lesson could not be opened");
+    }
+    $("stage").classList.remove("lv-going-on");
+  }, NEXT_AFTER_MS);
+  return true;
+}
+function endTimer(reason) {
+  const studied = [...timer.lessons.values()];
+  player.pause();
+  $("timer").value = "0";
+  $("timer-custom").hidden = true;
+  setTimer(0);
+  openQuiz(reason, studied);
 }
 function chooseTimer() {
   const custom = $("timer").value === "custom";
@@ -198,17 +241,16 @@ setInterval(() => {
   const now = performance.now();
   const passed = (now - timer.last) / 1000;
   timer.last = now;
+  if (timer.overAt >= 0 && !page.doubt && (!player.state.playing || player.state.index !== timer.overAt)) { endTimer("Time is over"); return; }
   if (!player.state.playing || player.state.loading) return;
   timer.played += passed;
   if (!timer.left) return;
+  timer.lessons.set(page.lesson.id, page.lesson);
   timer.left = Math.max(0, timer.left - passed);
   video.showTimer({ text: clock(timer.left), low: timer.left < 60 });
   if (timer.left) return;
-  player.pause();
-  $("timer").value = "0";
-  $("timer-custom").hidden = true;
-  setTimer(0);
-  openQuiz("Time is over");
+  timer.overAt = player.state.index;
+  video.notice("Time is over. The quiz opens after this sentence.", 6);
 }, 250);
 
 /* After the video the quiz is offered in the full window. In hologram mode the class stays on the fan. */
@@ -216,10 +258,20 @@ const quizRoom = createQuizRoom({
   onOpen() { if (player.state.playing) player.pause(); video.setMode("page"); },
   onDone: showResult,
 });
-function openQuiz(reason) {
-  const { quiz } = page.lesson.content;
+/* Questions of several lessons, in turn from each, so every lesson is asked about. */
+function mixQuestions(lessons) {
+  const mixed = [];
+  for (let i = 0; lessons.some((l) => l.content.quiz[i]); i++) {
+    for (const l of lessons) if (l.content.quiz[i]) mixed.push({ ...l.content.quiz[i], lesson: l.lesson_title });
+  }
+  return mixed.slice(0, MOST_QUESTIONS);
+}
+function openQuiz(reason, lessons = []) {
+  if (lessons.length > 1) page.questions = mixQuestions(lessons);
+  const quiz = page.questions || page.lesson.content.quiz;
   if ($("stage").classList.contains("lv-holo") || !quiz.length) return;
-  quizRoom.offer(quiz, { title: reason || "Quiz", text: `${timer.played >= 1 ? `You learned for ${clock(timer.played)}. ` : ""}Now answer the questions about “${page.lesson.lesson_title}”.` });
+  const about = page.questions ? `these lessons: ${[...new Set(quiz.map((q) => q.lesson))].join(", ")}` : `“${page.lesson.lesson_title}”`;
+  quizRoom.offer(quiz, { title: reason || "Quiz", text: `${timer.played >= 1 ? `You learned for ${clock(timer.played)}. ` : ""}Now answer the questions about ${about}.` });
 }
 /* The questions with the right answers, on the page. */
 function showResult({ answers, right, total, seconds, leaves, reason }) {
@@ -227,9 +279,10 @@ function showResult({ answers, right, total, seconds, leaves, reason }) {
   $("quiz-note").textContent = `${reason ? `${reason} ` : ""}You have ${right} of ${total} right in ${clock(seconds)}.${leaves ? ` You left the quiz ${leaves} time${leaves === 1 ? "" : "s"}.` : ""}`;
   $("quiz-note").hidden = false;
   $("quiz-start").textContent = "↻ Take the quiz again";
-  $("quiz").innerHTML = page.lesson.content.quiz.map((q, i) => `
+  $("quiz-card").hidden = false;
+  $("quiz").innerHTML = (page.questions || page.lesson.content.quiz).map((q, i) => `
     <fieldset class="lv-question" data-result="${answers[i] === q.answer ? "right" : "wrong"}">
-      <legend>${i + 1}. ${escapeHtml(q.question)}</legend>
+      <legend>${i + 1}. ${escapeHtml(q.question)}${q.lesson ? ` <small>(${escapeHtml(q.lesson)})</small>` : ""}</legend>
       <div class="lv-options">${q.options.map((o, k) =>
         `<div class="lv-option ${k === q.answer ? "lv-right" : k === answers[i] ? "lv-wrong" : ""}"><b>${"ABCD"[k]}</b><span>${escapeHtml(o)}</span></div>`).join("")}</div>
       <p class="lv-feedback">${answers[i] === q.answer ? "Correct!" : `${answers[i] === null ? "Not answered" : `Your answer: ${"ABCD"[answers[i]]}`}. Right: ${"ABCD"[q.answer]}`}</p>
@@ -279,7 +332,9 @@ const player = createPlayer({
         setTimeout(() => showRecap(false));          // the whole lesson is back for the next time
       } else {
         completeLesson();
-        openQuiz("Lesson finished");
+        if (timer.overAt >= 0) endTimer("Time is over");
+        else if (!timer.left) openQuiz("Lesson finished");
+        else if (!goOnWithNext()) endTimer("All lessons finished");
       }
     }
   },
@@ -310,7 +365,9 @@ function loadScript(translated, index = 0) {
   const { lesson } = page;
   const all = translated || lesson.lines;
   const numbers = page.recap ? lesson.recap : null;
-  page.lines = numbers ? numbers.map((i) => all[i]) : all;
+  // In a timed class the next lesson follows, so "now try the questions" is not said yet.
+  const goesOn = timer.left && nextLesson();
+  page.lines = numbers ? numbers.map((i) => all[i]) : goesOn ? all.filter((line) => line.kind !== "close") : all;
   page.sentences = page.lines.map((line) => line.text);
   const words = SECTION_WORDS[page.language];
   page.sections = numbers ? [{ title: "1 minute recap", start: 0 }] : findSections(page.lines).map((s) => ({ ...s, title: words ? s.title.replace(/Explanation|Example|Summary/, (w) => words[w]) : s.title }));
@@ -335,7 +392,7 @@ function showRecap(on) {
   player.pause();
   if (on) savePlace();
   page.recap = on;
-  timer.played = 0;
+  if (!timer.left) timer.played = 0;
   $("recap-btn").setAttribute("aria-pressed", String(on));
   $("recap-btn").textContent = on ? "↩ Full lesson" : "⚡ 1 min recap";
   loadScript(page.language === "en" ? null : page.translations.get(`${page.lesson.id}:${page.language}`), on ? 0 : page.lesson.position);
@@ -481,6 +538,7 @@ function renderReferences(references) {
 }
 
 function renderPractice(content) {
+  page.questions = null;
   $("activities-card").hidden = !content.activities.length;
   $("activities").innerHTML = content.activities.map((a) => `<li>${escapeHtml(a)}</li>`).join("");
   $("quiz-card").hidden = !content.quiz.length;
@@ -513,7 +571,7 @@ async function openLesson(id, { push = true, autoplay = false } = {}) {
     $("recap-btn").setAttribute("aria-pressed", "false");
     $("recap-btn").textContent = "⚡ 1 min recap";
     $("recap-btn").hidden = !lesson.recap.length;
-    timer.played = 0;
+    if (!timer.left) timer.played = 0;
     $("quiz-note").hidden = true;
     serverVoice.setLesson(lesson.id);
     if (translated) serverVoice.addLanguage(page.language);
@@ -531,6 +589,7 @@ async function openLesson(id, { push = true, autoplay = false } = {}) {
     tellAboutVoice();
     showLanguage(page.wanted);
     prepareLanguages(lesson);
+    prepareNext();
     if (autoplay) player.play();
     if (page.wanted !== page.language) setLanguage(page.wanted);
   } catch (err) {
@@ -541,7 +600,7 @@ async function openLesson(id, { push = true, autoplay = false } = {}) {
 function step(offset, autoplay = player.state.playing) {
   const lessons = allLessons();
   const next = lessons[lessons.findIndex((l) => l.id === page.lesson.id) + offset];
-  if (next) openLesson(next.id, { autoplay });
+  return next ? openLesson(next.id, { autoplay }) : null;
 }
 
 /* ---------- Ask a Doubt (M2-K07) ----------
