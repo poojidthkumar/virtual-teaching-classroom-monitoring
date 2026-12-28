@@ -55,6 +55,11 @@ opens the first unfinished one; without a course it continues from the student d
   types. The answer is taught like the lesson: words on the board, pictures, gestures, voice and lips. Then the teacher asks
   if it is clear: Replay answer, Explain it simpler, a next doubt, or Resume lesson from the same line. `lesson.js` sends
   `lx:ask-doubt` with functions for the board and the teacher; M2-N07 (screen) and M2-G07 (answer) fill the panel.
+- **Speaking without raising a hand:** while the lesson plays with the microphone on, `class-listener.js` notices a voice by its
+  loudness only (no words, no recording). The teacher stops, asks for the doubt, asks to raise the hand next time, and
+  listens for 8 seconds. Without a doubt the lesson goes on by itself. After two times without a doubt only a note appears.
+  A soft voice under a loud loudspeaker is not noticed: use headphones or a lower volume. Turning the mic badge off stops it.
+  `H` or the ✋ button raises the hand. Hand and speech detection for a whole classroom is Module 4.
 - **Mic / Cam badges:** "On" only while the browser receives that device. Nothing is recorded or sent.
 
 ## No sound?

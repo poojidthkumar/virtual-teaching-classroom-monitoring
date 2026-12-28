@@ -1,6 +1,6 @@
 /*
  * Mic and Cam status badges (M2-K07). A badge says "On" only while the browser
- * is really receiving that device. Nothing is recorded or sent anywhere.
+ * is really receiving that device. Nothing is recorded or sent anywhere from here.
  * auto(true) turns a device on with the video and auto(false) off after it.
  */
 const NAMES = { audio: ["🎤", "Mic"], video: ["📷", "Cam"] };
@@ -71,7 +71,7 @@ export function setupDeviceBadge(button, kind, { onError, onChange } = {}) {
 }
 
 /* Small live view on the stage: the camera picture and the level of the microphone. */
-export function createSelfView({ box, video, level }) {
+export function createSelfView({ box, video, level, onLevel }) {
   let sound = null;
   let timer = 0;
   const show = () => { box.hidden = video.hidden && level.hidden; };
@@ -96,6 +96,7 @@ export function createSelfView({ box, video, level }) {
       timer = setInterval(() => {
         analyser.getFloatTimeDomainData(wave);
         level.value = Math.min(1, Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / wave.length) * 5);
+        onLevel?.(level.value);
       }, 120);
     },
   };

@@ -10,6 +10,7 @@ import { renderShell, escapeHtml } from "/ui/core/js/layout.js";
 import { urlFor } from "/ui/core/js/routes.js";
 import { createPlayer, findSections, LANGUAGES, SPEEDS } from "./player.js";
 import { createSelfView, setupDeviceBadge } from "./device-status.js";
+import { createSpeechWatch } from "./class-listener.js";
 import { createQuizRoom, quizTime } from "./quiz-room.js";
 import { clock, createVideoPlayer } from "./video-player.js";
 import { createVisuals, keywords } from "./visuals.js";
@@ -553,7 +554,20 @@ function showOnBoard(text, meaning, kind) {
   visuals.show({ sentence: meaning, topic: page.doubtAbout, kind });
   visuals.setPlaying(true);
 }
-function openDoubt(wasPlaying = player.state.playing) {
+/* Somebody speaks without raising a hand. After two times without a doubt the lesson is not stopped again, only a note appears. */
+const REST_MS = 15000;
+let emptyStops = 0;
+const speechWatch = createSpeechWatch({
+  onSpeech() {
+    speechWatch.rest(performance.now(), REST_MS);
+    if (emptyStops >= 2) video.notice("Please listen quietly. For a doubt, raise your hand: press ✋ Ask a Doubt.", 6);
+    else openDoubt(true, { interrupted: true });
+  },
+});
+function hearClass(level) {
+  if (player.state.playing && !player.state.loading && video.mode === "popup" && !page.doubt) speechWatch.feed(level, performance.now());
+}
+function openDoubt(wasPlaying = player.state.playing, { interrupted = false } = {}) {
   if (page.doubt || !page.lesson) return;
   resumeAfterDoubt = wasPlaying;
   player.pause();
@@ -575,11 +589,19 @@ function openDoubt(wasPlaying = player.state.playing) {
         $("doubt-title").textContent = (step === "done" ? IS_CLEAR : ASK_ME)[page.language];
       },
       onThink(question) {
+        emptyStops = 0;
         page.doubtAbout = keywords(question, 1)[0] || "";       // the centre of the pictures; a Tamil doubt can have no English word
         $("screen-label").textContent = "Your doubt";
         showOnBoard(question, question, "check");
       },
-      onStart(text, meaning, isLast) {
+      interrupted, resume() { closeDoubt({ resume: true, always: true }); }, noDoubt() { emptyStops += 1; },
+      onStart(text, meaning, isLast, isInstruction) {
+        if (isInstruction) {
+          $("screen-label").textContent = "Classroom";
+          page.doubtAbout = page.lesson.lesson_title;
+          showOnBoard(text, meaning, "listen");
+          return;
+        }
         page.doubtAbout ||= keywords(meaning, 1)[0] || page.lesson.lesson_title;
         const check = isLast && meaning.endsWith("?");
         $("screen-label").textContent = check ? "Is it clear?" : "Your doubt, explained";
@@ -608,6 +630,7 @@ function closeDoubt({ resume = false, always = false } = {}) {
   showSentence(player.state);
   if (resume && (resumeAfterDoubt || always)) video.open();
   resumeAfterDoubt = false;
+  speechWatch.rest(performance.now(), REST_MS);
 }
 
 /* ---------- Hologram mode: only the teacher, on black, full screen ---------- */
@@ -743,7 +766,7 @@ function bindEvents() {
   // The video goes on when a device is blocked or missing; the note says why.
   const problems = {};
   const onError = (kind) => (text) => { problems[kind] = text; tellAboutDevices(Object.values(problems).filter(Boolean).join(" ")); };
-  const view = createSelfView({ box: $("self-view"), video: $("self-video"), level: $("self-level") });
+  const view = createSelfView({ box: $("self-view"), video: $("self-video"), level: $("self-level"), onLevel: hearClass });
   const microphone = setupDeviceBadge($("mic-btn"), "audio", { onError: onError("mic"), onChange: view.microphone });
   const camera = setupDeviceBadge($("cam-btn"), "video", { onError: onError("cam"), onChange: view.camera });
   // One question after the other: some browsers drop the second one when both are asked together.

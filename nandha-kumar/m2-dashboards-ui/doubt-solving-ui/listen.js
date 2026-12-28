@@ -19,8 +19,9 @@ const canMeasure = !/Android|iPhone|iPad/i.test(navigator.userAgent);
 
 export const canListen = Boolean(Recognition);
 
-/* Starts listening. onText(text) gets everything heard so far, onLevel(0..1) the loudness, onEnd(problem) comes once. */
-export function listen(language, { onText, onLevel, onEnd }) {
+/* silence: { before, after } in ms ends it when nobody speaks, or after the last word.
+   Starts listening. onText(text) gets everything heard so far, onLevel(0..1) the loudness, onEnd(problem) comes once. */
+export function listen(language, { silence, onText, onLevel, onEnd }) {
   const ear = new Recognition();
   let problem = "";
   let over = false;
@@ -28,12 +29,15 @@ export function listen(language, { onText, onLevel, onEnd }) {
   let stream = null;
   let context = null;
   let timer = 0;
+  let quiet = 0;
+  const endAfter = (ms) => { clearTimeout(quiet); quiet = setTimeout(() => ear.stop(), ms); };
 
   function finish() {
     if (over) return;
     over = true;
     clearInterval(timer);
     clearTimeout(limit);
+    clearTimeout(quiet);
     for (const track of stream?.getTracks() ?? []) track.stop();
     context?.close().catch(() => {});
     onEnd(problem || (heard ? "" : REASONS["no-speech"]));
@@ -45,10 +49,12 @@ export function listen(language, { onText, onLevel, onEnd }) {
     const text = [...e.results].map((r) => r[0].transcript.trim()).join(" ").trim();
     heard ||= Boolean(text);
     onText(text);
+    if (silence && text) endAfter(silence.after);
   });
   ear.addEventListener("error", (e) => { if (e.error !== "aborted") problem = REASONS[e.error] || "The voice could not be written. Please type your doubt."; });
   ear.addEventListener("end", finish);
   ear.start();
+  if (silence) endAfter(silence.before);
   const limit = setTimeout(() => ear.stop(), LONGEST_MS);
 
   if (canMeasure && navigator.mediaDevices) {

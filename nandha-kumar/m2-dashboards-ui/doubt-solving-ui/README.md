@@ -16,6 +16,11 @@ While the teacher explains the answer only the buttons stay, so the board is fre
 - The words appear in the text box, so the student can correct them before asking. Enter asks, Shift+Enter is a new line.
 - Speech to text works in Chrome and Edge, needs internet, and the voice goes to the speech service of the browser
   company. LearnX stores only the text. In other browsers the Speak button is hidden and typing works.
+- **Good words:** a rude message is not answered and not stored. The teacher asks for good words, the second time as a
+  reminder, and the third time questions stop for two minutes while the lesson goes on. The words are in
+  `backend/app/services/rude_words.txt` (English, Tamil, Telugu); in longer messages the AI decides, because a student
+  can also report what somebody else said. The count is kept only while the page is open. Speech is checked only when the
+  microphone is listening for a doubt, not all the time. A Tamil and a Telugu reader should check the list and the instructions in `manners.py`.
 - On phones the wave moves without measuring, because only one program can use the microphone there.
 - M5-N01 can replace `listen.js` with the speech module of the project.
 
