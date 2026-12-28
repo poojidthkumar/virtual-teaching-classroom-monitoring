@@ -7,7 +7,9 @@
   justify-content: center;
   background: var(--lx-gradient-soft);
 }
-.login-logo { font-size: 1.9rem; gap: 12px; }
+.login-logo { font-size: 1.9rem; gap: 14px; }
+.login-logo picture { display: flex; flex: none; }
+.login-logo img { width: 84px; height: 84px; }
 .login-kicker {
   margin: 26px 0 6px;
   color: var(--lx-indigo-600);
@@ -47,6 +49,7 @@
 @media (max-width: 900px) {
   /* Short brand strip, so the login form is visible without scrolling. */
   .login-brand { padding: 24px; }
+  .login-logo img { width: 52px; height: 52px; }
   .login-brand h1 { margin: 0; font-size: 1.35rem; }
   .login-intro,
   .login-language { display: none; }

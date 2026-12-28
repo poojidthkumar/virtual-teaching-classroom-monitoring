@@ -20,6 +20,7 @@ def test_design_system_is_served(client):
     assert css.status_code == 200
     assert css.headers["content-type"].startswith("text/css")
     assert client.get("/ui/design/img/logo-mark.svg").headers["content-type"].startswith("image/svg+xml")
+    assert client.get("/ui/design/img/logo-badge.svg").headers["content-type"].startswith("image/svg+xml")
 
 
 def test_missing_ui_file_returns_404(client):

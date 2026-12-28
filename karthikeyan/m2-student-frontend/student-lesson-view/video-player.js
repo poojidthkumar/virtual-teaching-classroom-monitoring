@@ -57,7 +57,7 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
   ui.className = "lv-video";
   ui.innerHTML = `
     <div class="lv-start">
-      <span class="lv-mark" aria-hidden="true"><img src="/ui/design/img/logo-mark.svg" width="64" height="64" alt=""></span>
+      <span class="lv-mark" aria-hidden="true"><img src="/ui/design/img/logo-badge.svg" width="100" height="100" alt=""></span>
       <div><button class="lv-big" data-do="open" type="button"></button>
         <button class="lv-again" data-do="begin" type="button" hidden>Begin again</button></div>
     </div>
