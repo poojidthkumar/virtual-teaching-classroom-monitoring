@@ -33,9 +33,20 @@ Tests: `backend/tests/test_session_renew.py` and headless Chrome.
 
 Both tests run with `pytest`, so a new request without an endpoint is found at once. The AI was a test double.
 
+## M2-P09: CORS, payload validation, broken links
+
+| Defect | Fix |
+|---|---|
+| A number over 64 bits in an address or a body gave error 500 | 422 with a clear message (`app/core/errors.py`) |
+| `ALLOWED_ORIGINS` with a `/` at the end did not work, without any message | The `/` is ignored (`app/main.py`) |
+| A form error was shown only as "Request validation failed" | The first problem is shown in words (`js/api.js`) |
+
+No broken link was found. Tests: `backend/tests/test_payloads.py` (wrong ids and bodies for every endpoint and role, CORS on 200, 401,
+403, 404, 422 and 500, other websites refused) and `backend/tests/test_ui_bindings.py` (links, scripts, styles, pictures).
+
 ## Checklist
 - [x] M2-P07 (Under Review)
 - [x] M2-P08 (Under Review)
-- [ ] M2-P09
+- [x] M2-P09 (Under Review)
 
 Commit format: `M2-P07: short message`

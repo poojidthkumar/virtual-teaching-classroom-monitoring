@@ -13,9 +13,18 @@ import { serverFault, serverLost, waiting } from "./notice.js";
 /* Same origin as the page, because the backend serves the UI. */
 export const API_BASE = "";
 
+/* The first field error of a 422 answer in words: "course name: String should have at least 2 characters". */
+function firstProblem(list) {
+  const [problem] = Array.isArray(list) ? list : [];
+  if (!problem?.msg) return "Request validation failed";
+  const field = Array.isArray(problem.loc) ? problem.loc.at(-1) : "";
+  const text = problem.msg.replace(/^Value error, /, "");
+  return typeof field === "string" && field !== "body" && !problem.msg.startsWith("Value error") ? `${field.replaceAll("_", " ")}: ${text}` : text;
+}
+
 export class ApiError extends Error {
   constructor(status, detail, requestId) {
-    super(typeof detail === "string" ? detail : "Request validation failed");
+    super(typeof detail === "string" ? detail : firstProblem(detail));
     this.name = "ApiError";
     this.status = status;
     this.detail = detail;        // string, or a list of field errors for 422
