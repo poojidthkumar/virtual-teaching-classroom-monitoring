@@ -7,6 +7,6 @@
 DB/query bugs from Module 1 integration testing
 
 ## Checklist
-- [ ] M1-K09
+- [x] M1-K09
 
 Commit format: `M1-K09: short message`

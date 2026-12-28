@@ -7,7 +7,7 @@
 Inline lesson edit API, Draft -> Approved publish workflow
 
 ## Checklist
-- [ ] M1-N06
-- [ ] M1-N07
+- [x] M1-N06
+- [x] M1-N07
 
 Commit format: `M1-N06: short message`

@@ -7,8 +7,8 @@
 Token limits, spoken scripts, Python/CN syllabus test, latency optimization
 
 ## Checklist
-- [ ] M1-G07
-- [ ] M1-G08
-- [ ] M1-G09
+- [x] M1-G07
+- [x] M1-G08
+- [x] M1-G09
 
 Commit format: `M1-G07: short message`

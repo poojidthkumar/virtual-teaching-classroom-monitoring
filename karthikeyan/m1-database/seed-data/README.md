@@ -7,6 +7,6 @@
 Seed scripts: sample teacher, student, course records
 
 ## Checklist
-- [ ] M1-K04
+- [x] M1-K04
 
 Commit format: `M1-K04: short message`

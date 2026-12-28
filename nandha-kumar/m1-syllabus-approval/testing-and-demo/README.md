@@ -7,7 +7,7 @@
 Operating Systems sample pipeline test, M1 demo and sign-off
 
 ## Checklist
-- [ ] M1-N08
-- [ ] M1-N09
+- [x] M1-N08
+- [x] M1-N09
 
 Commit format: `M1-N08: short message`

@@ -7,6 +7,6 @@
 Backup + database dictionary
 
 ## Checklist
-- [ ] M1-K08
+- [x] M1-K08
 
 Commit format: `M1-K08: short message`

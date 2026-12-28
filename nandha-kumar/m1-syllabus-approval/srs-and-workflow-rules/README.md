@@ -7,6 +7,6 @@
 SRS architecture, folder structure, project workflow rules
 
 ## Checklist
-- [ ] M1-N01
+- [x] M1-N01
 
 Commit format: `M1-N01: short message`
