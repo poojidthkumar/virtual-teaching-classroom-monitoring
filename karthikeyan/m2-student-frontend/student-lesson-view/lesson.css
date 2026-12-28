@@ -136,7 +136,7 @@
 .lv-outline a { display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: var(--lx-radius-sm); color: var(--lx-ink-2); font-size: var(--lx-fs-sm); text-decoration: none; }
 .lv-outline a:hover { background: var(--lx-surface-2); }
 .lv-outline a[aria-current="page"] { background: var(--lx-indigo-50); color: var(--lx-indigo-600); }
-.lv-tick { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--lx-border-strong); font-size: 0.7rem; color: transparent; background: #fff; }
+.lv-tick { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--lx-border-strong); font-size: 0.75rem; color: transparent; background: #fff; }
 .lv-tick[data-done="true"] { border-color: var(--lx-success-ink); background: var(--lx-success-ink); color: #fff; }
 .lv-sections { margin: 2px 0 6px 19px !important; border-left: 1.5px solid var(--lx-indigo-100); }
 .lv-sections button { width: 100%; min-height: 32px; padding: 5px 12px; border: 0; background: none; color: var(--lx-muted); font: inherit; font-weight: 400; font-size: var(--lx-fs-sm); text-align: left; cursor: pointer; }
@@ -391,3 +391,32 @@
 .lv-exam-away[hidden] { display: none; }
 #quiz-next { margin-top: 18px; }
 @media print { body:has(.lv-exam) { display: none; } }
+
+/* A phone held sideways: little height (M2-N09) */
+@media (max-height: 480px) {
+  .lv-doubt-panel:is([data-step="ask"], [data-step="done"]) { top: 8px; bottom: 8px; gap: 6px; padding: 10px 14px; overflow-y: auto; }
+  .lv-doubt-panel header p, .lv-doubt-panel form :is(label, small) { display: none; }
+  .lv-doubt-panel header strong { font-size: 1rem; }
+  .lv-doubt-panel form .lx-textarea { min-height: 44px; }
+  .lv-doubt-panel[data-step="done"] .lv-doubt-chat { flex: none; }
+  .lv-doubt-panel .ab-chat { flex: none; max-height: 45vh; }
+  .lv-in-popup .lv-top { padding: 6px 10px 20px 14px; }
+  .lv-in-popup .lv-bottom { padding: 20px 10px 6px; }
+  .lv-in-popup .lv-buttons { margin-top: 2px; padding: 3px 8px; }
+  .lv-in-popup .lv-buttons button, .lv-in-popup .lv-buttons .lv-toggle { width: 38px; height: 38px; }
+  .lv-board { bottom: 26%; min-height: 0; gap: 4px; }
+  .lv-self { width: 84px; top: 52px; }
+  .lv-self > span { padding: 2px 6px; line-height: 1.25; }
+}
+/* Not enough width for every button of the player */
+@media (max-width: 1000px) {
+  .lv-in-popup .lv-chapter, .lv-in-popup .lv-buttons [data-do="mini"] { display: none; }
+}
+@media (max-width: 860px) {
+  .lv-in-popup .lv-buttons :is([data-do="prev"], [data-do="next"], [data-do="captions"]) { display: none; }
+}
+@media (max-height: 480px) {
+  .lv-in-popup .lv-buttons :is(.lv-time, [data-do="prev"], [data-do="next"], [data-do="captions"], [data-do="mini"]), .lv-in-popup .lv-chapter { display: none; }
+}
+@media (min-width: 701px) and (max-width: 1000px) and (min-height: 481px) { .lv-board { bottom: 22%; } }
+@media (max-width: 340px) { .lv-in-popup .lv-buttons .lv-pick-speed { display: none; } }

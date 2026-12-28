@@ -74,7 +74,8 @@
 .mon-log-empty, .mon-log-foot { font-size: var(--lx-fs-xs); margin: 6px 0; }
 @keyframes mon-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 /* Finger-sized event filters on phones */
-@media (max-width: 560px) { .mon-filter { min-height: 36px; } }
+@media (max-width: 900px) { .mon-filter { min-height: 38px; padding-inline: 14px; } }
+@media (max-width: 560px) { .mon-view .lx-card-title, .lx-card-title:has(#cam-title) { flex-wrap: wrap; } #cam-title { flex: 1 0 100%; } }
 
 /* Viewfinder corners, and a scan line while the camera is live */
 .mon-frame { container-type: size; }
