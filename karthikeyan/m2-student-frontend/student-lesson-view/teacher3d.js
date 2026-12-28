@@ -7,6 +7,8 @@
  *   const teacher = createTeacher(canvas, { reducedMotion });
  *   teacher.setState("idle" | "speaking" | "listening");
  *   teacher.say(sentence, char, { speed, voice });   // moves the lips and picks a gesture
+ *   teacher.followVoice(() => ({ char, level }));    // lips from the real sound (lip-sync.js); null = follow the spelling
+ *   teacher.setClose(true);      // head and shoulders, so the lips are easy to see
  *   teacher.setCharacter("hologram" | "male" | "female" | "photo");
  *   teacher.setHologram(true);   // only the teacher, on pure black, for the hologram fan
  *
@@ -472,6 +474,9 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
   let glance = { x: 0, y: 0, until: 0 };
   let hologram = false;
   let centred = false;          // no slide beside the teacher
+  let close = false;            // head and shoulders
+  let voiceNow = null;          // () => { char, level } of the sound that is heard
+  let heard = null;
   let aside = false;            // further left, in front of a full background picture
   let visible = true;
   let frame = 0;
@@ -495,6 +500,13 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
     // On a phone the picture is above, so the teacher is smaller and lower.
     const below = aside && camera.aspect <= 1.2;
     const lift = below ? 0.62 : 0;
+    if (close) {
+      const near = Math.max(1.95, 1.2 / camera.aspect);
+      camera.position.set(0, 1.22, near);
+      camera.lookAt(0, 1.15, 0);
+      camera.updateProjectionMatrix();
+      return;
+    }
     camera.position.set(shift, 1.02 + lift, below ? distance * 1.22 : distance);
     camera.lookAt(shift, 0.86 + lift, 0);
     camera.updateProjectionMatrix();
@@ -504,9 +516,11 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
 
   /* Where the voice is in the sentence. Between two player updates it moves on at speaking speed. */
   function followSpeech(t, seconds) {
+    heard = state === "speaking" && speech.text ? voiceNow?.() || null : null;
     if (state !== "speaking" || !speech.text) return REST_MOUTH;
-    speech.position = Math.min(speech.position + seconds * 14 * speech.speed, speech.text.length, speech.marks ? speech.limit : Infinity);
-    if (speech.position >= speech.text.length || (speech.marks && speech.position >= speech.limit)) return REST_MOUTH;
+    if (heard) speech.position = heard.char;
+    else speech.position = Math.min(speech.position + seconds * 14 * speech.speed, speech.text.length, speech.marks ? speech.limit : Infinity);
+    if (!heard && (speech.position >= speech.text.length || (speech.marks && speech.position >= speech.limit))) return REST_MOUTH;
     const wordStart = speech.text.lastIndexOf(" ", Math.floor(speech.position)) + 1;
     if (wordStart !== lastWord) {
       lastWord = wordStart;
@@ -519,7 +533,10 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
       turn += 1;
       setGesture(gestureFor("", turn), t);
     }
-    return mouthAt(speech.text, speech.position);
+    const mouth = mouthAt(speech.text, speech.position);
+    if (!heard) return mouth;
+    if (heard.level < 0.07) return REST_MOUTH;
+    return { ...mouth, open: mouth.press ? 0 : Math.min(1.1, (mouth.open + 0.12) * (0.3 + 1.05 * heard.level)) };
   }
 
   /* seconds = time since the last picture; Infinity places everything at once. */
@@ -531,7 +548,7 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
     const listening = state === "listening";
     const mouth = followSpeech(t, now ? 0 : seconds);
     // Lips close faster than they open, so m, b and p are visible.
-    for (const part of Object.keys(lipsNow)) lipsNow[part] += (mouth[part] - lipsNow[part]) * ease(part === "open" && mouth.open < lipsNow.open ? 30 : 22);
+    for (const part of Object.keys(lipsNow)) lipsNow[part] += (mouth[part] - lipsNow[part]) * ease(part === "open" && mouth.open < lipsNow.open ? 34 : heard ? 30 : 22);
     smileNow += ((speaking ? 0.25 : listening ? 0.4 : 0.85) - smileNow) * ease(5);
     shapeMouth(lipsNow, smileNow);
 
@@ -655,6 +672,8 @@ export function createTeacher(canvas, { reducedMotion = false, character = "male
       }
       speech.char = char;
     },
+    followVoice(source) { voiceNow = source; },
+    setClose(on) { close = on; refresh(); },
     setCentred(on) { centred = on; refresh(); },
     setAside(on) { aside = on; refresh(); },
     setCharacter(kind) { if (who !== characters[kind]) { showCharacter(kind); refresh(); } },

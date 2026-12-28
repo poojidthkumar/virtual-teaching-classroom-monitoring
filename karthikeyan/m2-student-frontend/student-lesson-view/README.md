@@ -104,9 +104,9 @@ makes every stored Tamil lesson new the next time it is opened. The result still
 
 - The teacher is a cartoon character made from simple shapes. The final avatar model and rig are M3-G02.
   To change the look, edit `COLORS` and the Head section in `teacher3d.js`, then save new pictures in `img/`.
-- Lip movement follows the spelling of each word, timed by the player. With a voice that reports each
-  word it stays in step with the sound; otherwise it runs at average speaking speed. Lip sync from the
-  real audio is M3-G04.
+- With the server voice the lips follow the real sound (`lip-sync.js`): the word times choose the letters, and the loudness
+  says how far the mouth opens. With the browser voice, or without a voice, they follow the spelling at average speed.
+  Lip sync for the hologram avatar video is M3-G04.
 - The server voice uses `edge-tts`, an unofficial client of the Microsoft Edge voice service. It needs internet on the
   server and can stop working if Microsoft changes the service; the browser voice is the fallback. The final voice engine is M5-N02.
 - Voice and translation were tested with test doubles, not with the real services. A Tamil and a Telugu reader should

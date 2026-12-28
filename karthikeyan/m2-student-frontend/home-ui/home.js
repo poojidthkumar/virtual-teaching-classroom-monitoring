@@ -73,3 +73,6 @@ const watch = new IntersectionObserver((entries) => {
   }
 }, { threshold: 0.18 });
 for (const el of document.querySelectorAll("[data-reveal]")) watch.observe(el);
+
+/* She starts to explain when most of her stage is on the screen, and stops when it is gone. */
+new IntersectionObserver(([entry]) => { if (entry.isIntersecting) intro.enter(); else intro.leave(); }, { threshold: 0.5 }).observe($("stage"));

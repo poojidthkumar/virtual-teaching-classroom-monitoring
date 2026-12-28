@@ -2,7 +2,7 @@
  * Answer of the AI teacher to a doubt: chat bubbles, and the answer taught like the lesson (M2-G07).
  *
  *   const chat = createAnswerChat({ box, bar, voice(): "male" | "female", aloud(), speed(),
- *                                   onStart(sentence, meaning, isLast), onSpeak(sentence, char, meaning, hasVoice), onQuiet(), onStep(step), onSimpler() });
+ *                                   onStart(sentence, meaning, isLast), onSpeak(sentence, char, meaning, hasVoice), onQuiet(), onVoice(lips), onStep(step), onSimpler() });
  *   const wait = chat.ask("What is paging?");        question and thinking dots
  *   wait.answer({ id, question, sentences, meanings, language });  or  wait.fail("reason");  or  wait.remove();
  *   await chat.instruct("interrupted", "en");        a fixed instruction of the teacher; false when it was stopped
@@ -12,12 +12,13 @@
  */
 import { api } from "/ui/core/js/api.js";
 import { escapeHtml } from "/ui/core/js/layout.js";
+import { createLips } from "/ui/student/student-lesson-view/lip-sync.js";
 
 const LOCALE = { en: "en-IN", ta: "ta-IN", te: "te-IN" };
 const SLOW_MS = 7000;
 const CHARS_PER_SECOND = 14;        // the reading speed of the lesson player
 
-export function createAnswerChat({ box, bar, voice, aloud, speed, onStart, onSpeak, onQuiet, onStep, onSimpler }) {
+export function createAnswerChat({ box, bar, voice, aloud, speed, onStart, onSpeak, onQuiet, onVoice, onStep, onSimpler }) {
   let run = 0;                    // number of the current reading; a new one or stop() ends the old one
   let sound = null;
   let paused = false;
@@ -68,12 +69,15 @@ export function createAnswerChat({ box, bar, voice, aloud, speed, onStart, onSpe
   const speech = (doubt, n) => (doubt.sounds[n] ||= doubt.isInstruction ? Promise.reject(new Error("no voice")) : api.get(`/api/doubt/${doubt.id}/speech/${n}?voice=${doubt.gender}`).catch((err) => { delete doubt.sounds[n]; throw err; }));
 
   /* The three ways to say a sentence. Each ends at once when another reading starts. */
-  function playServer({ audio, marks }, mine, tell) {
+  function playServer({ audio, marks }, text, mine, tell) {
     return new Promise((done, failed) => {
-      const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(audio), (c) => c.charCodeAt(0))], { type: "audio/mpeg" }));
+      const bytes = Uint8Array.from(atob(audio), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
+      const lips = createLips(bytes, marks);
       const player = new Audio(url);
       player.playbackRate = speed();
       sound = player;
+      onVoice(() => (sound === player && !player.paused ? lips.at(player.currentTime * 1000, text) : null));
       const follow = setInterval(() => {
         if (mine !== run || player.paused) return;
         const now = player.currentTime * 1000;
@@ -135,7 +139,7 @@ export function createAnswerChat({ box, bar, voice, aloud, speed, onStart, onSpe
             const data = await speech(doubt, n);
             if (mine !== run) return;
             if (n + 1 < doubt.sentences.length) speech(doubt, n + 1).catch(() => {});     // the next sentence starts without a gap
-            await playServer(data, mine, tell);
+            await playServer(data, text, mine, tell);
           } else if (ways[0] === "browser") await playBrowser(text, doubt.language, mine, tell);
           else await playSilent(text, mine, tell);
           break;

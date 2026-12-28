@@ -1,7 +1,7 @@
 /*
  * Doubt Solving screen inside the lesson video (M2-N07): microphone with wave, text box, and the answer (M2-G07).
  * The Student Lesson View opens it with "Ask a Doubt":
- *   lx:ask-doubt    { lessonId, sentence, container, language(), voice(), aloud(), speed(), onThink(question), onStart, onSpeak, onQuiet, onStep }
+ *   lx:ask-doubt    { lessonId, sentence, container, language(), voice(), aloud(), speed(), onThink(question), onStart, onSpeak, onQuiet, onVoice, onStep }
  *                   resume(), interrupted }      interrupted: somebody spoke without raising a hand
  *   lx:doubt-closed
  * Rude words: the teacher asks for good words. The third time the questions stop for two minutes.
@@ -53,6 +53,7 @@ function createScreen(container) {
     box: part("chat"), bar: part("bar"),
     voice: () => now.voice(), aloud: () => now.aloud(), speed: () => now.speed(),
     onStart: (...args) => now.onStart(...args), onSpeak: (...args) => now.onSpeak(...args), onQuiet: () => now.onQuiet(),
+    onVoice: (source) => now.onVoice(source),
     onStep(next) { step = next; if (isOpen) now.onStep(next); },
     onSimpler() { send(SIMPLER[now.language()]); },
   });

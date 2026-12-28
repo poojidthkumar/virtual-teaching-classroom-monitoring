@@ -10,6 +10,8 @@
  * Sound comes from the server voice (voice.js), else from the browser's own voice,
  * else a timer moves the transcript at reading speed.
  */
+import { createLips } from "./lip-sync.js";
+
 export const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 export const LANGUAGES = { en: "English", ta: "தமிழ்", te: "తెలుగు" };
 const CHARS_PER_SECOND = 14;     // average speaking speed at 1x
@@ -77,6 +79,7 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
   let utterance = null;   // kept here: Chrome drops events of an utterance nobody holds
   let heldAt = 0;         // seconds into the line where the sound was paused
   const sound = Sound ? new Sound() : null;
+  let lips = null;                         // of the server sound that plays now
   const failed = new Set();                // names of browser voices that did not start
   const state = { index: 0, char: 0, playing: false, loading: false, ended: false, speed: 1, language: "en", gender: "male", voice: true, voiceAvailable: false, source: "" };
 
@@ -156,6 +159,7 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
     if (id !== run) return;
     state.loading = false;
     if (!item) { checkVoice(); runBrowser(id); emit(); return; }
+    lips = item.lips ||= createLips(item.bytes, item.marks);
     sound.src = item.url;
     sound.playbackRate = state.speed;
     if (heldAt) sound.currentTime = heldAt;
@@ -241,6 +245,8 @@ export function createPlayer({ onChange, server = null, synth = globalThis.speec
 
   return {
     get state() { return { ...state }; },
+    /* For the lips of the teacher: { char, level } of the sound that is heard now, or null. */
+    voiceNow() { return lips && state.source === "server" && !sound.paused ? lips.at(sound.currentTime * 1000, lines[state.index]) : null; },
     /* A lesson in one language; index keeps the place when only the language changes. */
     load(list, { kinds: lineKinds = [], language = "en", index = 0, numbers: lineNumbers = null } = {}) {
       stopLine();

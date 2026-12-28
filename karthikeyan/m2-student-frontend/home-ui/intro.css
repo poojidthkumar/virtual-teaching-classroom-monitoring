@@ -24,3 +24,6 @@
   .intro-root { padding: 12px 8px; font-size: 0.92rem; }
   .intro-map button { padding: 8px 12px; }
 }
+.intro-play.is-calling { animation: intro-call 1.4s ease-in-out infinite; }
+@keyframes intro-call { 50% { box-shadow: 0 0 0 9px rgba(103, 232, 249, 0.28); } }
+@media (prefers-reduced-motion: reduce) { .intro-play.is-calling { animation: none; } }
