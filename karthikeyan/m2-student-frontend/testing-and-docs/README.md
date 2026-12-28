@@ -27,7 +27,7 @@ Automatic: `backend/tests/test_student_flow.py`. By clicking in headless Chrome,
 Pictures: `../evidence/M2-K09-step1.png` to `step3.png`.
 
 ## Checklist
-- [x] M2-K09 (Under Review)
-- [x] M2-K10 (Under Review)
+- [x] M2-K09
+- [x] M2-K10
 
 Commit format: `M2-K09: short message`

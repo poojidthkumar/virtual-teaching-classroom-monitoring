@@ -45,8 +45,8 @@ No broken link was found. Tests: `backend/tests/test_payloads.py` (wrong ids and
 403, 404, 422 and 500, other websites refused) and `backend/tests/test_ui_bindings.py` (links, scripts, styles, pictures).
 
 ## Checklist
-- [x] M2-P07 (Under Review)
-- [x] M2-P08 (Under Review)
-- [x] M2-P09 (Under Review)
+- [x] M2-P07
+- [x] M2-P08
+- [x] M2-P09
 
 Commit format: `M2-P07: short message`

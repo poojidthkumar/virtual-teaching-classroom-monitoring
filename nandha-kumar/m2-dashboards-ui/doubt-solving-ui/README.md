@@ -27,6 +27,6 @@ While the teacher explains the answer only the buttons stay, so the board is fre
 Checked in headless Chrome with a test double for speech. The real speech service still has to be tried on a laptop with a microphone.
 
 ## Checklist
-- [x] M2-N07 (Under Review)
+- [x] M2-N07
 
 Commit format: `M2-N07: short message`
