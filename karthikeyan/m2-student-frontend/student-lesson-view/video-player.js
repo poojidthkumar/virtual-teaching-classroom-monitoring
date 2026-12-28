@@ -64,7 +64,7 @@ export function createVideoPlayer({ stage, player, speeds, languages, onSpeed, o
     <span class="lv-flash" aria-hidden="true"></span>
     <p class="lv-caption" hidden></p>
     <p class="lv-notice" role="status" hidden></p>
-    <div class="lv-top"><img src="/ui/design/img/logo-mark.svg" width="34" height="34" alt="LearnX"><strong></strong>
+    <div class="lv-top"><img src="/ui/design/img/learnx-mark.svg" width="34" height="34" alt="LearnX"><strong></strong>
       <span class="lv-timer" role="timer"></span>
       <button data-do="popup" type="button" aria-label="Large player" title="Large player (i)">${icon("popup")}</button>
       <button data-do="close" type="button" aria-label="Close the player" title="Close (Esc)">${icon("close")}</button></div>

@@ -108,7 +108,7 @@ export function renderShell({ user, active, title }) {
         <span class="lx-menu-icon" aria-hidden="true"></span>
       </button>
       <a class="lx-brand" href="${active && ROUTES[active] ? ROUTES[active].path : "#"}">
-        <img src="/ui/design/img/logo-mark.svg" alt="">
+        <img src="/ui/design/img/learnx-mark.svg" alt="">
         <span>Learn<span class="lx-gradient-text">X</span></span>
       </a>
       <div class="lx-user">
