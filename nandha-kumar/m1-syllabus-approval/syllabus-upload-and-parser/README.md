@@ -7,9 +7,9 @@
 PDF/DOCX upload handler, unit-wise parser, JSON topic hierarchy, parse-trigger API
 
 ## Checklist
-- [ ] M1-N02
-- [ ] M1-N03
-- [ ] M1-N04
-- [ ] M1-N05
+- [x] M1-N02
+- [x] M1-N03
+- [x] M1-N04
+- [x] M1-N05
 
 Commit format: `M1-N02: short message`

@@ -7,7 +7,7 @@
 Lesson-plan generator, activities and mini-quizzes
 
 ## Checklist
-- [ ] M1-G03
-- [ ] M1-G04
+- [x] M1-G03
+- [x] M1-G04
 
 Commit format: `M1-G03: short message`

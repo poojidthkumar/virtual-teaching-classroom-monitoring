@@ -7,6 +7,6 @@
 Course CRUD, syllabus status APIs
 
 ## Checklist
-- [ ] M1-P06
+- [x] M1-P06
 
 Commit format: `M1-P06: short message`

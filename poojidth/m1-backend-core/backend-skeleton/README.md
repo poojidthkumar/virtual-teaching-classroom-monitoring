@@ -7,8 +7,8 @@
 FastAPI/Flask skeleton, Git, .env, DB pool + ORM, logging/CORS
 
 ## Checklist
-- [ ] M1-P01
-- [ ] M1-P02
-- [ ] M1-P07
+- [x] M1-P01
+- [x] M1-P02
+- [x] M1-P07
 
 Commit format: `M1-P01: short message`

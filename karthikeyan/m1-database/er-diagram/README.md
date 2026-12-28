@@ -7,6 +7,6 @@
 Complete MySQL ER diagram
 
 ## Checklist
-- [ ] M1-K01
+- [x] M1-K01
 
 Commit format: `M1-K01: short message`
