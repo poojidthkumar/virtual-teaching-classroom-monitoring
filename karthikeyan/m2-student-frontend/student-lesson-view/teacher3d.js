@@ -12,6 +12,8 @@
  *   teacher.setCharacter("hologram" | "male" | "female" | "photo");
  *   teacher.setHologram(true);   // only the teacher, on pure black, for the hologram fan
  *
+ * Pages import it as teacher3d.js?v=2, because browsers may still hold a copy from before 28-12-2026.
+ *
  * Kept light for lab PCs: no shadows or textures, at most 30 frames a second, and
  * no drawing while the canvas is not visible. If drawing is slow, the resolution
  * drops first and then the frame rate, so the rest of the page stays quick.

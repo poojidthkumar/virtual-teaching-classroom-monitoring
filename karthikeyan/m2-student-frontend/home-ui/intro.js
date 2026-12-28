@@ -63,7 +63,7 @@ export function createIntro({ stage, map, caption, button }) {
   const sounds = new Map();
 
   function loadTeacher() {
-    loading ||= import("/ui/student/student-lesson-view/teacher3d.js").then(({ createTeacher }) => {
+    loading ||= import("/ui/student/student-lesson-view/teacher3d.js?v=2").then(({ createTeacher }) => {
       teacher = createTeacher(canvas, { character: "female", reducedMotion });
       teacher.setClose(true);
       teacher.followVoice(() => (lips && !sound.paused ? lips.at(sound.currentTime * 1000, lines[current].text) : null));

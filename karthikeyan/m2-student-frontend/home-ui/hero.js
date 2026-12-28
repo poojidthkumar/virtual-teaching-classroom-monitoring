@@ -77,7 +77,7 @@ export function createHero(box) {
 
   async function start() {
     try {
-      const { createTeacher } = await import("/ui/student/student-lesson-view/teacher3d.js");
+      const { createTeacher } = await import("/ui/student/student-lesson-view/teacher3d.js?v=2");
       teacher = createTeacher(box.querySelector("[data-hero='teacher']"), { character: "male" });
       teacher.setAside(true);
       visuals = createVisuals(box.querySelector("[data-hero='board']"));

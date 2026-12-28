@@ -34,4 +34,8 @@ def register_security_headers(app: FastAPI, https: bool) -> None:
             response.headers["Strict-Transport-Security"] = "max-age=31536000"
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
+        else:
+            # The browser asks each time if a file changed (a short 304 answer when not). Without this it
+            # mixes old and new scripts after an update, and the 3D teacher does not start.
+            response.headers.setdefault("Cache-Control", "no-cache")
         return response
