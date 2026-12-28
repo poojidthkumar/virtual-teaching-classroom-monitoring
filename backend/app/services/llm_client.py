@@ -70,15 +70,15 @@ def _models(settings) -> list[str]:
     return list(dict.fromkeys(name.strip() for name in names if name.strip()))
 
 
-def _ask(settings, model: str, messages: list[dict]):
-    body = {"model": model, "messages": messages, "temperature": 0.4, "max_tokens": 3500}
+def _ask(settings, model: str, messages: list[dict], max_tokens: int):
+    body = {"model": model, "messages": messages, "temperature": 0.4, "max_tokens": max_tokens}
     if "gpt-oss" in model or "qwen3.8" in model:
         body["reasoning_effort"] = "low"        # hidden thinking counts against the limit
     return requests.post(settings.llm_url, headers={"Authorization": f"Bearer {settings.llm_api_key}"},
                          json=body, timeout=90)
 
 
-def call_llm(messages: list[dict], sleep=time.sleep) -> str:
+def call_llm(messages: list[dict], sleep=time.sleep, max_tokens: int = 3500) -> str:
     settings = get_settings()
     if not settings.llm_api_key:
         raise LLMAuthError("LLM_API_KEY is not set in .env")
@@ -94,7 +94,7 @@ def call_llm(messages: list[dict], sleep=time.sleep) -> str:
                 raise LLMBusyError(wait, status)
             sleep(round(wait, 1))
             pauses += 1
-        response = _ask(settings, model, messages)
+        response = _ask(settings, model, messages, max_tokens)
         status = response.status_code
         if status == 200:
             _rest_until.pop(model, None)

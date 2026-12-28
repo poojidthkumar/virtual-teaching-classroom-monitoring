@@ -29,7 +29,7 @@ logger = logging.getLogger("app.doubts")
 
 router = APIRouter(prefix="/api/doubt", tags=["doubts"], dependencies=[Depends(require_roles(ROLE_STUDENT))], responses=AUTH_RESPONSES)
 
-MAX_PER_HOUR = 30           # of one student: the free AI limit is shared by the class
+MAX_PER_MINUTE = 10         # of one student, against a stuck key; there is no other limit on doubts
 SAVED = "Your doubt is saved for your teacher."
 
 
@@ -90,7 +90,7 @@ def _running_session(db: Session, course_id: int) -> int | None:
 
 
 @router.post("/ask", response_model=DoubtOut, status_code=201,
-             responses={404: {"description": "Lesson not available"}, 429: {"description": "Too many doubts in one hour"},
+             responses={404: {"description": "Lesson not available"}, 429: {"description": "Too many doubts in one minute"},
                         502: {"description": "The AI gave no usable answer"}, 503: {"description": "The AI is busy, not reachable or not set up"}})
 def ask_doubt(payload: DoubtIn, current_user: User = Depends(get_current_user), db: Session = Depends(get_db), llm_call=Depends(get_doubt_llm)):
     """Ask about an approved lesson. The doubt is stored first, so the teacher sees it even without an answer."""
@@ -100,14 +100,17 @@ def ask_doubt(payload: DoubtIn, current_user: User = Depends(get_current_user), 
         return not_respectful
     now = datetime.now(timezone.utc)
     if db.scalar(select(func.count(Question.id)).where(Question.student_id == current_user.id,
-                                                       Question.asked_at > now - timedelta(hours=1))) >= MAX_PER_HOUR:
-        raise HTTPException(429, f"You asked {MAX_PER_HOUR} doubts in one hour. Please ask your class teacher, or try again later")
+                                                       Question.asked_at > now - timedelta(minutes=1))) >= MAX_PER_MINUTE:
+        raise HTTPException(429, "That was very fast. Please wait a moment, then ask your next doubt")
     before = None
     if payload.previous_id is not None:
         last = db.get(Question, payload.previous_id)
         if last and last.student_id == current_user.id and last.lesson_id == lesson.id and last.answer_text:
             before = (last.question_text, last.answer_text)
-    doubt = Question(lesson_id=lesson.id, student_id=current_user.id, session_id=_running_session(db, topic.course_id),
+    # The same doubt again after a problem: one line in the report, not many
+    doubt = db.scalar(select(Question).where(Question.student_id == current_user.id, Question.lesson_id == lesson.id, Question.answer_text.is_(None),
+                                             Question.question_text == payload.question, Question.asked_at > now - timedelta(hours=1)).limit(1))
+    doubt = doubt or Question(lesson_id=lesson.id, student_id=current_user.id, session_id=_running_session(db, topic.course_id),
                      question_text=payload.question, asked_at=now)
     messages = build_messages(db.get(Course, topic.course_id).course_name, topic, lesson, payload.question, payload.language,
                               payload.sentence, before)
@@ -132,7 +135,7 @@ def ask_doubt(payload: DoubtIn, current_user: User = Depends(get_current_user), 
         raise HTTPException(502, f"The AI teacher could not answer this doubt. Try other words. {SAVED}") from exc
     doubt.answer_text = answer.text
     db.commit()
-    return DoubtOut(id=doubt.id, question=answer.question, answer=answer.text, language=payload.language,
+    return DoubtOut(id=doubt.id, question=answer.question, answer=answer.text, language=language_of(answer.text),
                     sentences=answer.sentences, meanings=answer.meanings)
 
 

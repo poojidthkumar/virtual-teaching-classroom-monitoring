@@ -44,7 +44,7 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | POST | /api/events | Store one event or a list of up to 200 (`shared/event-schema.json`); all or nothing | M2-G06 (M4-K03 connects YOLO) |
 | GET | /api/events/live?after={id} | Running class and its events above this id. Own class; the administrator sees all | M2-G06 (M4-K04) |
 | GET | /api/reports | Last 500 sessions with event totals, and the last 1000 doubts (`session_id` is null outside a monitored class); no student names | M2-G06, M2-G07 |
-| POST | /api/doubt/ask | Student: `{lesson_id, question, language, sentence, previous_id}`; AI answer from the approved lesson as `sentences` with their English `meanings`. 429 after 30 in an hour, 502/503 without an answer (the doubt stays stored) | M2-G07, M2-N07 |
+| POST | /api/doubt/ask | Student: `{lesson_id, question, language, sentence, previous_id}`; AI answer from the approved lesson as `sentences` with their English `meanings`. 429 after 10 in a minute, 502/503 without an answer (the doubt stays stored) | M2-G07, M2-N07 |
 | POST | /api/doubt/check | `{text}` → `{respectful}`; nothing is stored. A rude doubt gets `respectful: false` from `/ask` too | M2-N07 |
 | GET | /api/doubt/say/{name} | Instruction of the teacher (`interrupted`, `continue`, `respect1..3`) with sound, `?language=&voice=` | M2-N07 |
 | GET | /api/doubt/{id}/speech/{index} | One sentence of the own answer as sound, `?voice=male` or `female` | M2-G07 |

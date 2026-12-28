@@ -14,6 +14,7 @@ import { api } from "/ui/core/js/api.js";
 import { escapeHtml } from "/ui/core/js/layout.js";
 
 const LOCALE = { en: "en-IN", ta: "ta-IN", te: "te-IN" };
+const SLOW_MS = 7000;
 const CHARS_PER_SECOND = 14;        // the reading speed of the lesson player
 
 export function createAnswerChat({ box, bar, voice, aloud, speed, onStart, onSpeak, onQuiet, onStep, onSimpler }) {
@@ -185,15 +186,18 @@ export function createAnswerChat({ box, bar, voice, aloud, speed, onStart, onSpe
       const mineRow = add("me", `<p><b class="lx-sr-only">You: </b><span>${escapeHtml(question)}</span></p>`);
       const wait = add("ai", '<p class="ab-dots" aria-label="The AI teacher is thinking"><i></i><i></i><i></i></p>');
       setStep("think");
+      const slow = setTimeout(() => { wait.querySelector(".ab-dots")?.insertAdjacentHTML("beforeend", '<span role="status">Please wait a little...</span>'); }, SLOW_MS);
       return {
         answer(doubt) {
+          clearTimeout(slow);
           mineRow.querySelector("span").textContent = doubt.question;
           wait.innerHTML = `<div><b class="ab-name">AI teacher</b><p lang="${doubt.language}">${escapeHtml(doubt.sentences.join(" "))}</p><small class="ab-note" role="status"></small></div>`;
           last = { ...doubt, bubble: wait, sounds: [], gender: voice() };
           if (mine === run) read(); else setStep("done");     // not aloud when the student closed the video meanwhile
         },
-        remove() { mineRow.remove(); wait.remove(); },
+        remove() { clearTimeout(slow); mineRow.remove(); wait.remove(); },
         fail(reason) {
+          clearTimeout(slow);
           wait.classList.add("ab-failed");
           wait.innerHTML = `<p role="alert">${escapeHtml(reason)}</p>`;
           box.scrollTop = box.scrollHeight;

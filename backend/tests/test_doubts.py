@@ -1,11 +1,11 @@
 """Doubts of students: AI answer, voice and report (M2-G07, M2-N07)."""
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 import requests
 
-from app.api.doubts import MAX_PER_HOUR, get_doubt_llm
+from app.api.doubts import MAX_PER_MINUTE, get_doubt_llm
 from app.api.student_learning import get_speech_service
 from app.db.session import SessionLocal
 from app.main import app
@@ -92,12 +92,13 @@ def test_language_and_voice(client, lesson, asked):
     assert voice.status_code == 200
     assert client.get(f"/api/doubt/{r['id']}/speech/9", headers=lesson["s"]).status_code == 404
     assert client.get(f"/api/doubt/{r['id']}/speech/0", headers=lesson["t"]).status_code == 403
-    assert ask(client, lesson, language="te").status_code == 502                # an answer in the wrong language is not shown
+    r = ask(client, lesson, language="te").json()                              # asked again; at the end better than no answer
+    assert r["answer"] == TAMIL and r["language"] == "ta" and len(asked) == 4
 
 
 @pytest.mark.parametrize("problem,code,word", [
     (LLMBusyError(600), 503, "10 minutes"), (LLMAuthError("secret-key"), 503, "not set up"), (requests.ConnectionError("https://secret-key"), 503, "internet"),
-    (RuntimeError("secret-key"), 502, "other words"), ("no json", 502, "other words"), ('{"steps": []}', 502, "other words"), ('{"steps": [{"say": 5}]}', 502, "other words"),
+    (RuntimeError("secret-key"), 502, "other words"), ("{no json", 502, "other words"), ('{"steps": []}', 502, "other words"), ('{"steps": [{"say": 5}]}', 502, "other words"),
 ])
 def test_without_an_answer_the_doubt_is_kept_for_the_teacher(client, lesson, asked, problem, code, word):
     asked.say = problem
@@ -109,7 +110,7 @@ def test_without_an_answer_the_doubt_is_kept_for_the_teacher(client, lesson, ask
 def test_next_doubt_follows_the_last_one(client, lesson, asked, tokens):
     first = ask(client, lesson).json()
     ask(client, lesson, question="Explain it again", previous_id=first["id"])
-    assert [m["role"] for m in asked[1]] == ["system", "user", "assistant", "user"] and asked[1][2]["content"] == ANSWER
+    assert [m["role"] for m in asked[1]] == ["system", "user", "user"] and ANSWER in asked[1][1]["content"]
     ask(client, lesson, question="Explain it again", previous_id=999)
     assert len(asked[2]) == 2
 
@@ -145,6 +146,34 @@ def test_instructions_are_spoken_in_three_languages(client, lesson, asked):
     assert client.get("/api/doubt/say/nothing", headers=lesson["s"]).status_code == 404
 
 
+@pytest.mark.parametrize("raw", [ANSWER, "```json\n" + steps(ANSWER) + "\n```", steps(ANSWER)[:-20], json.dumps({"steps": split_sentences(ANSWER)})])
+def test_answer_is_used_in_every_format(client, lesson, asked, raw):
+    first = ask(client, lesson).json()["id"]
+    asked.say = raw
+    r = ask(client, lesson, question="Why?", previous_id=first)
+    assert r.status_code == 201 and r.json()["answer"].startswith("A page is a block") and len(asked) == 2
+
+
+def test_many_doubts_one_after_the_other(client, lesson, asked):
+    last = None
+    with SessionLocal() as db:                      # 200 doubts earlier today do not matter
+        student = db.query(User).filter_by(role="student").one().id
+        db.add_all(Question(lesson_id=lesson["id"], student_id=student, question_text="Why?", asked_at=datetime.now(timezone.utc) - timedelta(minutes=5)) for _ in range(200))
+        db.commit()
+    for n in range(MAX_PER_MINUTE):
+        r = ask(client, lesson, question=f"Doubt number {n}?", previous_id=last)
+        assert r.status_code == 201
+        last = r.json()["id"]
+
+
+def test_same_doubt_again_after_a_problem_is_one_line(client, lesson, asked):
+    good, asked.say = asked.say, LLMBusyError(60)
+    assert ask(client, lesson).status_code == 503
+    asked.say = good
+    assert ask(client, lesson).status_code == 201
+    assert [d["answer"] for d in client.get("/api/reports", headers=lesson["t"]).json()["doubts"]] == [ANSWER]
+
+
 def test_access_and_limits(client, tokens, lesson, asked):
     assert ask(client, {**lesson, "id": lesson["draft"]}).status_code == 404
     for question in ("  a ", "x" * 501):
@@ -155,6 +184,6 @@ def test_access_and_limits(client, tokens, lesson, asked):
     assert client.get("/api/reports", headers=auth_header(tokens["teacher2"])).json()["doubts"] == []
     with SessionLocal() as db:
         student = db.query(User).filter_by(role="student").one().id
-        db.add_all(Question(lesson_id=lesson["id"], student_id=student, question_text="Why?", asked_at=datetime.now(timezone.utc)) for _ in range(MAX_PER_HOUR))
+        db.add_all(Question(lesson_id=lesson["id"], student_id=student, question_text="Why?", asked_at=datetime.now(timezone.utc)) for _ in range(MAX_PER_MINUTE))
         db.commit()
     assert ask(client, lesson).status_code == 429 and asked == []
