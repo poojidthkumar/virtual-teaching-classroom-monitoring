@@ -41,7 +41,7 @@ export function saveCsv(name, text) {
 /* LearnX-Operating-Systems-2026-12-01-to-2026-12-28 */
 export function fileName({ course, from, to }, what) {
   const period = from || to ? `${from || "start"}-to-${to || dayOf(new Date())}` : dayOf(new Date());
-  return ["LearnX", what, course, period].filter(Boolean).join("-").replace(/[^\p{L}\p{M}\p{N}.-]+/gu, "-");
+  return ["LearnX", what, course, period].filter(Boolean).join("-").replace(/[^\p{L}\p{M}\p{N}.]+/gu, "-");
 }
 
 export function printReport({ heading, name }) {
