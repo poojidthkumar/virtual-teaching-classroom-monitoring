@@ -21,7 +21,9 @@ AI Answer chat bubble with Replay and Resume
 - "Explain it simpler" and the next doubt send the last question and answer (`previous_id`), so "why?" makes sense.
 - The doubt is stored before the AI is asked. If the AI cannot answer, the teacher still sees it as "Not answered"
   in Reports & Analytics. Reports show no student names.
-- Limit: 30 doubts per student in one hour.
+- No limit on the number of doubts (only 10 in one minute, against a stuck key). The free AI plan has its own limit for a
+  minute and a day: a short one is waited for (up to 40 seconds), after that the student is asked to try again later.
+- The AI does not always keep the asked JSON format. A cut or plain text answer is used too, and it is asked up to three times.
 - A longer history of doubts (M5-K04), the speed target (M5-K06) and doubts from a raised hand belong to Module 5.
 
 Tests: `backend/tests/test_doubts.py`, and headless Chrome with a test AI and a test voice. Answers of the real AI still

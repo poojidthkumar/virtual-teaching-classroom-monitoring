@@ -4,6 +4,7 @@ The answer is short, because the virtual teacher speaks it, and it stays with th
 A next doubt can follow the last one; the full history and the speed target belong to Module 5 (M5-K04, M5-K06).
 """
 import json
+import logging
 import re
 import time
 from dataclasses import dataclass
@@ -14,10 +15,13 @@ from app.services.llm_client import LLMBusyError, call_llm, extract_json_text
 from app.services.spoken_script import clean_for_speech
 from app.services.translation import LANGUAGES, SPOKEN_STYLE, split_sentences
 
+logger = logging.getLogger("app.doubts")
+
 MAX_ANSWER_CHARS = 1800
 MAX_LESSON_CHARS = 5000
-ATTEMPTS = 2
-LONGEST_WAIT = 5.0          # seconds; a student should not wait longer for a busy AI
+ATTEMPTS = 3
+MAX_TOKENS = 2500           # the free AI limit counts these for every doubt
+LONGEST_WAIT = 40.0         # seconds; the free AI limit is for one minute, so the next doubt often waits a little
 
 PROMPT = """You are the virtual teacher of the course "{course}" at a polytechnic college in India.
 You teach the lesson "{title}" ({unit}). A student stopped the lesson to ask a doubt.
@@ -53,12 +57,16 @@ class Answer:
 
 
 def ask_llm(messages: list[dict]) -> str:
-    """The LLM without long waiting."""
+    """The LLM for a waiting student: a short limit is waited for, a long one is reported."""
+    waited = 0.0
+
     def short_wait(seconds: float) -> None:
-        if seconds > LONGEST_WAIT:
+        nonlocal waited
+        waited += seconds
+        if waited > LONGEST_WAIT:
             raise LLMBusyError(seconds)
         time.sleep(seconds)
-    return call_llm(messages, sleep=short_wait)
+    return call_llm(messages, sleep=short_wait, max_tokens=MAX_TOKENS)
 
 
 def language_of(text: str) -> str:
@@ -72,7 +80,8 @@ def _language_rule(language: str) -> str:
     if language == "en":
         return "- Answer in simple English."
     name = LANGUAGES[language][0]
-    return (f"- Answer in everyday spoken {name}, in the {name} script. Keep technical words that students know in English letters."
+    return (f"- Answer in everyday spoken {name}, in the {name} script. Keep technical words that students know in English letters, "
+            f"and say ordinary words (give, examine, purpose, everything) in {name}."
             f"{SPOKEN_STYLE.get(language, '')}")
 
 
@@ -81,7 +90,9 @@ def build_messages(course: str, topic: Topic, lesson: Lesson, question: str, lan
     content = read_content(lesson)
     text = "\n".join([content.explanation, *(f"Example: {e}" for e in content.examples)])[:MAX_LESSON_CHARS]
     place = f'The lesson was stopped at this sentence: "{sentence}"\n\n' if sentence else ""
-    history = [] if before is None else [{"role": "user", "content": before[0]}, {"role": "assistant", "content": before[1]}]
+    # Not as an "assistant" message: the AI would copy its plain text and forget the JSON.
+    history = [] if before is None else [{"role": "user", "content": "For information only, my last doubt and your answer. Use it only if my next message is about it.\n"
+                                          + json.dumps({"doubt": before[0], "answer": before[1]}, ensure_ascii=False)}]
     return [
         {"role": "system", "content": PROMPT.format(course=course, title=lesson.lesson_title, unit=topic.unit_name, lesson=text,
                                                     place=place, language=_language_rule(language))},
@@ -94,38 +105,64 @@ class NotRespectful(Exception):
     """The message is not for a class; the teacher asks for good words."""
 
 
-def _read(raw: str, question: str, language: str) -> Answer:
-    data = json.loads(extract_json_text(raw))
+def _steps(raw: str) -> tuple[list[tuple[str, str]], str]:
+    """The sentences with their English meaning, and the corrected question. Also from a cut or a plain text answer:
+    a student who asks many doubts should not lose an answer because of its format."""
+    text = extract_json_text(raw)
+    try:
+        data = json.loads(text)
+    except ValueError:
+        said = [json.loads(s, strict=False) for s in re.findall(r'"say"\s*:\s*("(?:[^"\\]|\\.)*")', raw)]
+        if not said and not re.search(r"[{}]", raw):
+            said = [raw]
+        return [(s, "") for s in said], ""
+    if not isinstance(data, dict):
+        raise ValueError("not an object") from None
     if data.get("respectful") is False:
         raise NotRespectful
+    steps = [(s, "") if isinstance(s, str) else (s["say"], s.get("english")) for s in data["steps"]]
+    return steps, data.get("question")
+
+
+def _read(raw: str, question: str, language: str, any_language: bool) -> Answer:
+    steps, shown = _steps(raw)
     sentences, meanings = [], []
-    for step in data["steps"]:
-        spoken = clean_for_speech(step["say"])
+    for say, english in steps:
+        spoken = clean_for_speech(say)
         if not spoken:
             continue
         if spoken[-1] not in ".!?":
             spoken += "."
         parts = split_sentences(spoken)
-        english = step.get("english")
         meaning = clean_for_speech(english) if language != "en" and isinstance(english, str) and english.strip() else ""
         sentences += parts
         meanings += [meaning or part for part in parts]
+    while len(sentences) > 1 and len(" ".join(sentences)) > MAX_ANSWER_CHARS:
+        sentences.pop()
+        meanings.pop()
     text = " ".join(sentences)
-    if not 0 < len(text) <= MAX_ANSWER_CHARS or language_of(text) != language:
-        raise ValueError("empty, too long or in another language")
+    if not 0 < len(text) <= MAX_ANSWER_CHARS:
+        raise ValueError("empty or too long")
+    if language_of(text) != language and not any_language:
+        raise ValueError("in another language")
     stored = split_sentences(text)      # the voice reads the stored text, so both must have the same parts
     if len(stored) != len(sentences):
         sentences, meanings = stored, stored
-    shown = data.get("question")
     shown = " ".join(shown.split()) if isinstance(shown, str) else ""
-    return Answer(text, shown if 3 <= len(shown) <= 2 * len(question) + 20 else question, sentences, meanings)
+    return Answer(text, shown if 2 <= len(shown) <= 2 * len(question) + 20 else question, sentences, meanings)
 
 
 def answer_doubt(llm_call, messages: list[dict], question: str, language: str) -> Answer:
     """A checked answer. Raises ValueError when the AI gives nothing usable; errors of the service pass through."""
-    for _ in range(ATTEMPTS):
+    problem = ""
+    for attempt in range(1, ATTEMPTS + 1):
         try:
-            return _read(llm_call(messages), question, language)
-        except (ValueError, KeyError, TypeError, AttributeError):
-            continue
+            # The last try is without the earlier doubt, and an answer in another language is better than none.
+            asked = messages if attempt < ATTEMPTS else [messages[0], messages[-1]]
+            if problem:
+                asked = [*asked, {"role": "system", "content": f"Your last answer could not be used: {problem}. Return only the JSON object with the steps."}]
+            return _read(llm_call(asked), question, language, any_language=attempt == ATTEMPTS)
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            problem = str(exc) if type(exc) is ValueError else "it was not the asked JSON"
+            logger.warning("Doubt answer, try %s: %s", attempt, problem)
     raise ValueError("The AI gave no usable answer")

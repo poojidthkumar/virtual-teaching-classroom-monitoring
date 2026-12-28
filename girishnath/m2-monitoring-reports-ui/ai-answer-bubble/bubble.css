@@ -13,7 +13,8 @@
 .ab-bar { display: flex; flex-wrap: wrap; gap: 8px; }
 .ab-bar .lx-btn[hidden] { display: none; }
 .ab-note:not(:empty) { display: block; margin-top: 8px; color: var(--lx-muted); }
-.ab-dots { display: flex; gap: 5px; }
+.ab-dots { display: flex; align-items: center; gap: 5px; color: var(--lx-ink); }
+.ab-dots span { margin-left: 6px; }
 .ab-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--lx-indigo-600); animation: ab-dot 1.1s infinite; }
 .ab-dots i:nth-child(2) { animation-delay: 0.16s; }
 .ab-dots i:nth-child(3) { animation-delay: 0.32s; }
