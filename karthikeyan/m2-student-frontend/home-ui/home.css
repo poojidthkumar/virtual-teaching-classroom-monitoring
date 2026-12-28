@@ -10,14 +10,21 @@
 .home-copy p { max-width: 32em; margin: 0 0 28px; color: var(--lx-ink-2); font-size: 1.15rem; font-weight: 400; line-height: 1.6; }
 .home-start { min-height: 56px; padding: 0 34px; border-radius: 99px; font-size: 1.1rem; }
 
-/* The class as a video call, with the teacher's question in three languages */
-.home-call { position: relative; }
-.home-call img { display: block; width: 100%; height: auto; border-radius: 26px; box-shadow: 0 34px 80px rgba(49, 46, 129, 0.32); }
-.home-say { position: absolute; margin: 0; padding: 12px 20px; border-radius: 22px; background: #fff; box-shadow: 0 14px 34px rgba(30, 27, 75, 0.2); font-size: 1.05rem; animation: home-say 0.6s var(--lx-ease) both; }
-.home-say-1 { left: -26px; bottom: 72px; border-bottom-left-radius: 5px; animation-delay: 0.5s; }
-.home-say-2 { right: 30px; bottom: -22px; border-bottom-right-radius: 5px; color: #fff; background: #4f46e5; animation-delay: 1s; }
-.home-say-3 { right: -18px; top: -20px; border-bottom-right-radius: 5px; color: #083344; background: #67e8f9; animation-delay: 1.5s; }
-@keyframes home-say { from { opacity: 0; transform: translateY(14px) scale(0.92); } }
+/* The live class: animated board, 3D teacher and the words (hero.js) */
+.home-call { position: relative; aspect-ratio: 1200 / 674; border-radius: 26px; overflow: hidden; background: #0a1238; box-shadow: 0 34px 80px rgba(49, 46, 129, 0.32); container-type: inline-size; animation: home-float 7s ease-in-out infinite alternate; }
+.home-call img, .home-call canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.9s; }
+.home-call canvas, .home-call p { opacity: 0; }
+.home-call.is-live :is(canvas, p) { opacity: 1; }
+.home-call.is-live img { opacity: 0; }
+.home-call.is-paused { animation-play-state: paused; }
+.home-call p { position: absolute; right: 3%; bottom: 7%; width: 60%; min-height: 2.7em; margin: 0; color: rgba(226, 235, 255, 0.45); font-size: clamp(0.8rem, 3.1cqw, 1.7rem); font-weight: 700; line-height: 1.4; text-align: center; text-wrap: balance; transition: opacity 0.9s; }
+.home-call p span { white-space: nowrap; padding: 0.04em 0.16em; border-radius: 6px; background: linear-gradient(#fde047, #fde047) 0 100% / 0 100% no-repeat; transition: color 0.2s, background-size 0.35s var(--lx-ease); }
+.home-call p .is-said { color: #fff; }
+.home-call p .is-key.is-said { color: #1e1b4b; background-size: 100% 100%; }
+.home-call button { position: absolute; right: 14px; top: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; color: #fff; background: rgba(15, 23, 60, 0.7); font: inherit; cursor: pointer; opacity: 0; transition: opacity var(--lx-base); }
+.home-call:hover button, .home-call button:focus-visible, .home-call.is-paused button { opacity: 1; }
+@media (hover: none) { .home-call button { opacity: 0.75; } }
+@keyframes home-float { from { transform: translateY(-6px); } to { transform: translateY(8px); } }
 
 .home-tools { display: flex; align-items: center; gap: 14px; }
 .home-lang, .home-who { display: flex; gap: 4px; padding: 4px; border-radius: 99px; background: var(--lx-indigo-50); }
@@ -71,11 +78,7 @@
   .home-lang button { padding: 0 11px; }
   .home-who { width: 100%; }
   .home-who button { flex: 1; padding: 0 8px; }
-  .home-say { padding: 8px 14px; font-size: 0.9rem; }
-  .home-say-1 { left: -6px; bottom: -20px; }
-  .home-say-2 { right: 4px; bottom: -30px; }
-  .home-say-3 { right: -4px; top: -18px; }
 }
 /* Tamil and Telugu words are longer */
 .home:lang(ta) h1, .home:lang(te) h1 { font-size: clamp(2rem, min(3.9vw, 7.4vh), 3.3rem); line-height: 1.22; letter-spacing: 0; }
-@media (prefers-reduced-motion: reduce) { .can-reveal [data-reveal] { opacity: 1; transform: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .home-call { animation: none; } .can-reveal [data-reveal] { opacity: 1; transform: none; transition: none; } }

@@ -31,11 +31,13 @@
       <p data-t="lead">A virtual teacher explains every topic of your syllabus and shows it with moving pictures. Your own teacher approves each lesson first.</p>
       <a class="lx-btn lx-btn-primary home-start" href="/ui/student/login-ui/" data-start data-t="start">Get started</a>
     </div>
-    <div class="home-call">
-      <img src="img/class.webp" width="1200" height="674" fetchpriority="high" alt="The virtual teacher explains OS Services beside an animated picture of a CPU">
-      <p class="home-say home-say-1">Did you understand?</p>
-      <p class="home-say home-say-2" lang="ta">புரிஞ்சுதா?</p>
-      <p class="home-say home-say-3" lang="te">మీకు అర్థమైందా?</p>
+    <!-- Live scene (hero.js). The picture stays until it is ready -->
+    <div class="home-call" id="hero">
+      <img src="img/class.webp" width="1200" height="674" fetchpriority="high" alt="The virtual teacher explains a topic beside animated pictures">
+      <canvas data-hero="board" aria-hidden="true"></canvas>
+      <canvas data-hero="teacher" aria-hidden="true"></canvas>
+      <p data-hero="words" aria-hidden="true"></p>
+      <button type="button" aria-label="Pause the animation" hidden>⏸</button>
     </div>
   </section>
 

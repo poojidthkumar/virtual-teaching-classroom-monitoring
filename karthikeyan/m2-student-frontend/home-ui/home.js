@@ -1,6 +1,7 @@
 /* Home page: three languages, sections that appear while scrolling, and the speaking teacher.
  * A signed-in visitor goes straight to the own dashboard. */
 import { getUser, homeFor } from "/ui/core/js/auth.js";
+import { createHero } from "./hero.js";
 import { createIntro, readLanguage, saveLanguage } from "./intro.js";
 
 /* The English texts are in index.html. A Tamil and a Telugu reader should check the others. */
@@ -36,6 +37,7 @@ for (const el of document.querySelectorAll("[data-t]")) TEXTS.en[el.dataset.t] =
 const $ = (id) => document.getElementById(id);
 const user = getUser();
 const intro = createIntro({ stage: $("stage"), map: $("map"), caption: $("caption"), button: $("listen") });
+const hero = createHero($("hero"));
 let language = readLanguage();
 let role = "student";
 
@@ -53,6 +55,7 @@ function show() {
       link.textContent = words.dashboard;
     }
   }
+  hero.setLanguage(language);
   intro.show(role, language).catch((err) => { $("caption").textContent = err.message; });
 }
 for (const b of document.querySelectorAll("[data-lang]")) b.addEventListener("click", () => { language = b.dataset.lang; saveLanguage(language); show(); });
