@@ -727,7 +727,7 @@ async function loadTeacher() {
   teacherRequested = true;
   for (const type of FIRST_ACTIONS) window.removeEventListener(type, loadTeacher);
   try {
-    const { createTeacher } = await import("./teacher3d.js");
+    const { createTeacher } = await import("./teacher3d.js?v=2");
     teacher = createTeacher($("teacher"), { character: page.character, reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches });
     teacher.followVoice(() => (page.doubt ? page.doubtVoice?.() : player.voiceNow()));
     window.learnxTeacher = teacher;      // for checking teacher.quality in the browser console
