@@ -22,6 +22,23 @@ Measured: nothing wider than the screen, no cut titles or buttons, controls at l
 
 Wide tables (accounts, database, logbook) scroll sideways inside their card.
 
+## M2-N10: walkthrough with the Project Guide (to be filled in on the day)
+
+| # | Show | OK / change |
+|---|---|---|
+| 1 | Admin: make a teacher and a student account, Devices & AI | |
+| 2 | Teacher: new course, upload the syllabus, choose topics | |
+| 3 | AI writes the lessons; review, change and publish one | |
+| 4 | Student: enrol, open the lesson, video in Tamil, boy and girl teacher | |
+| 5 | Ask a Doubt by voice; Explain it simpler; speaking without raising a hand | |
+| 6 | Timer: next lesson, then the quiz | |
+| 7 | Live Monitoring (demo detections until Module 4), then Reports with PDF | |
+| 8 | The same on a phone | |
+
+Before it: test the real AI, voice and microphone on the laptop, and click once on the page so the browser allows sound.
+
+Guide: ____________________  Date: ____________  Signature: ____________________
+
 ## Checklist
 - [x] M2-N09 (Under Review)
 - [ ] M2-N10
