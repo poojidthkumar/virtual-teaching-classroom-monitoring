@@ -23,9 +23,19 @@ The code is in `frontend-structure/js/`, because every screen uses it without ow
 
 Tests: `backend/tests/test_session_renew.py` and headless Chrome.
 
+## M2-P08: the screens and the API together
+
+| Test | What it proves |
+|---|---|
+| `backend/tests/test_ui_bindings.py` | Every request in the page scripts has an endpoint with the same method; every page, script, style and picture that is named exists; every menu entry opens |
+| `backend/tests/test_full_flow.py` | Admin creates a teacher and a student, the teacher makes and publishes a lesson, the student learns, asks and completes, both see it in the reports; other roles are refused; a disabled account is out at once |
+| Headless Chrome at 360 px | The same flow by clicking through all screens, no console error |
+
+Both tests run with `pytest`, so a new request without an endpoint is found at once. The AI was a test double.
+
 ## Checklist
 - [x] M2-P07 (Under Review)
-- [ ] M2-P08
+- [x] M2-P08 (Under Review)
 - [ ] M2-P09
 
 Commit format: `M2-P07: short message`
