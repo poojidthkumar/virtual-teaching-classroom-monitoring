@@ -47,7 +47,7 @@ Fill **Done on** with the date you finished, and add evidence screenshots in `m1
 | 15 | M2-K06 | 25-12 | Build Lesson Outline sidebar & Live Transcript box on Student Lesson View | Completed | 23-12 | m2-student-frontend/student-lesson-view/lesson.js, evidence/M2-K06-outline-transcript.png; implemented by Poojidth, guide verified |
 | 16 | M2-K07 | 28-12 | Add Ask a Doubt trigger button & class status badges (Mic/Cam On) | Completed | 23-12 | m2-student-frontend/student-lesson-view/device-status.js, evidence/M2-K07-ask-a-doubt.png, M2-K07-mic-cam-on.png; implemented by Poojidth, guide verified |
 | 17 | M2-K08 | 29-12 | Connect Student Lesson View controls (Prev, Next, Pause, Speed) to state | Completed | 23-12 | m2-student-frontend/student-lesson-view/player.js, video-player.js, evidence/M2-K08-popup-video.png, M2-K08-tamil.png, M2-K08-telugu.png, M2-K08-mini-player.png, M2-K08-finish-screen.png, M2-K08-quiz-check.png; implemented by Poojidth, guide verified |
-| 18 | M2-K09 | 30-12 | Test complete student flow (Login -> Select Course -> Open Approved Lesson) | Not Started |  |  |
+| 18 | M2-K09 | 30-12 | Test complete student flow (Login -> Select Course -> Open Approved Lesson) | Under Review | 28-12 | backend/tests/test_student_flow.py, m2-student-frontend/testing-and-docs/README.md, m2-student-frontend/evidence/M2-K09-*.png; implemented by Poojidth (guide approved) |
 | 19 | M2-K10 | 31-12 | Document frontend setup & screen navigation guide | Not Started |  |  |
 
 ## M3: AI Virtual Teacher & Hologram Display (01-01-2027 to 14-01-2027)
