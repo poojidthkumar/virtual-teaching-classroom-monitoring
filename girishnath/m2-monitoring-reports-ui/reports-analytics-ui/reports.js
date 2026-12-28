@@ -51,7 +51,7 @@ function show() {
     <details class="rp-doubt"><summary><time datetime="${escapeHtml(d.asked_at)}">${escapeHtml(dateTime(d.asked_at))}</time><b>${escapeHtml(d.question)}</b>
       <span class="lx-badge${d.answer ? "" : " lx-badge-warning"}">${d.answer ? escapeHtml(d.topic) : "Not answered"}</span></summary>
       <p><b>${d.answer ? "Answer of the virtual teacher" : escapeHtml(d.topic)}</b>${d.answer ? escapeHtml(d.answer) : "The AI could not answer. Please explain this in the next class."}</p></details>`).join("")
-    || '<div class="lx-placeholder">No doubts here. Doubts of the students appear after the AI answers are connected (Module 5).</div>';
+    || '<div class="lx-placeholder">No doubts here. They appear when students press Ask a Doubt in a lesson.</div>';
 }
 
 function showDetail(session, doubts) {
@@ -114,7 +114,7 @@ if (user) {
   });
   loadReports().then((answer) => {
     data = answer;
-    const courses = [...new Set(data.sessions.map((s) => s.course))].sort();
+    const courses = [...new Set([...data.sessions, ...data.doubts].map((s) => s.course))].sort();
     $("f-course").innerHTML = `<option value="">All courses</option>${courses.map((c) => `<option>${escapeHtml(c)}</option>`).join("")}`;
     $("f-demo").checked = demoDefault();
     // Live Monitoring links here with ?session=

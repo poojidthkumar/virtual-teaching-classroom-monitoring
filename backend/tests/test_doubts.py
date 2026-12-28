@@ -1,0 +1,112 @@
+"""Doubts of students: AI answer, voice and report (M2-G07, M2-N07)."""
+import json
+from datetime import datetime, timezone
+
+import pytest
+import requests
+
+from app.api.doubts import MAX_PER_HOUR, get_doubt_llm
+from app.api.student_learning import get_speech_service
+from app.db.session import SessionLocal
+from app.main import app
+from app.models import Enrollment, Lesson, LessonApproval, Question, Topic, User
+from app.services.doubts import language_of
+from app.services.llm_client import LLMAuthError, LLMBusyError
+from tests.conftest import auth_header
+
+ANSWER = "A page is a block of a program. It is like one page of a book. The system loads only the pages it needs."
+TAMIL = "Page-னா program-ஓட ஒரு சின்ன பகுதி. ஒரு book-ல இருக்குற page மாதிரி தான் இது."
+
+
+@pytest.fixture
+def asked():
+    """Messages the fake AI got; its answer can be changed with asked.say."""
+    class Asked(list):
+        say = json.dumps({"answer": ANSWER})
+    calls = Asked()
+
+    def fake(messages):
+        calls.append(messages)
+        if isinstance(calls.say, Exception):
+            raise calls.say
+        return calls.say
+    app.dependency_overrides[get_doubt_llm] = lambda: fake
+    app.dependency_overrides[get_speech_service] = lambda: lambda text, voice: (f"{voice}|{text}".encode(), [])
+    yield calls
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def lesson(client, tokens):
+    h = auth_header(tokens["teacher"])
+    course = client.post("/api/teacher/courses", json={"course_name": "Operating Systems"}, headers=h).json()["id"]
+    with SessionLocal() as db:
+        rows = [Lesson(topic=Topic(course_id=course, unit_name="Unit 3", topic_name=name), lesson_title=name,
+                       lesson_content=json.dumps({"explanation": f"{name} splits memory into blocks.", "examples": ["A book has pages."]}),
+                       approval=LessonApproval(teacher_id=1, status=status)) for name, status in (("Paging", "approved"), ("Secret", "draft"))]
+        db.add_all(rows)
+        db.add(Enrollment(course_id=course, student_id=db.query(User).filter_by(role="student").one().id))
+        db.commit()
+        return {"course": course, "id": rows[0].id, "draft": rows[1].id, "t": h, "s": auth_header(tokens["student"])}
+
+
+def ask(client, lesson, **more):
+    return client.post("/api/doubt/ask", json={"lesson_id": lesson["id"], "question": "What is a page?", **more}, headers=lesson["s"])
+
+
+def test_answer_is_made_from_the_lesson_and_stored(client, lesson, asked):
+    r = ask(client, lesson, question="  What   is a page? ", sentence="Paging splits memory into blocks.")
+    assert r.status_code == 201 and r.json()["question"] == "What is a page?" and len(r.json()["sentences"]) == 3
+    system, user = asked[0]
+    assert "Paging splits memory" in system["content"] and "stopped at this sentence" in system["content"]
+    assert user == {"role": "user", "content": "What is a page?"}           # never mixed with the rules
+    report = client.get("/api/reports", headers=lesson["t"])
+    doubt = report.json()["doubts"][0]
+    assert (doubt["course"], doubt["topic"], doubt["answer"], doubt["session_id"]) == ("Operating Systems", "Paging", ANSWER, None)
+    assert "Test Student" not in report.text
+
+
+def test_doubt_belongs_to_the_running_class(client, lesson, asked):
+    session = client.post("/api/sessions", json={"course_id": lesson["course"]}, headers=lesson["t"]).json()["id"]
+    ask(client, lesson)
+    assert client.get("/api/reports", headers=lesson["t"]).json()["doubts"][0]["session_id"] == str(session)
+    client.patch(f"/api/sessions/{session}", json={"ended": True}, headers=lesson["t"])
+    ask(client, lesson)
+    assert client.get("/api/reports", headers=lesson["t"]).json()["doubts"][0]["session_id"] is None
+
+
+def test_language_and_voice(client, lesson, asked):
+    asked.say = json.dumps({"answer": TAMIL}, ensure_ascii=False)
+    r = ask(client, lesson, language="ta").json()
+    assert "Tamil" in asked[0][0]["content"] and language_of(TAMIL) == "ta" and language_of(ANSWER) == "en"
+    voice = client.get(f"/api/doubt/{r['id']}/speech/1?voice=female", headers=lesson["s"])
+    assert voice.status_code == 200
+    assert client.get(f"/api/doubt/{r['id']}/speech/9", headers=lesson["s"]).status_code == 404
+    assert client.get(f"/api/doubt/{r['id']}/speech/0", headers=lesson["t"]).status_code == 403
+    assert ask(client, lesson, language="te").status_code == 502                # an answer in the wrong language is not shown
+
+
+@pytest.mark.parametrize("problem,code,word", [
+    (LLMBusyError(600), 503, "10 minutes"), (LLMAuthError("secret-key"), 503, "not set up"), (requests.ConnectionError("https://secret-key"), 503, "internet"),
+    (RuntimeError("secret-key"), 502, "other words"), ("no json", 502, "other words"), ('{"answer": ""}', 502, "other words"), ('{"answer": 5}', 502, "other words"),
+])
+def test_without_an_answer_the_doubt_is_kept_for_the_teacher(client, lesson, asked, problem, code, word):
+    asked.say = problem
+    r = ask(client, lesson)
+    assert r.status_code == code and word in r.json()["detail"] and "saved for your teacher" in r.json()["detail"] and "secret-key" not in r.text
+    assert client.get("/api/reports", headers=lesson["t"]).json()["doubts"][0]["answer"] is None
+
+
+def test_access_and_limits(client, tokens, lesson, asked):
+    assert ask(client, {**lesson, "id": lesson["draft"]}).status_code == 404
+    for question in ("  a ", "x" * 501):
+        assert ask(client, lesson, question=question).status_code == 422
+    assert client.post("/api/doubt/ask", json={"lesson_id": lesson["id"], "question": "What?"}).status_code == 401
+    assert ask(client, {**lesson, "s": lesson["t"]}).status_code == 403
+    assert asked == []
+    assert client.get("/api/reports", headers=auth_header(tokens["teacher2"])).json()["doubts"] == []
+    with SessionLocal() as db:
+        student = db.query(User).filter_by(role="student").one().id
+        db.add_all(Question(lesson_id=lesson["id"], student_id=student, question_text="Why?", asked_at=datetime.now(timezone.utc)) for _ in range(MAX_PER_HOUR))
+        db.commit()
+    assert ask(client, lesson).status_code == 429 and asked == []

@@ -67,7 +67,8 @@ class ReportSession(BaseModel):
 
 class ReportDoubt(BaseModel):
     id: str
-    session_id: str
+    session_id: str | None      # None: asked while no class was monitored
+    course: str
     topic: str
     question: str
     answer: str | None

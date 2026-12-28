@@ -15,6 +15,7 @@ from app.api import (
     combine,
     courses,
     devices,
+    doubts,
     generation,
     lesson_review,
     lessons,
@@ -105,6 +106,7 @@ app.include_router(admin_data.router)
 app.include_router(library.router)
 app.include_router(combine.router)
 app.include_router(devices.router)
+app.include_router(doubts.router)
 app.include_router(classroom.router)
 app.include_router(classroom.teacher_router)
 app.include_router(logbook.router)

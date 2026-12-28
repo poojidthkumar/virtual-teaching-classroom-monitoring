@@ -7,6 +7,8 @@
   <link rel="icon" href="/ui/design/img/logo-mark.svg">
   <link rel="stylesheet" href="/ui/design/css/learnx.css">
   <link rel="stylesheet" href="lesson.css">
+  <link rel="stylesheet" href="/ui/dashboards/doubt-solving-ui/doubt.css">
+  <link rel="stylesheet" href="/ui/monitoring/ai-answer-bubble/bubble.css">
 </head>
 <body>
 <main id="lx-main">
@@ -74,11 +76,11 @@
           <button class="lx-btn lx-btn-secondary" id="holo-btn" type="button" title="Shows only the teacher on black, for the hologram fan">✨ Hologram</button>
           <button class="lx-btn lv-doubt" id="doubt-btn" type="button" aria-expanded="false" aria-controls="doubt-panel">✋ Ask a Doubt</button>
         </div>
-        <!-- Ask a Doubt trigger (M2-K07); the chat bubble (M2-G07) goes into #doubt-chat -->
+        <!-- Ask a Doubt trigger (M2-K07); the doubt screen (M2-N07) and the answer chat (M2-G07) fill #doubt-chat -->
         <div class="lv-doubt-panel" id="doubt-panel" role="region" aria-label="Ask a Doubt" tabindex="-1" hidden>
           <strong>Lesson paused for your doubt</strong>
           <p class="lx-regular" id="doubt-at"></p>
-          <div id="doubt-chat"><p class="lx-regular lx-muted">Ask your teacher in class for now. AI answers will appear here when the doubt-solving screen is added.</p></div>
+          <div id="doubt-chat"></div>
           <button class="lx-btn lx-btn-primary lx-btn-sm" id="resume-btn" type="button">▶ Continue</button>
           <button class="lx-btn lx-btn-secondary lx-btn-sm" id="begin-btn" type="button">↺ Begin again</button>
         </div>
@@ -127,6 +129,7 @@
     </aside>
   </div>
 </main>
+<script type="module" src="/ui/dashboards/doubt-solving-ui/doubt.js"></script>
 <script type="module" src="lesson.js"></script>
 </body>
 </html>
