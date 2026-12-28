@@ -4,9 +4,10 @@
  * A logout in one tab also ends the other tabs.
  */
 import { api } from "./api.js";
-import { clearSession, getSession, redirectToLogin, saveSession, SESSION_KEY } from "./auth.js";
+import { clearSession, getSession, redirectToLogin, saveSession } from "./auth.js";
 import { hideBanner, showBanner } from "./notice.js";
 
+const SESSION_KEY = "learnx.session";      // as in auth.js; not imported, because a browser can hold an older auth.js without it
 const WARN_MS = 5 * 60 * 1000;
 const LOOK_EVERY_MS = 15000;         // a long timer would stop while the computer sleeps
 let warned = false;
