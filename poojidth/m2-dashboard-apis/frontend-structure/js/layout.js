@@ -6,6 +6,7 @@
  */
 import { ROUTES, NAV } from "./routes.js";
 import { logout } from "./auth.js";
+import { watchSession } from "./session.js";
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
@@ -134,6 +135,7 @@ export function renderShell({ user, active, title }) {
   app.querySelector("#lx-logout").addEventListener("click", logout);
   setupDrawer(app, main);
   setupCounters(main);
+  if (user) watchSession(user);
   return app;
 }
 

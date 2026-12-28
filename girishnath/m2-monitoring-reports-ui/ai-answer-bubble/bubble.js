@@ -66,7 +66,7 @@ export function createAnswerChat({ box, bar, voice, aloud, speed, onStart, onSpe
     else { sound?.play().catch(() => {}); globalThis.speechSynthesis?.resume(); }
   }
 
-  const speech = (doubt, n) => (doubt.sounds[n] ||= doubt.isInstruction ? Promise.reject(new Error("no voice")) : api.get(`/api/doubt/${doubt.id}/speech/${n}?voice=${doubt.gender}`).catch((err) => { delete doubt.sounds[n]; throw err; }));
+  const speech = (doubt, n) => (doubt.sounds[n] ||= doubt.isInstruction ? Promise.reject(new Error("no voice")) : api.get(`/api/doubt/${doubt.id}/speech/${n}?voice=${doubt.gender}`, { quiet: true }).catch((err) => { delete doubt.sounds[n]; throw err; }));
 
   /* The three ways to say a sentence. Each ends at once when another reading starts. */
   function playServer({ audio, marks }, text, mine, tell) {
@@ -178,7 +178,7 @@ export function createAnswerChat({ box, bar, voice, aloud, speed, onStart, onSpe
       const mine = run;
       setStep("tell");
       let parts = [];
-      try { parts = await api.get(`/api/doubt/say/${name}?language=${language}&voice=${voice()}`); } catch { /* the class goes on without it */ }
+      try { parts = await api.get(`/api/doubt/say/${name}?language=${language}&voice=${voice()}`, { quiet: true }); } catch { /* the class goes on without it */ }
       if (mine !== run) return false;
       if (!parts.length) return true;
       return Boolean(await read({ isInstruction: true, language, sentences: parts.map((p) => p.text), meanings: parts.map((p) => p.meaning),

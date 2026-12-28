@@ -53,7 +53,7 @@ export function createServerVoice() {
     const item = { key, started: false, wanted: urgent };
     const path = `/api/student/lessons/${lessonId}/speech/${index}?language=${language}&voice=${gender}`;
     item.promise = new Promise((resolve, reject) => {
-      item.start = () => { item.started = true; return api.get(path).then(({ audio, marks }) => {
+      item.start = () => { item.started = true; return api.get(path, { quiet: true }).then(({ audio, marks }) => {
         const bytes = Uint8Array.from(atob(audio), (c) => c.charCodeAt(0));
         item.url = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
         item.marks = marks;

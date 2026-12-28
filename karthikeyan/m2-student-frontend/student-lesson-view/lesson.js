@@ -175,7 +175,7 @@ function savePlace() {
   const line = player.state.ended ? 0 : player.state.index;
   if (line === lesson.position) return;
   lesson.position = line;
-  api.put(`/api/student/lessons/${lesson.id}/position`, { line }).catch(() => {});     // the lesson itself goes on
+  api.put(`/api/student/lessons/${lesson.id}/position`, { line }, { quiet: true }).catch(() => {});     // the lesson itself goes on
 }
 function rememberPlace() {
   if (!placeTimer) placeTimer = setTimeout(savePlace, SAVE_AFTER_MS);
@@ -403,7 +403,7 @@ function showRecap(on) {
 async function askTranslation(lesson, language) {
   const id = `${lesson.id}:${language}`;
   if (!page.translations.has(id)) {
-    const answer = await api.get(`/api/student/lessons/${lesson.id}/translation?language=${language}`);
+    const answer = await api.get(`/api/student/lessons/${lesson.id}/translation?language=${language}`, { quiet: true });
     if (!answer.ready) return answer;
     page.translations.set(id, answer.sentences);
     if (page.lesson === lesson) serverVoice.addLanguage(language);

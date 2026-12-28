@@ -4,12 +4,14 @@ import { requireRole } from "/ui/core/js/auth.js";
 import { askConfirm } from "/ui/core/js/confirm.js";
 import { escapeHtml, renderShell } from "/ui/core/js/layout.js";
 import { eventsChart, topicsChart } from "./charts.js";
+import { doubtsCsv, fileName, printReport, saveCsv, sessionsCsv } from "./export.js";
 import { doubtsByTopic, EVENTS, filterReports, loadReports, totalsOf } from "./data.js";
 
 const $ = (id) => document.getElementById(id);
 const MAX_COLUMNS = 12;
 const MAX_TOPICS = 6;
 let data = { sessions: [], doubts: [] };
+let view = { chosen: [], doubts: [] };          // what the filters show now: this is exported
 
 const dateTime = (iso) => new Date(iso).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const minutes = (s) => (s.ended_at ? `${Math.max(1, Math.round((new Date(s.ended_at) - new Date(s.started_at)) / 60000))} min` : "Running");
@@ -24,6 +26,10 @@ function show() {
   const wrong = filter.from && filter.to && filter.from > filter.to;
   $("filter-error").textContent = wrong ? "The From date is after the To date." : "";
   const { sessions, chosen, doubts } = filterReports(data, filter);
+  view = { chosen, doubts };
+  $("export-sessions").disabled = !chosen.length;
+  $("export-doubts").disabled = !doubts.length;
+  $("export-pdf").disabled = !chosen.length && !doubts.length;
 
   $("demo-badge").hidden = !chosen.some((s) => s.source === "demo");
 
@@ -97,6 +103,15 @@ async function removeSession() {
   }
 }
 
+/* One line about the filters, for the head of the printed report. */
+function heading() {
+  const { course, from, to, session, demo } = readFilter();
+  const one = session && view.chosen[0];
+  const day = (text) => new Date(`${text}T00:00`).toLocaleDateString([], { dateStyle: "medium" });
+  const period = from && to ? `${day(from)} to ${day(to)}` : from ? `from ${day(from)}` : to ? `until ${day(to)}` : "all dates";
+  return [user.role === "admin" ? "" : `Teacher: ${user.name}`, course || "All courses", one ? `${one.lesson}, ${dateTime(one.started_at)}` : period, demo ? "" : "without demo sessions"].filter(Boolean).join(" · ");
+}
+
 const user = requireRole("teacher", "admin");
 if (user) {
   renderShell({ user, active: "reports", title: "Reports & Analytics" });
@@ -104,6 +119,9 @@ if (user) {
   $("filters").addEventListener("submit", (e) => e.preventDefault());
   $("filters").addEventListener("change", show);
   $("filters").addEventListener("reset", () => setTimeout(() => { $("f-demo").checked = demoDefault(); show(); }));
+  $("export-sessions").addEventListener("click", () => saveCsv(fileName(readFilter(), "Sessions"), sessionsCsv(view.chosen, doubtCount)));
+  $("export-doubts").addEventListener("click", () => saveCsv(fileName(readFilter(), "Doubts"), doubtsCsv(view.doubts)));
+  $("export-pdf").addEventListener("click", () => printReport({ heading: heading(), name: fileName(readFilter(), "Report") }));
   $("detail-close").addEventListener("click", () => choose(""));
   $("detail-remove").addEventListener("click", removeSession);
   $("sessions").addEventListener("click", (e) => {
@@ -125,5 +143,5 @@ if (user) {
   }).catch((err) => {
     $("page-alert").textContent = err.message;
     $("page-alert").hidden = false;
-  });
+  }).finally(() => { $("loading").hidden = true; });
 }

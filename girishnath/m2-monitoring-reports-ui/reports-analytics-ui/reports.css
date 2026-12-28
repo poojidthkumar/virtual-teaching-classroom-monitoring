@@ -49,3 +49,34 @@
   .rp-doubt summary time { grid-column: 1 / -1; }
   .rp-doubt p { margin-left: 4px; }
 }
+
+/* ---------- Export (M2-G08) ---------- */
+.rp-print-head { display: none; }
+#loading[hidden] { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm 12mm; }
+  html, body { background: #fff !important; }
+  .lx-app { display: block; }
+  .lx-topbar, .lx-sidebar, .lx-scrim, .lx-skip, .lx-banner, .lx-waiting, .lx-page-head, .rp-filters, #page-alert, .rp-tip,
+  #detail-remove, #detail-close, #c1-note, .lx-stat .lx-tile { display: none !important; }
+  .lx-main { padding: 0 !important; margin: 0 !important; max-width: none; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; box-shadow: none !important; animation: none !important; }
+  .rp-print-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid #4f46e5; font-size: 11pt; }
+  .rp-print-head div { flex: 1; }
+  .rp-print-head strong { display: block; font-size: 16pt; }
+  .rp-print-head span { font-weight: 400; }
+  .lx-grid-4 { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .lx-card { padding: 12px 14px; border: 1px solid #cbd5e1; }
+  .lx-stat::before, .lx-stat::after { display: none; }
+  .rp-charts { grid-template-columns: 1.35fr 1fr; gap: 10px; }
+  .rp-charts, .lx-stat, .rp-detail, .lx-table tr, .rp-doubt { break-inside: avoid; }
+  .rp-chart svg { height: auto; }
+  h2 { break-after: avoid; }
+  .lx-table { font-size: 9.5pt; }
+  .lx-table :is(th, td) { padding: 6px 8px; }
+  .lx-table :is(th, td):last-child { display: none; }
+  .lx-table td[colspan] { display: table-cell; }
+  .lx-table-wrap { overflow: visible; }
+  .rp-doubt summary { grid-template-columns: 105px minmax(0, 1fr) auto; min-height: 0; padding: 8px 0 4px; }
+  .rp-doubt p { margin: 0 0 10px 119px; }
+}

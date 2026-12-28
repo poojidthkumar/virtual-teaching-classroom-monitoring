@@ -157,7 +157,7 @@ function createScreen(container) {
     text.value = "";
     listening(false);
     try {
-      const answer = await api.post("/api/doubt/ask", { lesson_id: lesson, question, language: now.language(), sentence: now.sentence.slice(0, 600), previous_id: previous });
+      const answer = await api.post("/api/doubt/ask", { lesson_id: lesson, question, language: now.language(), sentence: now.sentence.slice(0, 600), previous_id: previous }, { quiet: true });
       if (!answer.respectful) {
         wait.remove();
         askForRespect();

@@ -6,6 +6,7 @@ Fill as endpoints are built. Backend owner: Poojidth.
 |---|---|---|---|
 | POST | /api/auth/register | User registration | M1-P03 |
 | POST | /api/auth/login | JWT login | M1-P04 |
+| POST | /api/auth/renew | New token before the old one ends; 403 when the login is older than 12 hours | M2-P07 |
 | GET | /api/auth/me | Current user | M1-P04 |
 | GET/POST/PATCH/DELETE | /api/teacher/courses[/{id}] | Teacher course CRUD | M1-P06 |
 | GET | /api/teacher/dashboard/summary | Teacher Dashboard counts, courses, alerts | M2-P02 |

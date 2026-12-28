@@ -24,15 +24,15 @@ def verify_password(password: str, password_hash: str) -> bool:
 
 
 def create_access_token(
-    user_id: int, role: str, expires_delta: timedelta | None = None
+    user_id: int, role: str, expires_delta: timedelta | None = None, since: int | None = None
 ) -> str:
-    """Create a signed JWT carrying the user id (sub) and role."""
+    """Create a signed JWT carrying the user id (sub) and role. since = time of the login, kept when it is renewed."""
     settings = get_settings()
     now = datetime.now(timezone.utc)
     expire = now + (
         expires_delta or timedelta(minutes=settings.access_token_expire_minutes)
     )
-    payload = {"sub": str(user_id), "role": role, "iat": now, "exp": expire}
+    payload = {"sub": str(user_id), "role": role, "iat": now, "exp": expire, "since": since or int(now.timestamp())}
     return jwt.encode(payload, settings.secret_key, algorithm=settings.jwt_algorithm)
 
 
