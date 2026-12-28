@@ -10,13 +10,23 @@
 </head>
 <body>
 <main id="lx-main">
+  <!-- Only on paper (export.js) -->
+  <header class="rp-print-head" id="print-head">
+    <img src="/ui/design/img/logo-mark.svg" width="44" height="44" alt=""><div><strong>LearnX · Classroom report</strong><span data-print="what"></span></div><span data-print="when"></span>
+  </header>
   <div class="lx-page-head">
     <div>
       <h1>Reports &amp; Analytics</h1>
       <p class="lx-regular">Past classroom sessions, their events and the doubts of the students.</p>
     </div>
-    <span class="lx-badge lx-badge-warning" id="demo-badge" hidden>Includes demo detections</span>
+    <div class="lx-row rp-export" role="group" aria-label="Export">
+      <span class="lx-badge lx-badge-warning" id="demo-badge" hidden>Includes demo detections</span>
+      <button class="lx-btn lx-btn-primary" id="export-pdf" type="button" title="Opens the print window. Choose: Save as PDF" disabled>⬇ PDF report</button>
+      <button class="lx-btn lx-btn-secondary" id="export-sessions" type="button" title="For Excel: the sessions below" disabled>⬇ Sessions CSV</button>
+      <button class="lx-btn lx-btn-secondary" id="export-doubts" type="button" title="For Excel: the doubts below" disabled>⬇ Doubts CSV</button>
+    </div>
   </div>
+  <div class="lx-loading" id="loading"><span class="lx-spinner"></span>Loading the reports...</div>
   <div id="page-alert" class="lx-alert lx-alert-error" role="alert" hidden></div>
 
   <form class="lx-card rp-filters" id="filters" aria-label="Filters">
