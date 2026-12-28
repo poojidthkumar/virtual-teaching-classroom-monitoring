@@ -6,6 +6,8 @@
 
 Student flow test, frontend setup + navigation guide
 
+**Setup and all screens (M2-K10): [frontend-guide.md](frontend-guide.md)**
+
 ## M2-K09: Login -> Select Course -> Open Approved Lesson
 
 Automatic: `backend/tests/test_student_flow.py`. By clicking in headless Chrome, 28-12-2026, with test accounts:
@@ -26,6 +28,6 @@ Pictures: `../evidence/M2-K09-step1.png` to `step3.png`.
 
 ## Checklist
 - [x] M2-K09 (Under Review)
-- [ ] M2-K10
+- [x] M2-K10 (Under Review)
 
 Commit format: `M2-K09: short message`
