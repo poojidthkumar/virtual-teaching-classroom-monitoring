@@ -3,6 +3,8 @@
 Every route is teacher-only (router-level guard), and a teacher can only
 see and change the courses they own.
 """
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,6 +18,9 @@ from app.models.classroom import CourseLook
 from app.schemas.course import CourseCreate, CourseOut, CourseUpdate, SyllabusStatusOut
 from app.services.covers import remove_cover
 from app.services.logbook import record
+from app.services.videos import VideoInUse, remove_video, video_path
+
+logger = logging.getLogger("app.courses")
 
 router = APIRouter(
     prefix="/api/teacher/courses",
@@ -121,10 +126,16 @@ def update_course(
 def delete_course(course_id: int, teacher: User = Depends(get_current_user), db: Session = Depends(get_db)):
     course = _get_own_course(course_id, teacher, db)
     cover = db.scalar(select(CourseLook.cover_file).where(CourseLook.course_id == course.id))
+    videos = [video_path(lesson) for topic in course.topics for lesson in topic.lessons]
     record(db, teacher.id, "Course removed", course.course_name)
     db.delete(course)
     db.commit()
     remove_cover(cover)
+    for video in videos:
+        try:
+            remove_video(video)
+        except VideoInUse:
+            logger.warning("The video %s is being played and stays on the disk", video.name)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

@@ -8,10 +8,10 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | Status | Count |
 |---|---|
 | Completed | 18 |
-| Under Review | 0 |
+| Under Review | 1 |
 | In Progress | 0 |
 | Blocked | 0 |
-| Not Started | 30 |
+| Not Started | 29 |
 | **Total** | **48** |
 
 ## How to update (after every task)
@@ -58,7 +58,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 
 | # | Task ID | Planned | Task | Status | Done on | Evidence |
 |---|---|---|---|---|---|---|
-| 20 | M3-P01 | 01-01 | Backend media storage directory & video serving endpoints | Not Started |  |  |
+| 20 | M3-P01 | 01-01 | Backend media storage directory & video serving endpoints | Under Review | 29-12 | m3-video-pipeline/media-storage-and-serving/README.md, evidence/M3-P01-play-and-jump.png |
 | 21 | M3-P02 | 04-01 | Script to fetch approved lesson text & split into slide/scene segments | Not Started |  |  |
 | 22 | M3-P03 | 05-01 | Integrate AI avatar/video generation pipeline with approved lesson segments | Not Started |  |  |
 | 23 | M3-P04 | 06-01 | Generate full sample lesson video for Operating Systems Unit 1 | Not Started |  |  |

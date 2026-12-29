@@ -88,3 +88,10 @@ class LessonUpdate(BaseModel):
 
 class RejectRequest(BaseModel):
     feedback: str = Field(min_length=5, max_length=2000)
+
+
+class LessonVideoOut(BaseModel):
+    lesson_id: int
+    url: str                    # holds a ticket; ask for a new one after 4 hours
+    size_bytes: int
+    saved_at: datetime

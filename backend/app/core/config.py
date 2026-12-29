@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     tts_enabled: bool = True
     speech_dir: str = "media/speech"
     cover_dir: str = "media/covers"      # course pictures
+    video_dir: str = "media/videos"      # lesson videos
 
     # Google Sheet of the logbook (poojidth/m2-dashboard-apis/logbook/README.md). Empty = only in LearnX.
     logbook_sheet_url: str = ""

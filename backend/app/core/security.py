@@ -7,6 +7,7 @@ from app.core.config import get_settings
 
 # bcrypt only uses the first 72 bytes of a password.
 MAX_PASSWORD_BYTES = 72
+VIDEO_TICKET_LIFE = timedelta(hours=4)      # longer than a class
 
 
 def hash_password(password: str) -> str:
@@ -45,3 +46,18 @@ def decode_access_token(token: str) -> dict:
         algorithms=[settings.jwt_algorithm],
         options={"require": ["exp", "sub"]},
     )
+
+
+def create_video_ticket(user_id: int, lesson_id: int) -> str:
+    """A key for one user and one lesson video. The audience keeps it from being used as a login token."""
+    settings = get_settings()
+    payload = {"sub": str(user_id), "aud": f"video-{lesson_id}", "exp": datetime.now(timezone.utc) + VIDEO_TICKET_LIFE}
+    return jwt.encode(payload, settings.secret_key, algorithm=settings.jwt_algorithm)
+
+
+def read_video_ticket(ticket: str, lesson_id: int) -> int:
+    """User id of the ticket. Raises jwt.PyJWTError if it is invalid, expired or for another lesson."""
+    settings = get_settings()
+    payload = jwt.decode(ticket, settings.secret_key, algorithms=[settings.jwt_algorithm],
+                         audience=f"video-{lesson_id}", options={"require": ["exp", "sub", "aud"]})
+    return int(payload["sub"])

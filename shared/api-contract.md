@@ -49,6 +49,9 @@ Fill as endpoints are built. Backend owner: Poojidth.
 | POST | /api/doubt/check | `{text}` → `{respectful}`; nothing is stored. A rude doubt gets `respectful: false` from `/ask` too | M2-N07 |
 | GET | /api/doubt/say/{name} | Instruction of the teacher (`interrupted`, `continue`, `respect1..3`) with sound, `?language=&voice=` | M2-N07 |
 | GET | /api/doubt/{id}/speech/{index} | One sentence of the own answer as sound, `?voice=male` or `female` | M2-G07 |
+| PUT / DELETE | /api/teacher/lessons/{id}/video | Store (form field `file`, MP4, 500 MB) or remove the video of an own approved lesson. 409, 413, 422 | M3-P01 |
+| GET | /api/lessons/{id}/video | `url`, `size_bytes`, `saved_at`; teacher of the course or enrolled student. 404 without a video | M3-P01 |
+| GET | /api/lessons/{id}/video/file?ticket= | The MP4 with `Range` (206). The address from the line above works for 4 hours | M3-P01 |
 | GET / POST | /api/admin/users | Accounts with `search`, `role`, `active`, `limit`, `offset` and counts / create a teacher or student | M2-P06 |
 | PATCH | /api/admin/users/{id} | Name, role, `is_active`. 409 for administrators, and for a role change of a user with courses | M2-P06 |
 | PUT | /api/admin/users/{id}/password | New password for a user who forgot it | M2-P06 |

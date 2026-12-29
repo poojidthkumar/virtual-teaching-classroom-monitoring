@@ -28,6 +28,7 @@ from app.api import (
     syllabus,
     teacher,
     teacher_dashboard,
+    videos,
 )
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
@@ -112,6 +113,7 @@ app.include_router(classroom.teacher_router)
 app.include_router(logbook.router)
 app.include_router(monitoring.router)
 app.include_router(public.router)
+app.include_router(videos.router)
 
 # Module 2 web UI (M2-P01): / redirects to the login page.
 mount_frontend(app)
