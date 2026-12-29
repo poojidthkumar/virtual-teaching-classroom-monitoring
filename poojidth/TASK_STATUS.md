@@ -9,9 +9,9 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 |---|---|
 | Completed | 18 |
 | Under Review | 1 |
-| In Progress | 0 |
+| In Progress | 1 |
 | Blocked | 0 |
-| Not Started | 29 |
+| Not Started | 28 |
 | **Total** | **48** |
 
 ## How to update (after every task)
@@ -52,7 +52,7 @@ Team 01 | Dev window: 07-12-2026 to 10-02-2027
 | 16 | M2-P07 | 28-12 | Global frontend error banner, loading spinners & 401 session redirect | Completed | 28-12 | m2-dashboard-apis/frontend-structure/js/{notice,session,api}.js, backend/app/api/auth.py (renew), backend/tests/test_session_renew.py, m2-dashboard-apis/evidence/M2-P07-*.png; implemented by Poojidth, verified 28-12 |
 | 17 | M2-P08 | 29-12 | Verify end-to-end API bindings across Teacher, Student & Admin dashboards | Completed | 28-12 | backend/tests/test_ui_bindings.py, backend/tests/test_full_flow.py, m2-dashboard-apis/error-handling-and-integration/README.md; implemented by Poojidth, verified 28-12 |
 | 18 | M2-P09 | 30-12 | Resolve CORS, payload validation & broken link defects | Completed | 28-12 | backend/app/core/errors.py, backend/tests/test_payloads.py, backend/tests/test_ui_bindings.py, frontend-structure/js/api.js; implemented by Poojidth, verified 28-12 |
-| 19 | M2-P10 | 31-12 | Tag v2.0-M2 integrated dashboard release | Not Started |  |  |
+| 19 | M2-P10 | 31-12 | Tag v2.0-M2 integrated dashboard release | In Progress |  | Checklist and notes ready: m2-dashboard-apis/release/README.md. The tag waits for M2-N10 |
 
 ## M3: AI Virtual Teacher & Hologram Display (01-01-2027 to 14-01-2027)
 
