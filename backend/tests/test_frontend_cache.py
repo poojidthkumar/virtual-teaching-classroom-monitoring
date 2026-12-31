@@ -12,3 +12,9 @@ def test_page_files_are_checked_each_time(client):
 
 def test_answers_of_the_api_are_never_stored(client):
     assert client.get("/api/public/intro/student").headers["Cache-Control"] == "no-store"
+
+
+def test_fonts_are_kept_so_the_text_does_not_change_while_a_page_opens(client):
+    font = client.get("/ui/design/fonts/PT_Serif-Web-Regular.woff2")
+    assert font.status_code == 200 and font.headers["Cache-Control"] == "max-age=604800"
+    assert client.get("/ui/design/fonts/missing.woff2").headers["Cache-Control"] == "no-cache"

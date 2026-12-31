@@ -16,7 +16,7 @@
   src: url("../fonts/PT_Serif-Web-Regular.woff2") format("woff2"),
     url("../fonts/PT_Serif-Web-Regular.ttf") format("truetype");
   font-weight: 400;
-  font-display: swap;
+  font-display: block;
 }
 @font-face {
   font-family: "PT Serif";
@@ -24,8 +24,14 @@
   src: url("../fonts/PT_Serif-Web-Bold.woff2") format("woff2"),
     url("../fonts/PT_Serif-Web-Bold.ttf") format("truetype");
   font-weight: 700;
-  font-display: swap;
+  font-display: block;
 }
+
+/* ---------- Opening a page ---------- */
+/* layout.js moves the page into the frame with top bar and menu. Until then it stays hidden, so
+   plain text never shows first. If a script fails, the page still appears after 4 seconds. */
+body > #lx-main { visibility: hidden; animation: lx-show-late 1ms linear 4s forwards !important; }
+@keyframes lx-show-late { to { visibility: visible; } }
 
 /* ---------- Design tokens ---------- */
 :root {
